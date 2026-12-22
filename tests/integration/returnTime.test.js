@@ -63,7 +63,7 @@ test('the patient picks a free time with the same doctor, and it costs nothing',
   const [row] = await query('SELECT kind, from_consultation_id FROM appointments');
   assert.deepEqual(row, { kind: 'follow_up', from_consultation_id: gita.consultationId });
   const [visit] = (await callRoute(readRoute, { cookie })).body;
-  assert.equal(visit.feeNote, 'Free, because your report took days');
+  assert.equal(visit.feeNote, 'Free, for your report');
   assert.equal(visit.isReportMissing, false);
 });
 
