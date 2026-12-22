@@ -40,6 +40,9 @@
   --text-title--line-height: 1.02;
   --text-title--letter-spacing: -0.4px;
   --text-welcome: 52px;
+  --text-expected: 53px;
+  --text-expected--line-height: 1;
+  --text-expected--letter-spacing: -1.3px;
   --text-ticket: 64px;
   --text-ticket--line-height: 0.92;
   --text-ticket--letter-spacing: -1px;
@@ -50,6 +53,17 @@
   --text-number--line-height: 0.86;
   --text-number--letter-spacing: -4px;
   --text-poster: 148px;
+  /* The room on the page "It is your turn". It gets smaller on a short phone. */
+  --text-room: min(330px, 38vh);
+  --text-room--line-height: 0.68;
+  --text-room--letter-spacing: -0.036em;
+  /* A number on the waiting room screen, which can have three rooms side by side. */
+  --text-wall: min(216px, 17vw);
+  --text-wall--line-height: 0.76;
+  --text-wall--letter-spacing: -0.046em;
+  --text-wall-long: min(158px, 13vw);
+  --text-wall-long--line-height: 1.04;
+  --text-wall-long--letter-spacing: -0.046em;
   --text-token: 168px;
   --text-token--line-height: 0.78;
   --text-token--letter-spacing: -8px;
