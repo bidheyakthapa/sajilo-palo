@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 // Feng et al. (2023), DOI 10.3390/data8030047. Licence: CC BY-NC-SA 4.0.
@@ -11,21 +12,27 @@ const FILE = `${FOLDER}/Data.csv`;
 
 /** Reads the public visits, oldest first. Downloads the file the first time. */
 export async function loadHanguVisits() {
-  const text = await readFile(FILE, 'utf8').catch(download);
+  if (!existsSync(FILE)) await download();
+
+  const text = await readFile(FILE, 'utf8');
+  const fingerprint = createHash('sha256').update(text).digest('hex');
+  if (fingerprint !== FINGERPRINT) {
+    stop(`${FILE} is not the version we used. Delete it, then run this again.`);
+  }
   return parseVisits(text);
 }
 
 async function download() {
-  const response = await fetch(ADDRESS);
-  if (!response.ok) throw new Error(`The dataset could not be downloaded (${response.status}).`);
-
-  const text = await response.text();
-  const fingerprint = createHash('sha256').update(text).digest('hex');
-  if (fingerprint !== FINGERPRINT) throw new Error('The downloaded dataset is not the expected version.');
+  const response = await fetch(ADDRESS).catch(() => stop('The dataset could not be downloaded. Check your internet.'));
+  if (!response.ok) stop(`The dataset could not be downloaded. The website answered ${response.status}.`);
 
   await mkdir(FOLDER, { recursive: true });
-  await writeFile(FILE, text);
-  return text;
+  await writeFile(FILE, await response.text());
+}
+
+function stop(message) {
+  console.error(message);
+  process.exit(1);
 }
 
 /** Keeps only what the experiment may use. The payment time is left out: it comes after the visit. */
