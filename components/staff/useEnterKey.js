@@ -2,11 +2,12 @@ import { useEffect, useEffectEvent } from 'react';
 
 /**
  * Runs the main action when Enter is pressed. If a button or a field has the focus, Enter
- * belongs to that. Holding the key down counts once.
+ * belongs to that. Holding the key down counts once. With `isOff`, nothing happens.
  */
-export function useEnterKey(action) {
+export function useEnterKey(action, isOff) {
   const handleKey = useEffectEvent((event) => {
-    if (event.key === 'Enter' && !event.repeat && event.target === document.body) action();
+    const isForUs = event.key === 'Enter' && !event.repeat && event.target === document.body;
+    if (isForUs && !isOff) action();
   });
 
   useEffect(() => {
