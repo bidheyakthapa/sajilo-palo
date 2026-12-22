@@ -1,5 +1,5 @@
 const SIZES = {
-  small: 'min-h-12 px-4 pt-1.5 text-small font-semibold',
+  small: 'min-h-12 px-2.5 pt-1.5 sm:px-4 text-small font-semibold',
   large: 'min-h-16 px-2 pt-2 text-subtitle font-bold',
 };
 
@@ -15,10 +15,10 @@ export function Chip({ chosen, detail, size = 'small', children, ...buttonProps 
       type="button"
       {...buttonProps}
       aria-pressed={Boolean(chosen)}
-      className={`flex items-center gap-3 rounded-md border-2 leading-tight ${SIZES[size]} ${colours} ${position}`}
+      className={`flex flex-wrap items-center gap-x-1.5 rounded-md border-2 leading-tight ${SIZES[size]} ${colours} ${position}`}
     >
       {children}
-      {detail && <span className="font-medium">{detail}</span>}
+      {detail && <span className="font-medium whitespace-nowrap">{detail}</span>}
     </button>
   );
 }
