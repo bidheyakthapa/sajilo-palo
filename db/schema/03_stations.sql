@@ -1,7 +1,7 @@
 -- Any place with a line: a doctor, payment window, lab desk or pharmacy counter.
 CREATE TABLE stations (
   id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name text NOT NULL UNIQUE,
+  name text NOT NULL,
   department_id integer NOT NULL REFERENCES departments,
   -- A doctor keeps their station for good. A desk has whoever sits there today.
   staff_id integer UNIQUE REFERENCES staff,

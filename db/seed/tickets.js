@@ -5,11 +5,11 @@ import { findByName, insertRow } from '@/db/seed/rows';
 const FREE_FOLLOW_UP_DAYS = 7;
 
 /**
- * Checks a patient in and returns their ticket. The fee counts as paid
- * unless `feeStatus` says otherwise. Without a `number`, they get the next one.
+ * Checks a patient in and returns their ticket. Without a `number`, they get the next one.
+ * `fee` is 'paid', 'due', or 'covered' when an earlier ticket still pays for this visit.
  */
 export async function addTicket(db, ticket) {
-  const { patient, department, arrivedAt, number, visitDate, feeStatus = 'paid', ...rest } = ticket;
+  const { patient, department, arrivedAt, number, visitDate, fee = 'paid', ...rest } = ticket;
   const { id: patientId } = await findByName(db, 'patients', patient);
   const clinic = await findByName(db, 'departments', department);
   const ticketNumber = number ?? (await findNextNumber(db, clinic.id, visitDate));
@@ -22,25 +22,33 @@ export async function addTicket(db, ticket) {
     code: `${clinic.code}${ticketNumber}`,
     kind: 'walk_in',
     checked_in_at: arrivedAt,
-    fee_status: feeStatus,
-    covers_until: feeStatus === 'paid' ? addDays(visitDate, FREE_FOLLOW_UP_DAYS) : null,
     ...rest,
   });
-  if (feeStatus !== 'free') {
-    const amount = clinic.ticket_fee;
-    await addPayment(db, { ticketId: row.id, reason: 'ticket', status: feeStatus, amount, at: arrivedAt });
+  if (fee !== 'covered') {
+    await addPayment(db, {
+      ticketId: row.id,
+      reason: 'ticket',
+      status: fee,
+      clinic,
+      coversUntil: fee === 'paid' ? addDays(visitDate, FREE_FOLLOW_UP_DAYS) : null,
+      at: arrivedAt,
+    });
   }
   return row;
 }
 
-export async function addPayment(db, { ticketId, reason, status, amount, at }) {
+/** Only a ticket fee needs the `clinic` and `coversUntil`. Tests and medicine have no price here. */
+export async function addPayment(db, payment) {
+  const { ticketId, reason, status, clinic, coversUntil, at } = payment;
   const isPaid = status === 'paid';
   const clerk = await findByName(db, 'staff', 'Prakash Bhandari');
   await insertRow(db, 'payments', {
     ticket_id: ticketId,
     reason,
     status,
-    amount,
+    department_id: clinic?.id,
+    covers_until: coversUntil,
+    amount: clinic?.ticket_fee,
     marked_by: isPaid ? clerk.id : null,
     marked_at: isPaid ? at : null,
   });

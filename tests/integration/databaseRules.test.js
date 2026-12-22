@@ -64,6 +64,21 @@ test('a ticket waiting for a slow report does not stop a new one', () =>
     await checkIn(db, 'Gita Basnet');
   }));
 
+test('a ticket fee must say which clinic it is for', () =>
+  withRollback(async (db) => {
+    const ticket = await checkIn(db, 'Hari Shrestha');
+    const fee = { ticket_id: ticket.id, reason: 'ticket', amount: 500 };
+    await insertRow(db, 'payments', { ...fee, department_id: ticket.department_id });
+    await assert.rejects(insertRow(db, 'payments', fee), { table: 'payments' });
+  }));
+
+test('only a ticket fee can make later visits free', () =>
+  withRollback(async (db) => {
+    const ticket = await checkIn(db, 'Hari Shrestha');
+    const labPayment = { ticket_id: ticket.id, reason: 'lab', covers_until: '2026-12-29' };
+    await assert.rejects(insertRow(db, 'payments', labPayment), { table: 'payments' });
+  }));
+
 test('one appointment time cannot be given twice', () =>
   withRollback(async (db) => {
     await book(db, 'Sita Rai');
