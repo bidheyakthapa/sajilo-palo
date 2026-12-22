@@ -136,7 +136,9 @@ test('the screen lists who is next and says when someone is slow to come', async
   await putInLine({ patient: 'Sita Rai', at: 'Window 2', fee: 'due', ticket: { number: 82 } });
   await callRoute(callNext, { cookie, body: {} });
 
-  const { current, next } = (await callRoute(readCounter, { cookie })).body;
+  const { stationName, current, next } = (await callRoute(readCounter, { cookie })).body;
+  assert.equal(stationName, 'Window 2');
+  assert.ok(next.every((person) => !('patientName' in person)));
   assert.deepEqual(
     [current.code, current.patientName, current.isSlowToCome],
     ['M81', 'Hari Shrestha', false],

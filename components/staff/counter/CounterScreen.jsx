@@ -58,7 +58,7 @@ export function CounterScreen({ role, stationName }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <StaffHeader title={stationName}>
+      <StaffHeader title={data?.stationName ?? stationName}>
         <Link href="/staff" className="font-medium underline underline-offset-5">
           Change desk
         </Link>
