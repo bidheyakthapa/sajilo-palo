@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import { GET as readTicket } from '@/app/api/ticket/[id]/route';
+import { POST as undo } from '@/app/api/reception/tickets/[id]/undo/route';
+import { timeInNepal } from '@/db/seed/dates';
+import { openHospital } from '@/lib/services/openHospital';
+import {
+  addAfterDoctor,
+  attachReport,
+  LAB,
+  labCookieOnDay,
+  sampleNext,
+  TODAY,
+} from '@/tests/integration/afterDoctor';
+import { callRoute } from '@/tests/integration/callRoute';
+import {
+  book,
+  query,
+  readLastStop,
+  readTicketStatus,
+  scannedCookie,
+  sendEveryoneHome,
+  takeNumber,
+} from '@/tests/integration/hospital';
+import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
+import { setUpTestDatabase } from '@/tests/integration/testDatabase';
+
+setUpTestDatabase('return_visit');
+beforeEach(async () => {
+  await query(`UPDATE settings SET value = $1 WHERE key = 'last_opened_on'`, [TODAY]);
+  await query(`UPDATE stations SET status = 'open', staff_id = (SELECT id FROM staff WHERE staff_no = $1)
+    WHERE name = 'Lab 1'`, [LAB]);
+  moveClockTo(0);
+  await sendEveryoneHome();
+});
+
+const GITA = '9800000003';
+const DAY = 24 * 60;
+
+function bookReturn(consultationId, day) {
+  const startsAt = timeInNepal(day, '11:00');
+  return book({
+    patient: 'Gita Basnet',
+    doctor: 'Dr. Sharma',
+    startsAt,
+    kind: 'follow_up',
+    consultationId,
+  });
+}
+
+async function sampleGita(day) {
+  const visit = await addAfterDoctor({ patient: 'Gita Basnet', at: 'Lab 1', tests: ['Blood culture'] });
+  await sampleNext(await staffCookie(LAB), [day]);
+  return { ...visit, orderId: visit.orderIds[0] };
+}
+
+test('the story of a 5-day report: home, ready, a free visit after 9 days, same doctor', async () => {
+  const { ticketId, consultationId, orderId } = await sampleGita('2026-12-27');
+  moveClockTo(DAY);
+  await openHospital();
+  assert.equal(await readTicketStatus(ticketId), 'waiting_report');
+
+  await attachReport(await labCookieOnDay(5), { orderId, result: 'No bacteria' });
+  const phone = { cookie: await patientCookie(GITA), params: { id: ticketId } };
+  const { report } = (await callRoute(readTicket, phone)).body.afterDoctor;
+  assert.deepEqual([report.isReady, report.doctorName], [true, 'Dr. Sharma']);
+  assert.equal(await readTicketStatus(ticketId), 'waiting_report');
+
+  await bookReturn(consultationId, '2026-12-31');
+  moveClockTo(9 * DAY + 9);
+  const { body } = await takeNumber(await scannedCookie(GITA), 'Gita Basnet', 'Medicine');
+  assert.deepEqual([body.mustPay, body.goTo], [false, 'Room 2, Dr. Sharma']);
+  assert.equal(await readTicketStatus(ticketId), 'done');
+});
+
+test('a report that came too late for the doctor gives a free visit too, and undo keeps it', async () => {
+  const { ticketId, consultationId, orderId } = await sampleGita(TODAY);
+  await query(`UPDATE stations SET status = 'closed' WHERE name = 'Dr. Sharma'`);
+  await attachReport(await staffCookie(LAB), { orderId, result: 'Clear' });
+  await bookReturn(consultationId, '2027-01-05');
+
+  moveClockTo(14 * DAY + 9);
+  const { body } = await takeNumber(await scannedCookie(GITA), 'Gita Basnet', 'Medicine');
+  assert.equal(body.mustPay, false);
+  const cookie = await staffCookie('2001');
+  await callRoute(undo, { cookie, params: { id: body.ticketId }, body: {} });
+  assert.equal(await readTicketStatus(ticketId), 'waiting_report');
+});
+
+test('someone who was back in line when the doctor went home can come again the next day', async () => {
+  const { ticketId, orderId } = await sampleGita(TODAY);
+  await attachReport(await staffCookie(LAB), { orderId, result: 'Clear' });
+  assert.equal((await readLastStop(ticketId)).station, 'Dr. Sharma');
+  moveClockTo(DAY);
+  await openHospital();
+  assert.equal(await readTicketStatus(ticketId), 'waiting_report');
+});
+
+test('someone who missed their call at the pharmacy still gets their slow report', async () => {
+  const { ticketId } = await sampleGita('2026-12-27');
+  await query(`UPDATE tickets SET status = 'missed' WHERE id = $1`, [ticketId]);
+  moveClockTo(DAY);
+  await openHospital();
+  assert.equal(await readTicketStatus(ticketId), 'waiting_report');
+});
+
+test('the 30 days to come back count from the last report', async () => {
+  const { ticketId, orderId } = await sampleGita('2027-01-10');
+  await attachReport(await labCookieOnDay(20), { orderId, result: 'Clear' });
+  for (const [days, status] of [
+    [31, 'waiting_report'],
+    [50, 'waiting_report'],
+    [51, 'done'],
+  ]) {
+    moveClockTo(days * DAY);
+    await openHospital();
+    assert.equal(await readTicketStatus(ticketId), status);
+  }
+});
