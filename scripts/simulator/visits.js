@@ -21,13 +21,20 @@ export function callIfFree(hospital, station) {
   if (person !== null) call(hospital, station, person);
 }
 
-function getLine({ method, withoutStation }, station) {
-  return method.hasSharedLine ? [...station.waiting, ...withoutStation] : station.waiting;
+function getLine(hospital, station) {
+  const { method, withoutStation } = hospital;
+  if (method.hasSharedLine) return [...station.waiting, ...withoutStation];
+  if (!method.alwaysHelps) return station.waiting;
+  return [...station.waiting, ...listOthers(hospital, station).filter(({ canMove }) => canMove)];
 }
 
-function takeWalkIn({ stations, withoutStation, now }, station) {
+function takeWalkIn(hospital, station) {
+  return pickPatientToTake(listOthers(hospital, station), hospital.now);
+}
+
+function listOthers({ stations, withoutStation }, station) {
   const others = stations.filter((other) => other !== station);
-  return pickPatientToTake([...others.flatMap(({ waiting }) => waiting), ...withoutStation], now);
+  return [...others.flatMap(({ waiting }) => waiting), ...withoutStation];
 }
 
 function call(hospital, station, person) {
@@ -37,6 +44,7 @@ function call(hospital, station, person) {
   }
   station.currentPatient = { startedAt: null, predictedMinutes: person.predictedMinutes, stop };
   stop.calls.push(hospital.now);
+  stop.stationId = station.id;
 
   if (stop.calls.length <= stop.visit.missedCalls) {
     const giveUpAt = hospital.now + MINUTES_TO_COME * MINUTE;

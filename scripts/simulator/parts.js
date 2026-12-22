@@ -1,10 +1,11 @@
 import { checkPromise } from './checkPromise.js';
 import { compareMethods } from './compareMethods.js';
 import { DAYS_WITH_BOOKINGS, DAYS_WITHOUT_BOOKINGS } from './hospital.js';
-import { lineMethods, sortMethods } from './methods.js';
+import { limitCases } from './limitCases.js';
+import { choosingMethods, lineMethods, sharingMethods, sortMethods } from './methods.js';
 import { describeGuesses, printComparison, printTable, promiseHeadings } from './tables.js';
 
-const [, NORMAL_DAY, BUSY_DAY] = DAYS_WITH_BOOKINGS;
+const [, , BUSY_DAY] = DAYS_WITH_BOOKINGS;
 
 // Each estimate plays the day 1,000 times, so these parts use fewer days than the comparisons.
 const RANGE_DAYS_SHARE = 1 / 10;
@@ -20,6 +21,21 @@ function compareLines(days, seed) {
   for (const dayType of DAYS_WITHOUT_BOOKINGS) {
     const comparison = compareMethods(dayType, lineMethods, days, seed);
     printComparison(`Choosing a line, ${dayType.name.toLowerCase()} days`, columns, comparison);
+  }
+}
+
+function compareClosely(days, seed) {
+  const waits = [
+    { heading: 'Average wait', measure: 'averageWait' },
+    { heading: 'Longest wait', measure: 'longestWait' },
+  ];
+  const changes = { heading: 'Walk-ins seen by another doctor, %', measure: 'changedDoctorPercent' };
+  for (const dayType of DAYS_WITHOUT_BOOKINGS) {
+    const name = dayType.name.toLowerCase();
+    const choosing = compareMethods(dayType, choosingMethods, days, seed);
+    printComparison(`Counting people or work, ${name} days`, waits, choosing);
+    const sharing = compareMethods(dayType, sharingMethods, days, seed);
+    printComparison(`Our lines or one shared line, ${name} days`, [...waits, changes], sharing);
   }
 }
 
@@ -63,19 +79,7 @@ function checkRange(days, seed) {
 }
 
 function testLimits(days, seed) {
-  const change = (key, value) => ({ department, past }) => ({ department, past: { ...past, [key]: value } });
-  const leaveOut = (list) => ({ department, past }) => ({ department: { ...department, [list]: [] }, past });
-  const cases = [
-    { name: 'Nothing changed' },
-    { name: 'Estimate forgets new walk-ins', forget: change('walkIns', []) },
-    { name: 'Estimate forgets new priority patients', forget: change('priorityShare', 0) },
-    { name: 'Estimate forgets people who are paying', forget: leaveOut('paying') },
-    { name: 'Estimate forgets appointments not here yet', forget: leaveOut('appointments') },
-    { name: 'Estimate forgets later lab visits', forget: change('labShare', 0) },
-    { name: 'Some doctors are 20% slower or faster today', paceSpread: 0.2 },
-    { name: 'A busy day when a normal one was expected', usualDayType: NORMAL_DAY },
-  ];
-  const rows = cases.map(({ name, ...options }) => {
+  const rows = limitCases.map(({ name, ...options }) => {
     const guesses = checkPromise(BUSY_DAY, days * LIMITS_DAYS_SHARE, seed, options);
     return [name, ...describeGuesses(guesses)];
   });
@@ -83,4 +87,10 @@ function testLimits(days, seed) {
 }
 
 /** The parts of the simulator, by the name used on the command line. */
-export const parts = { lines: compareLines, sorting: compareSorting, range: checkRange, limits: testLimits };
+export const parts = { 
+  lines: compareLines,
+  close: compareClosely,
+  sorting: compareSorting,
+  range: checkRange,
+  limits: testLimits,
+};

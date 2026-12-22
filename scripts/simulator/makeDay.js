@@ -1,7 +1,9 @@
-import { createRandom, drawMinutesToNextArrival } from '../../lib/algorithms/random.js';
+import { createRandom } from '../../lib/algorithms/random.js';
+import { drawMinutesToNextArrival } from '../../lib/algorithms/randomPicks.js';
 import { MINUTE } from '../../lib/algorithms/rules.js';
 import { drawAround, drawLength } from './draw.js';
 import * as hospital from './hospital.js';
+import { makeSeed } from './makeSeed.js';
 
 /**
  * One made-up patient. All their luck is drawn before the day starts, so every
@@ -22,19 +24,27 @@ import * as hospital from './hospital.js';
 /**
  * @param {{ walkInsPerHour: number, hasBookings: boolean }} dayType
  * @param {number} seed
- * @param {number} [doctorPaceSpread] Above 0, some doctors are slow or fast all day
+ * @param {number} dayNumber
+ * @param {{ visitLength?: number, paceSpread?: number, missedCallShare?: number }} [today]
+ *   How today differs from other days. A `visitLength` of 1.15 makes every visit 15%
+ *   longer. With a `paceSpread` above 0, some doctors are slow or fast all day
  * @returns {{ patients: MadeUpPatient[], paces: number[], hasBookings: boolean }}
  */
-export function makeDay(dayType, seed, doctorPaceSpread = 0) {
-  const random = createRandom(seed);
+export function makeDay(dayType, seed, dayNumber, today = {}) {
+  const { visitLength = 1, paceSpread = 0, missedCallShare = hospital.MISSED_CALL_SHARE } = today;
+  const random = createRandom(makeSeed(seed, dayType.name, dayNumber, 'day'));
   const people = [...makeWalkIns(dayType, random), ...makeAppointments(dayType, random)];
   const paces = hospital.DOCTOR_IDS.map(() =>
-    drawLength({ average: 1, spread: doctorPaceSpread }, random),
+    drawLength({ average: visitLength, spread: paceSpread }, random),
   );
   return {
     hasBookings: dayType.hasBookings,
     paces,
-    patients: people.map((person, index) => ({ id: index + 1, ...person, ...drawLuck(person, random) })),
+    patients: people.map((person, index) => ({
+      id: index + 1,
+      ...person,
+      ...drawLuck(person, missedCallShare, random),
+    })),
   };
 }
 
@@ -79,20 +89,22 @@ export function drawMinutesAfterAppointment(random) {
   return drawAround(hospital.MINUTES_AFTER_APPOINTMENT, random);
 }
 
-function drawLuck({ kind }, random) {
+function drawLuck({ kind }, missedCallShare, random) {
   const isNew = kind !== 'follow_up';
   const firstMinutes = isNew ? hospital.NEW_VISIT_MINUTES : hospital.RETURN_VISIT_MINUTES;
   return {
     isPriority: random() < hospital.PRIORITY_SHARE,
     paymentMinutes: isNew ? drawLength(hospital.PAYMENT, random) : 0,
     labMinutes: random() < hospital.LAB_SHARE ? drawLength(hospital.LAB, random) : null,
-    visits: [drawVisit(firstMinutes, random), drawVisit(hospital.RETURN_VISIT_MINUTES, random)],
+    visits: [firstMinutes, hospital.RETURN_VISIT_MINUTES].map((minutes) =>
+      drawVisit(minutes, missedCallShare, random),
+    ),
   };
 }
 
-function drawVisit(predictedMinutes, random) {
-  const missesFirst = random() < hospital.MISSED_CALL_SHARE;
-  const missesSecond = random() < hospital.MISSED_CALL_SHARE;
+function drawVisit(predictedMinutes, missedCallShare, random) {
+  const missesFirst = random() < missedCallShare;
+  const missesSecond = random() < missedCallShare;
   return {
     predictedMinutes,
     minutes: drawLength({ average: predictedMinutes, spread: hospital.VISIT_SPREAD }, random),
