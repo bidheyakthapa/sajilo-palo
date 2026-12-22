@@ -13,7 +13,7 @@ export function StaffSignIn() {
     schema: staffSignInSchema,
     path: '/api/auth/staff-sign-in',
     startValues: { staffNo: '', pin: '' },
-    onSuccess: () => router.push('/staff'),
+    onSuccess: () => router.replace('/staff'), // Back should not show the sign-in again
   });
 
   return (
