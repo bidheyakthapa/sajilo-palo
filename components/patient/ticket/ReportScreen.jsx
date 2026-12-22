@@ -17,7 +17,11 @@ export function ReportScreen({ ticket }) {
     <>
       <PageHeading title={title} backHref="/patient" aside={`${ticket.patientName}, ${ticket.code}`} />
       <p className="mt-3.5 mb-6">{text}</p>
-      {report.isReady ? <ReadyReport ticketId={ticket.id} report={report} /> : <ReportDate report={report} />}
+      {report.isReady ? (
+        <ReadyReport ticketId={ticket.id} report={report} />
+      ) : (
+        <ReportDate report={report} />
+      )}
       <SummaryLink ticketId={ticket.id} />
       {/* A report that is ready has its own big button. */}
       {!report.isReady && (
@@ -51,7 +55,7 @@ function describeReport({ isReady, isLate, isDayOfVisit, doctorName }) {
 }
 
 function ReportDate({ report }) {
-  const { readyOn, isLate, tests, doctorName } = report;
+  const { readyOn, isLate, tests, doctorName, nextVisit } = report;
   const [weekday, day, month] = formatDayAndDate(readyOn).split(' ');
   const missing = tests.filter(({ isReady }) => !isReady).map(({ name }) => name);
 
@@ -68,10 +72,19 @@ function ReportDate({ report }) {
           </span>
         </p>
       </Ticket>
-      <h2 className="mt-6.5 text-button font-bold">When it is ready</h2>
-      <p className="mt-1.5">
-        You see it here. Then pick a time with {doctorName}. That visit is free, even after 7 days.
-      </p>
+      {nextVisit ? (
+        <div className="mt-6.5">
+          <NextVisit visit={nextVisit} />
+        </div>
+      ) : (
+        <>
+          <h2 className="mt-6.5 text-button font-bold">When it is ready</h2>
+          <p className="mt-1.5">
+            You see it here. Then pick a time with {doctorName}. That visit is free, even after 7
+            days.
+          </p>
+        </>
+      )}
     </>
   );
 }
