@@ -17,13 +17,16 @@ export function ReportScreen({ ticket }) {
     <>
       <PageHeading title={title} backHref="/patient" aside={`${ticket.patientName}, ${ticket.code}`} />
       <p className="mt-3.5 mb-6">{text}</p>
-      {report.isReady ? <ReadyReport report={report} /> : <ReportDate report={report} />}
+      {report.isReady ? <ReadyReport ticketId={ticket.id} report={report} /> : <ReportDate report={report} />}
       <SummaryLink ticketId={ticket.id} />
-      <div className="mt-3">
-        <Button href="/patient" arrow>
-          OK
-        </Button>
-      </div>
+      {/* A report that is ready has its own big button. */}
+      {!report.isReady && (
+        <div className="mt-3">
+          <Button href="/patient" arrow>
+            OK
+          </Button>
+        </div>
+      )}
     </>
   );
 }
@@ -73,7 +76,7 @@ function ReportDate({ report }) {
   );
 }
 
-function ReadyReport({ report }) {
+function ReadyReport({ ticketId, report }) {
   const { tests, nextVisit } = report;
   return (
     <>
@@ -82,7 +85,7 @@ function ReadyReport({ report }) {
           <ReportRow key={test.id} report={test} />
         ))}
       </ul>
-      {nextVisit ? <NextVisit visit={nextVisit} /> : <PickReturnTime report={report} />}
+      {nextVisit ? <NextVisit visit={nextVisit} /> : <PickReturnTime ticketId={ticketId} />}
     </>
   );
 }
