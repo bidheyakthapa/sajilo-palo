@@ -1,0 +1,25 @@
+# The name is fixed so that every copy of the project shares one container and one volume.
+name: sajilo-palo
+
+services:
+  database:
+    image: postgres:17-alpine
+    container_name: sajilo-palo-db
+    environment:
+      # For this computer only. The port below cannot be reached from outside.
+      POSTGRES_USER: sajilo
+      POSTGRES_PASSWORD: sajilo
+      POSTGRES_DB: sajilo_palo
+    ports:
+      - "127.0.0.1:5544:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sajilo -d sajilo_palo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  data:
+    name: sajilo-palo-data
