@@ -24,9 +24,11 @@ export function ChooseDesk({ place, onBack }) {
 
   return (
     <ChoiceGrid title="Which desk are you at?" top={<BackButton onClick={onBack} />} below={place.label}>
-      {isLoading && <Loading />}
-      {error && !desks && <ErrorState message={error.message} onRetry={refresh} />}
-      {desks?.length === 0 && <EmptyState title="There are no desks here yet" />}
+      <div className="col-span-full">
+        {isLoading && <Loading />}
+        {error && !desks && <ErrorState message={error.message} onRetry={refresh} />}
+        {desks?.length === 0 && <EmptyState title="There are no desks here yet" />}
+      </div>
       {desks?.map((desk) => (
         <ChoiceTile
           key={desk.id}
