@@ -1,0 +1,38 @@
+import { VisitFields } from '@/components/staff/reception/VisitFields';
+import { ChoiceChips } from '@/components/ui/ChoiceChips';
+import { Field } from '@/components/ui/Field';
+import { useForm } from '@/lib/api/useForm';
+import { addPatientSchema } from '@/lib/validation/reception';
+import { SEXES } from '@/lib/validation/person';
+
+const EMPTY = { name: '', age: '', phone: '', sex: '', departmentId: null, hasCard: false };
+
+/** Adds someone who has never been here, with or without a phone, and prints a number. */
+export function NewPatientForm({ onDone }) {
+  const form = useForm({
+    schema: addPatientSchema,
+    path: '/api/reception/patients',
+    startValues: EMPTY,
+    onSuccess: onDone,
+  });
+  const { values, errors, field, change, submit } = form;
+
+  return (
+    <form onSubmit={submit} noValidate className="flex grow flex-col gap-4">
+      <h2 className="text-subtitle font-bold">New patient</h2>
+      <Field label="Full name" autoComplete="off" {...field('name')} />
+      <div className="grid grid-cols-[1fr_2fr] gap-3.5">
+        <Field label="Age" inputMode="numeric" maxLength={3} autoComplete="off" {...field('age')} />
+        <Field label="Phone, if any" type="tel" autoComplete="off" {...field('phone')} />
+      </div>
+      <ChoiceChips
+        label="Sex"
+        options={SEXES}
+        value={values.sex}
+        error={errors.sex}
+        onChange={(sex) => change('sex', sex)}
+      />
+      <VisitFields form={form} />
+    </form>
+  );
+}

@@ -1,0 +1,29 @@
+import { VisitFields } from '@/components/staff/reception/VisitFields';
+import { useForm } from '@/lib/api/useForm';
+import { receptionCheckInSchema } from '@/lib/validation/checkIn';
+
+/** Gives a number to someone who was found by the search and has no booking today. */
+export function KnownPatientForm({ patient, onDone, onCancel }) {
+  const form = useForm({
+    schema: receptionCheckInSchema,
+    path: '/api/reception/check-in',
+    startValues: { patientId: patient.patientId, departmentId: null, hasCard: false },
+    onSuccess: onDone,
+  });
+
+  return (
+    <form onSubmit={form.submit} noValidate className="flex grow flex-col gap-4">
+      <h2 className="text-subtitle font-bold">
+        {patient.name}, {patient.age}
+      </h2>
+      <button
+        type="button"
+        onClick={onCancel}
+        className="min-h-12 self-start text-small font-medium underline underline-offset-5"
+      >
+        Add a new patient instead
+      </button>
+      <VisitFields form={form} hidesCard={patient.hasPriority} />
+    </form>
+  );
+}
