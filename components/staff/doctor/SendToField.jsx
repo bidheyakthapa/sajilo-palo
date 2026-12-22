@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Chip } from '@/components/ui/Chip';
 import { FieldError } from '@/components/ui/FieldError';
 import { ErrorState, Loading } from '@/components/ui/ScreenStates';
@@ -7,14 +7,19 @@ import { useLiveData } from '@/lib/api/useLiveData';
 /** Another department to send the patient to. A second tap takes the choice back. */
 export function SendToField({ stopId, value, error, onChange }) {
   const headingId = useId();
+  const box = useRef(null);
   const {
     data,
     error: loadError,
     refresh,
   } = useLiveData(`/api/consult/departments?stopId=${stopId}`);
 
+  // The button that opens this is far away, and the Save button covers the end of the form.
+  const hasLoaded = Boolean(data);
+  useEffect(() => box.current.scrollIntoView({ block: 'center' }), [hasLoaded]);
+
   return (
-    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-2">
+    <div ref={box} role="group" aria-labelledby={headingId} className="flex flex-col gap-2">
       <h2 id={headingId} className="font-bold">
         Send to another department
       </h2>

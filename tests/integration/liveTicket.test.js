@@ -44,9 +44,9 @@ test('the ticket shows the place, room, doctor and time, and moves up by itself'
   const { place } = (await onTicket(readTicketRoute, phone, sita.ticketId)).body;
   assert.deepEqual([place.roomName, place.stationName], ['Room 2', 'Dr. Sharma']);
   assert.equal(place.peopleBefore, 3);
-  const minutes = (new Date(place.expected.from) - NOW) / 60_000;
-  assert.equal(minutes, 30);
-  assert.equal(place.expected.to, null);
+  assert.equal(place.waitMinutes, 30);
+  // 10:41 and 30 minutes is 11:11, which is shown as 11:15.
+  assert.deepEqual(place.expected, { from: '2026-12-22T05:30:00.000Z', to: null });
 
   await saveVisit(doctor, stopId);
   assert.equal((await onTicket(readTicketRoute, phone, sita.ticketId)).body.place.peopleBefore, 2);
