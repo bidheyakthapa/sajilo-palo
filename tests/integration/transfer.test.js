@@ -5,7 +5,15 @@ import { POST as settle } from '@/app/api/payment/route';
 import { POST as callNext } from '@/app/api/station/call-next/route';
 import { minutesBefore } from '@/db/seed/dates';
 import { callRoute } from '@/tests/integration/callRoute';
-import { countSaved, press, saveVisit, SHARMA, startFresh, startNext, undoVisit } from '@/tests/integration/doctor';
+import {
+  countSaved,
+  press,
+  saveVisit,
+  SHARMA,
+  startFresh,
+  startNext,
+  undoVisit,
+} from '@/tests/integration/doctor';
 import {
   idOf,
   putInLine,
@@ -45,7 +53,10 @@ test('with a fee, the patient pays first, and the place counts from when they we
   await press(callNext, clerk);
   await press(settle, clerk, { stopId: paying.id, status: 'paid' });
   const stop = await readLastStop(ticketId);
-  assert.deepEqual([stop.department, stop.station, stop.has_head_start], ['Skin', 'Dr. Shah', true]);
+  assert.deepEqual(
+    [stop.department, stop.station, stop.has_head_start],
+    ['Skin', 'Dr. Shah', true],
+  );
   assert.deepEqual(stop.sort_time, minutesBefore(paying.joined_at, 20));
   assert.equal(await readTicketStatus(ticketId), 'active');
 });
@@ -73,7 +84,12 @@ test('undo takes a transfer back', async () => {
 test('the list says who must pay and where nobody can go', async () => {
   const cookie = await staffCookie(SHARMA);
   await query(`UPDATE stations SET status = 'closed' WHERE name = 'Dr. Lama'`);
-  await putInLine({ patient: 'Hari Shrestha', department: 'Dental', at: 'Dr. Joshi', ticket: { number: 77 } });
+  await putInLine({
+    patient: 'Hari Shrestha',
+    department: 'Dental',
+    at: 'Dr. Joshi',
+    ticket: { number: 77 },
+  });
   const { stopId } = await startHari(cookie);
   const { body } = await callRoute(listDepartments, { cookie, search: `stopId=${stopId}` });
   const byName = Object.fromEntries(body.map((choice) => [choice.name, choice]));
@@ -84,7 +100,14 @@ test('the list says who must pay and where nobody can go', async () => {
 
   const refused = await saveVisit(cookie, stopId, { sendToId: byName.Dental.id });
   assert.deepEqual([refused.status, refused.body.error.message], [409, byName.Dental.problem]);
-  assert.equal((await readLastStop((await query('SELECT ticket_id FROM stops WHERE id = $1', [stopId]))[0].ticket_id)).status, 'serving');
+  assert.equal(
+    (
+      await readLastStop(
+        (await query('SELECT ticket_id FROM stops WHERE id = $1', [stopId]))[0].ticket_id,
+      )
+    ).status,
+    'serving',
+  );
 });
 
 test('tests come before a transfer, and nobody is sent to their own department', async () => {

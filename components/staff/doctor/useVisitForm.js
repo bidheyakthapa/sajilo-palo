@@ -29,7 +29,10 @@ export function useVisitForm({ current, draft, onSaved, onError }) {
 
   function toggleTest(id) {
     const { testIds } = values;
-    change('testIds', testIds.includes(id) ? testIds.filter((other) => other !== id) : [...testIds, id]);
+    change(
+      'testIds',
+      testIds.includes(id) ? testIds.filter((other) => other !== id) : [...testIds, id],
+    );
   }
 
   function toggleMedicine(id) {

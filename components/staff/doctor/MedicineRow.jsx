@@ -22,7 +22,11 @@ export function MedicineRow({ name, medicine, error, onChange }) {
       <div className="flex flex-wrap items-center gap-2">
         <strong className="grow basis-32 pt-1 text-small">{name}</strong>
         {TIMES.map(({ key, label }) => (
-          <Chip key={key} chosen={medicine[key]} onClick={() => onChange({ [key]: !medicine[key] })}>
+          <Chip
+            key={key}
+            chosen={medicine[key]}
+            onClick={() => onChange({ [key]: !medicine[key] })}
+          >
             {label}
           </Chip>
         ))}
