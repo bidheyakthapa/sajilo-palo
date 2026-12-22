@@ -62,11 +62,21 @@ async function startSilentServer(t, { sendsHeaders }) {
 
 for (const sendsHeaders of [false, true]) {
   const what = sendsHeaders ? 'stops in the middle of its answer' : 'never answers';
-  test(`a server that ${what} is given up like a lost connection`, async (t) => {
+  test(`after sending to a server that ${what}, nobody says that it failed`, async (t) => {
     const address = await startSilentServer(t, { sendsHeaders });
-    await assert.rejects(sendJson('POST', address, {}, 100), { code: 'no_connection' });
+    await assert.rejects(sendJson('POST', address, {}, 100), {
+      code: 'no_answer',
+      message: 'No answer yet. Check the screen before you press again.',
+    });
   });
 }
+
+test('reading without an answer is like a lost connection', async (t) => {
+  const address = await startSilentServer(t, { sendsHeaders: false });
+  const { timeout } = AbortSignal;
+  t.mock.method(AbortSignal, 'timeout', () => timeout.call(AbortSignal, 100));
+  await assert.rejects(getJson(address), { code: 'no_connection' });
+});
 
 test('reading is given up sooner than sending, and a big file can have more time', async (t) => {
   answerWith(t, () => Response.json({}));
@@ -75,7 +85,7 @@ test('reading is given up sooner than sending, and a big file can have more time
   await sendJson('POST', '/api/people');
   await sendJson('POST', '/api/files', {}, 120_000);
   const [read, send, file] = timeout.mock.calls.map((call) => call.arguments[0]);
-  assert.ok(read < send && send < file);
+  assert.deepEqual([read, send, file], [10_000, 35_000, 120_000]);
 });
 
 test('an answer that is not JSON gives a readable message', async (t) => {
