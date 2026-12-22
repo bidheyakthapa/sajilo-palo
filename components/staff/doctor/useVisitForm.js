@@ -1,4 +1,6 @@
+import { getJson } from '@/lib/api/request';
 import { useForm } from '@/lib/api/useForm';
+import { dateInNepal } from '@/lib/time/clock';
 import { visitSchema } from '@/lib/validation/consultation';
 
 const USUAL_DOSE = { morning: true, day: true, night: true, days: 3 };
@@ -23,9 +25,20 @@ export function useVisitForm({ current, draft, onSaved, onError }) {
       sendTo: null,
     },
     onSuccess: onSaved,
-    onError,
+    onError: (error) => {
+      if (error.code === 'time_taken') showNewTime();
+      onError(error);
+    },
   });
   const { values, change } = form;
+
+  /** The message says that the time was taken, and the form then shows the new one to save. */
+  async function showNewTime() {
+    const fromDate = dateInNepal(values.followUpAt);
+    const path = `/api/consult/free-time?from=${fromDate}`;
+    const { startsAt } = await getJson(path).catch(() => ({ startsAt: null }));
+    change('followUpAt', startsAt);
+  }
 
   function toggleTest(id) {
     const { testIds } = values;
