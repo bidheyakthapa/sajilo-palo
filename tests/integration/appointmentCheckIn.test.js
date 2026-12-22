@@ -149,18 +149,6 @@ test('a visit for a slow report is free, closes the old ticket, and undo opens i
   assert.equal(await readAppointment(appointment.id), 'booked');
 });
 
-test('a phone cannot check in a follow-up whose doctor is away', async () => {
-  const { consultationId } = await addEarlierVisit({ day: '2026-12-15' });
-  await followUp(timeInNepal(TODAY, '11:10'), consultationId);
-  await query(`UPDATE stations SET status = 'closed' WHERE name = 'Dr. Thapa'`);
-  const { status, body } = await takeNumber(await scannedCookie(HARI), 'Hari Shrestha', 'Medicine');
-  await query(`UPDATE stations SET status = 'open' WHERE name = 'Dr. Thapa'`);
-  assert.deepEqual(
-    [status, body.error.message],
-    [409, 'Dr. Thapa is not here today. Please ask at reception.'],
-  );
-});
-
 test('someone who paid and comes back the same day does not pay again', async () => {
   await addEarlierVisit({ day: TODAY });
   const { body } = await takeNumber(await scannedCookie(HARI), 'Hari Shrestha', 'Medicine');

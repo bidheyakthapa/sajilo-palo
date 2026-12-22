@@ -12,7 +12,7 @@ export function KnownPatientForm({ patient, onDone, onCancel }) {
   });
 
   return (
-    <form onSubmit={form.submit} noValidate className="flex grow flex-col gap-4">
+    <form {...form.formProps} className="flex grow flex-col gap-4">
       <h2 className="text-subtitle font-bold">
         {patient.name}, {patient.age}
       </h2>
