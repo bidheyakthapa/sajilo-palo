@@ -25,7 +25,7 @@ export async function addWalkIn(db, now, person) {
 export async function addFollowUpInLine(db, now, person) {
   const { number, patient, doctor, arrived, due, minutes = 6 } = person;
   const joinedAt = minutesBefore(now, arrived);
-  const dueAt = minutesBefore(now, due);
+  const dueAt = appointmentTime(now, due);
   const today = dateInNepal(now);
   const appointment = await addFollowUp(db, today, {
     patient,
@@ -44,6 +44,16 @@ export async function addFollowUpInLine(db, now, person) {
     appointment_id: appointment.id,
   });
   await addStop(db, { ticketId: ticket.id, at: doctor, joinedAt, minutes, dueAt });
+}
+
+/**
+ * An appointment some minutes ago. The seed books people at whole minutes, such as 10:45:00.
+ * Using half a minute past means a scenario can never need a time that is already taken.
+ */
+export function appointmentTime(now, minutesAgo) {
+  const time = minutesBefore(now, minutesAgo);
+  time.setSeconds(30, 0);
+  return time;
 }
 
 /** Calls the patient, and starts the visit too when `started` is given. */
