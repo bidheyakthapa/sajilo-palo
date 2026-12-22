@@ -11,7 +11,7 @@ export function TurnScreen({ ticket, error, onComing, refresh }) {
 
   function askForMoreTime() {
     run(`/api/ticket/${id}/more-time`, {}, () => {
-      toast.success('Two people go first. We call you again.');
+      toast.success('Take your time. We call you again.');
       refresh();
     });
   }
