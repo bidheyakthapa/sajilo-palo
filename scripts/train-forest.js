@@ -8,6 +8,7 @@ import { predictAverageByType, predictPlainAverage, predictRecentAverage } from 
 import { countSessionsWon, findAverageError, findRootMeanSquaredError } from './forest/errors.js';
 import { loadHanguVisits } from './forest/hanguData.js';
 import { measureImportance } from './forest/importance.js';
+import { predictFromPastAverage } from './forest/pastAverageLine.js';
 import { addPastAverages, splitBySession } from './forest/prepareVisits.js';
 import { readSeed } from './forest/readSeed.js';
 
@@ -31,6 +32,7 @@ showErrors({
   'Plain average': predictPlainAverage(train, test),
   'Average by visit type': averageByType,
   'Last 30 of the same type': predictRecentAverage(train, test),
+  "Line from the patient's past visits": predictFromPastAverage(train, test),
 });
 await tryForest('planned', PLANNED_INPUTS);
 await tryForest('more', MORE_INPUTS);
