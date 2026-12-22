@@ -27,20 +27,27 @@ export async function addTicket(db, ticket) {
     ...rest,
   });
   if (feeStatus !== 'free') {
-    const amount = clinic.ticket_fee;
-    await addPayment(db, { ticketId: row.id, reason: 'ticket', status: feeStatus, amount, at: arrivedAt });
+    await addPayment(db, {
+      ticketId: row.id,
+      reason: 'ticket',
+      status: feeStatus,
+      clinic,
+      at: arrivedAt,
+    });
   }
   return row;
 }
 
-export async function addPayment(db, { ticketId, reason, status, amount, at }) {
+/** Only a ticket fee needs the `clinic`. Tests and medicine have no price here. */
+export async function addPayment(db, { ticketId, reason, status, clinic, at }) {
   const isPaid = status === 'paid';
   const clerk = await findByName(db, 'staff', 'Prakash Bhandari');
   await insertRow(db, 'payments', {
     ticket_id: ticketId,
     reason,
     status,
-    amount,
+    department_id: clinic?.id,
+    amount: clinic?.ticket_fee,
     marked_by: isPaid ? clerk.id : null,
     marked_at: isPaid ? at : null,
   });
