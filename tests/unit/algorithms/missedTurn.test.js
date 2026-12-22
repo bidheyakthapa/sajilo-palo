@@ -71,3 +71,8 @@ test('with three due appointments, goes between the second and the third', () =>
   const others = [makeDue(5, '10:45'), makeDue(6, '11:00'), makeDue(7, '11:05')];
   assert.deepEqual(callingOrder(missed, others), [5, 6, 1, 7]);
 });
+
+test('the admin can change how many people go first', () => {
+  const rules = { headStartMinutes: 20, lateAfterMinutes: 10, placesBackAfterMiss: 1 };
+  assert.equal(moveBackAfterMiss(missed, walkIns, now, rules).sortTime, at('10:10') + 1);
+});
