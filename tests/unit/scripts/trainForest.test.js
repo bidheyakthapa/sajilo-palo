@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { predictAverageByType, predictPlainAverage, predictRecentAverage } from '../../../scripts/forest/averages.js';
 import { countSessionsWon, findAverageError, findRootMeanSquaredError } from '../../../scripts/forest/errors.js';
 import { parseVisits } from '../../../scripts/forest/hanguData.js';
+import { predictFromPastAverage } from '../../../scripts/forest/pastAverageLine.js';
 import { addPastAverages, splitBySession } from '../../../scripts/forest/prepareVisits.js';
 
 function makeVisit(session, visitNumber, minutes, patient = `${session}-${visitNumber}`) {
@@ -57,6 +58,16 @@ test('the recent average uses sessions that are over, never the current one', ()
   const [first, second, third] = predictRecentAverage(train, later);
   assert.deepEqual([first, second], [12, 12]);
   assert.equal(third, (10 * 12 + 2 * 34) / 12);
+});
+
+test("the line follows the patient's past visits, and a patient without any gets the average", () => {
+  // Every returning visit here takes 2 minutes plus half the past average.
+  const returning = [8, 12, 20].map((pastAverage) => ({ ...makeVisit(1, 2, 2 + pastAverage / 2), pastAverage }));
+  const train = [{ ...makeVisit(1, 1, 15), pastAverage: 0 }, ...returning];
+  const later = [{ ...makeVisit(2, 2, 0), pastAverage: 16 }, { ...makeVisit(2, 1, 0), pastAverage: 0 }];
+  const [forReturning, forNew] = predictFromPastAverage(train, later);
+  assert.ok(Math.abs(forReturning - 10) < 1e-9);
+  assert.equal(forNew, 15);
 });
 
 test('measures the errors in minutes', () => {
