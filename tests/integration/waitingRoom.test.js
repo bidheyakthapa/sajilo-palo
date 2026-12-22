@@ -16,7 +16,13 @@ beforeEach(startFresh);
 const read = async (department) =>
   callRoute(readScreen, { params: { id: await idOf('departments', department) } });
 const numbered = (patient, number, minutes, rest) =>
-  putInLine({ patient, at: 'Dr. Sharma', joinedAt: minutesBefore(NOW, minutes), ...rest, ticket: { number } });
+  putInLine({
+    patient,
+    at: 'Dr. Sharma',
+    joinedAt: minutesBefore(NOW, minutes),
+    ...rest,
+    ticket: { number },
+  });
 
 test('it shows the rooms of one department, with numbers and no names', async () => {
   await numbered('Hari Shrestha', 9, 40);
@@ -47,12 +53,21 @@ test('it shows the rooms of one department, with numbers and no names', async ()
 test('payment, lab and pharmacy show their open desks', async () => {
   await numbered('Hari Shrestha', 21, 5, { at: 'Window 2' });
   const { rooms } = (await read('Payment')).body;
-  assert.deepEqual(rooms.map(({ name, next }) => [name, next]), [
-    ['Window 1', []],
-    ['Window 2', ['M21']],
-  ]);
-  assert.deepEqual((await read('Lab')).body.rooms.map(({ name }) => name), ['Lab 1']);
-  assert.deepEqual((await read('Pharmacy')).body.rooms.map(({ name }) => name), ['Pharmacy 1']);
+  assert.deepEqual(
+    rooms.map(({ name, next }) => [name, next]),
+    [
+      ['Window 1', []],
+      ['Window 2', ['M21']],
+    ],
+  );
+  assert.deepEqual(
+    (await read('Lab')).body.rooms.map(({ name }) => name),
+    ['Lab 1'],
+  );
+  assert.deepEqual(
+    (await read('Pharmacy')).body.rooms.map(({ name }) => name),
+    ['Pharmacy 1'],
+  );
 });
 
 test('a pause is shown without the name of the doctor', async () => {

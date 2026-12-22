@@ -7,7 +7,15 @@ import { POST as moreTime } from '@/app/api/ticket/[id]/more-time/route';
 import { GET as readTicketRoute } from '@/app/api/ticket/[id]/route';
 import { minutesBefore } from '@/db/seed/dates';
 import { callRoute } from '@/tests/integration/callRoute';
-import { press, readDoctor, saveVisit, SHARMA, startFresh, startNext, undoVisit } from '@/tests/integration/doctor';
+import {
+  press,
+  readDoctor,
+  saveVisit,
+  SHARMA,
+  startFresh,
+  startNext,
+  undoVisit,
+} from '@/tests/integration/doctor';
 import { putInLine, query, readLastStop, readTicketStatus } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
 import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
@@ -115,8 +123,14 @@ test('once the next desk calls, the phone shows it at once', async () => {
 
 test('leaving the line closes the ticket, and only its owner can do it', async () => {
   const { ticketId } = await waiting('Sita Rai', 10);
-  assert.equal((await onTicket(cancel, await patientCookie('9800000002'), ticketId, {})).status, 404);
-  assert.equal((await onTicket(moreTime, await patientCookie('9800000002'), ticketId, {})).status, 404);
+  assert.equal(
+    (await onTicket(cancel, await patientCookie('9800000002'), ticketId, {})).status,
+    404,
+  );
+  assert.equal(
+    (await onTicket(moreTime, await patientCookie('9800000002'), ticketId, {})).status,
+    404,
+  );
   assert.equal((await onTicket(cancel, await patientCookie(SITA), ticketId, {})).status, 200);
   assert.equal(await readTicketStatus(ticketId), 'cancelled');
 });

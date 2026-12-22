@@ -6,7 +6,9 @@ export function StaffHeader({ title, subtitle, children }) {
         {title}
       </p>
       {subtitle && <p className="flex grow items-center pt-1.5 font-semibold">{subtitle}</p>}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-2 text-small lg:pr-10">{children}</div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-2 text-small lg:pr-10">
+        {children}
+      </div>
     </header>
   );
 }

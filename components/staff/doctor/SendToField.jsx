@@ -7,9 +7,11 @@ import { useLiveData } from '@/lib/api/useLiveData';
 /** Another department to send the patient to. A second tap takes the choice back. */
 export function SendToField({ stopId, value, error, onChange }) {
   const headingId = useId();
-  const { data, error: loadError, refresh } = useLiveData(
-    `/api/consult/departments?stopId=${stopId}`,
-  );
+  const {
+    data,
+    error: loadError,
+    refresh,
+  } = useLiveData(`/api/consult/departments?stopId=${stopId}`);
 
   return (
     <div role="group" aria-labelledby={headingId} className="flex flex-col gap-2">

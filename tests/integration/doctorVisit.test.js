@@ -82,7 +82,10 @@ test('each choice leads to its own next place', async () => {
     const { status, body } = await saveVisit(cookie, await startNext(cookie), choices);
     assert.equal(status, 200);
     assert.equal(body.goTo === 'home', next === 'home');
-    assert.deepEqual((await readPayments(ticketId)).map(({ reason }) => reason), due);
+    assert.deepEqual(
+      (await readPayments(ticketId)).map(({ reason }) => reason),
+      due,
+    );
     assert.equal(await readTicketStatus(ticketId), ticketStatus);
     const { tests = [], medicines = [] } = choices;
     const saved = await countSaved(ticketId);
@@ -139,7 +142,10 @@ test('two doctors who save at the same moment call two different patients', asyn
   const stops = [await startNext(sharma), await startNext(thapa)];
   const next = [await waiting('Sita Rai', 10), await waiting('Laxmi KC', 9)];
   const answers = await Promise.all([saveVisit(sharma, stops[0]), saveVisit(thapa, stops[1])]);
-  assert.deepEqual(answers.map(({ status }) => status), [200, 200]);
+  assert.deepEqual(
+    answers.map(({ status }) => status),
+    [200, 200],
+  );
   const stations = [];
   for (const { ticketId } of next) stations.push((await readLastStop(ticketId)).station);
   assert.deepEqual(stations.sort(), ['Dr. Sharma', 'Dr. Thapa']);
@@ -163,9 +169,10 @@ test('medicine that waited for a report is chosen again when the patient is back
   await press(callNext, cookie);
   const { current } = await readDoctor(cookie);
   assert.equal(current.visitType, 'Back with a report');
-  assert.deepEqual(current.reports.map(({ name, result }) => [name, result]), [
-    ['Blood count', 'Normal'],
-  ]);
+  assert.deepEqual(
+    current.reports.map(({ name, result }) => [name, result]),
+    [['Blood count', 'Normal']],
+  );
   assert.deepEqual(current.keptMedicines, [
     {
       medicineId: await idOf('medicines', 'ORS'),

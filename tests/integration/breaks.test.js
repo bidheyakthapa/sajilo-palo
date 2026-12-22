@@ -44,7 +44,7 @@ test('a pause shows on both screens, stops calls, and becomes a break when it ru
   assert.equal(paused.statusText, 'paused until 10:46');
   assert.ok(paused.waitMinutes > before + 4);
   const refused = await press(callNext, cookie);
-  assert.equal(refused.body.error.code, 'on_a_break');
+  assert.equal(refused.body.error.code, 'station_not_open');
 
   moveClockTo(6);
   assert.equal((await readDoctor(cookie)).statusText, 'on a break');

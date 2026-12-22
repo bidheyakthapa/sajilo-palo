@@ -57,7 +57,10 @@ test('the visit is booked at exactly the time that was shown', async () => {
      JOIN consultations ON consultations.id = from_consultation_id WHERE starts_at = $1`,
     [followUpAt],
   );
-  assert.deepEqual([visit.kind, visit.status, visit.follow_up_date], ['follow_up', 'booked', TUESDAY]);
+  assert.deepEqual(
+    [visit.kind, visit.status, visit.follow_up_date],
+    ['follow_up', 'booked', TUESDAY],
+  );
   assert.equal((await countSaved(ticketId)).followUps, 1);
 });
 
