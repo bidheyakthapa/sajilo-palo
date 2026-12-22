@@ -1,0 +1,70 @@
+@import 'tailwindcss' source(none);
+@import '@fontsource-variable/anek-devanagari';
+@source './';
+@source '../components';
+
+@theme {
+  /* Remove Tailwind's own colours and text sizes, so only the approved ones can be used. */
+  --color-*: initial;
+  --text-*: initial;
+
+  --color-white: #ffffff;
+  --color-ink: #1d3c45;
+  --color-muted: #4f666d;
+  --color-line: #d8e3e5;
+  --color-brand: #228096;
+  --color-brand-dark: #1b6879;
+  --color-brand-soft: #e2f0f3;
+  --color-danger: #b42318;
+  --color-sun: #f2b632;
+
+  --color-field-edge: #74898f;
+  --color-chip-edge: #a3b8bd;
+  --color-picture-light: #5fb3c4;
+  --color-focus: #1b5fd0;
+
+  --font-sans: 'Anek Devanagari Variable', system-ui, sans-serif;
+
+  --text-hint: 15px;
+  --text-label: 17px;
+  --text-small: 18px;
+  --text-body: 20px;
+  --text-button: 23px;
+  --text-subtitle: 25px;
+  --text-large: 32px;
+  --text-title: 42px;
+  --text-title--line-height: 1.02;
+  --text-title--letter-spacing: -0.4px;
+  --text-ticket: 64px;
+  --text-ticket--line-height: 0.92;
+  --text-ticket--letter-spacing: -1px;
+  --text-number: 92px;
+  --text-number--line-height: 0.86;
+  --text-number--letter-spacing: -4px;
+
+  --radius-button: 10px;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-body text-ink;
+    line-height: 1.35;
+  }
+
+  button,
+  a,
+  label {
+    @apply cursor-pointer;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed opacity-60;
+  }
+
+  /* The white gap keeps the blue ring easy to see on teal. */
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-white);
+  }
+}
