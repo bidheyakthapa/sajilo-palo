@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { getJson, sendJson } from '@/lib/api/request';
+
+function answerWith(t, answer) {
+  return t.mock.method(globalThis, 'fetch', async () => answer());
+}
+
+test('a good answer is returned as data', async (t) => {
+  answerWith(t, () => Response.json({ code: 'M14' }));
+  assert.deepEqual(await getJson('/api/ticket'), { code: 'M14' });
+});
+
+test('data is sent as JSON', async (t) => {
+  const fetch = answerWith(t, () => Response.json({ ok: true }));
+  await sendJson('POST', '/api/people', { name: 'Sita' });
+
+  const [path, options] = fetch.mock.calls[0].arguments;
+  assert.equal(path, '/api/people');
+  assert.equal(options.method, 'POST');
+  assert.equal(options.body, '{"name":"Sita"}');
+});
+
+test('an error from the server keeps its message and field messages', async (t) => {
+  const error = { code: 'invalid_input', message: 'Type a name', fields: { name: 'Type a name' } };
+  answerWith(t, () => Response.json({ error }, { status: 400 }));
+  await assert.rejects(getJson('/api/people'), { status: 400, ...error });
+});
+
+test('a lost connection gives a readable message', async (t) => {
+  answerWith(t, () => {
+    throw new TypeError('fetch failed');
+  });
+  await assert.rejects(getJson('/api/people'), { code: 'no_connection', message: /No connection/ });
+});
+
+test('an answer that is not JSON gives a readable message', async (t) => {
+  answerWith(t, () => new Response('<html>Bad gateway</html>', { status: 502 }));
+  await assert.rejects(getJson('/api/people'), { status: 502, message: /Something went wrong/ });
+});
