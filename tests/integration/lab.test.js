@@ -28,7 +28,7 @@ beforeEach(async () => {
 
 const GITA = { patient: 'Gita Basnet', at: 'Lab 1' };
 
-test('the lab sees the tests and their usual day, and nothing about the medicine', async () => {
+test('the lab sees the tests and their usual day, and not which medicine there is', async () => {
   await addAfterDoctor({ ...GITA, tests: ['Blood culture'], medicines: ['Paracetamol 500 mg'] });
   const current = await callToDesk(lab);
   assert.deepEqual(
@@ -37,6 +37,7 @@ test('the lab sees the tests and their usual day, and nothing about the medicine
   );
   const [culture] = current.work.tests;
   assert.deepEqual([culture.usualDays, culture.usualDay], [5, '2026-12-27']);
+  assert.deepEqual(current.work.medicines, [{ isPaid: true }]);
   assert.doesNotMatch(JSON.stringify(current), /paracetamol|viral/i);
 });
 
