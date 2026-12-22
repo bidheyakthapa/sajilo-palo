@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  addLateHeadStart,
   calculateDeskSortTime,
   calculateDueAt,
   calculateSortTime,
@@ -62,6 +63,17 @@ test('priority moves an appointment up the line, but not the time it is due', ()
 test('at a desk, only priority changes the time a patient joined', () => {
   assert.equal(calculateDeskSortTime(at('10:15'), false), at('10:15'));
   assert.equal(calculateDeskSortTime(at('10:15'), true), at('09:55'));
+});
+
+test('a card checked later moves a patient up from their current place', () => {
+  const sortTimeAfterMiss = at('10:20');
+  assert.equal(addLateHeadStart(sortTimeAfterMiss, false), at('10:00'));
+});
+
+test('a card checked later gives a lab return nothing extra', () => {
+  const labReturn = arrive({ kind: 'lab_return' });
+  const sortTime = calculateSortTime(labReturn);
+  assert.equal(addLateHeadStart(sortTime, hasHeadStart(labReturn)), sortTime);
 });
 
 test('only walk-ins and late bookings can move to another doctor', () => {
