@@ -64,6 +64,7 @@ If the phone cannot open the page, the firewall of this computer may be blocking
 | `npm start` | Runs the version made by `npm run build` |
 | `npm run lint` | Looks for common mistakes in the code |
 | `npm test` | Runs the unit tests, which need nothing else running |
+| `npm run simulate` | Plays thousands of made-up days and compares the queue rules. Takes about a minute. Add `-- --days 10000` for a longer run |
 | `npm run test:integration` | Runs the tests that need the database. They make their own, so your data is safe |
 | `npm run db:reset` | Deletes everything in your database and puts the made-up data back |
 | `npm run db:scenario busy-day` | Resets, then fills the lines. Also `empty-day` and `least-work` |
