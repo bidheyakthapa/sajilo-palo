@@ -31,7 +31,7 @@ def show_errors(method, predictions, minutes):
           f"root mean squared error {root_mean_squared_error:.3f}")
 
 
-for name in ["planned", "more"]:
+for name in ["planned", "planned-no-cancer", "more", "more-no-cancer"]:
     with open(f"data/forest/{name}.json", encoding="utf-8") as file:
         table = json.load(file)
 
