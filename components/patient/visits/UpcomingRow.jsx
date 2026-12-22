@@ -8,6 +8,7 @@ export function UpcomingRow({ appointment }) {
       size="small"
       title={titleOf(appointment)}
       detail={detailOf(appointment)}
+      isUrgent={appointment.isDoctorAway}
       href={`/patient/appointments/${appointment.id}`}
     />
   );

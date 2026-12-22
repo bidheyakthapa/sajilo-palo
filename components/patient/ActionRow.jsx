@@ -9,13 +9,14 @@ const SIZES = {
 
 /**
  * One line to tap, with an arrow. With `href` it is a link, and with `onClick` a button.
- * `icon` replaces the arrow.
+ * `icon` replaces the arrow. `isUrgent` makes the detail red.
  */
 export function ActionRow({
   title,
   detail,
   size = 'medium',
   icon: Icon = ArrowRight,
+  isUrgent = false,
   href,
   ...rest
 }) {
@@ -31,7 +32,13 @@ export function ActionRow({
     >
       <span className="grow leading-tight">
         <span className={`block font-bold ${look.title}`}>{title}</span>
-        {detail && <span className={`block text-small text-muted ${look.detail}`}>{detail}</span>}
+        {detail && (
+          <span
+            className={`block text-small ${isUrgent ? 'text-danger' : 'text-muted'} ${look.detail}`}
+          >
+            {detail}
+          </span>
+        )}
       </span>
       <Icon aria-hidden="true" size={26} className="-mt-2 shrink-0" />
     </Element>
