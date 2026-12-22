@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { GET as readTicket } from '@/app/api/ticket/[id]/route';
+import { POST as leave } from '@/app/api/ticket/[id]/cancel/route';
 import { POST as undo } from '@/app/api/reception/tickets/[id]/undo/route';
 import { timeInNepal } from '@/db/seed/dates';
 import { openHospital } from '@/lib/services/openHospital';
@@ -102,6 +103,26 @@ test('someone who missed their call at the pharmacy still gets their slow report
   moveClockTo(DAY);
   await openHospital();
   assert.equal(await readTicketStatus(ticketId), 'waiting_report');
+});
+
+test('leaving the pharmacy or the doctor early keeps the free visit for a report', async () => {
+  const cookie = await patientCookie(GITA);
+  const leaveLine = (id) => callRoute(leave, { cookie, params: { id }, body: {} });
+  const lab = await staffCookie(LAB);
+  const gita = { patient: 'Gita Basnet', at: 'Lab 1', tests: ['Blood culture'] };
+
+  const slow = await addAfterDoctor({ ...gita, medicines: ['Mouthwash'] });
+  await sampleNext(lab, ['2026-12-27']);
+  assert.equal((await readLastStop(slow.ticketId)).department, 'Pharmacy');
+  assert.equal((await leaveLine(slow.ticketId)).status, 200);
+  assert.equal(await readTicketStatus(slow.ticketId), 'waiting_report');
+
+  const quick = await addAfterDoctor(gita);
+  await sampleNext(lab, [TODAY]);
+  await attachReport(lab, { orderId: quick.orderIds[0], result: 'Clear' });
+  assert.equal((await readLastStop(quick.ticketId)).station, 'Dr. Sharma');
+  await leaveLine(quick.ticketId);
+  assert.equal(await readTicketStatus(quick.ticketId), 'waiting_report');
 });
 
 test('the 30 days to come back count from the last report', async () => {
