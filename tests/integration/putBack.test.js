@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { POST as settle } from '@/app/api/payment/route';
 import { POST as putBack } from '@/app/api/reception/tickets/[id]/put-back/route';
+import { POST as callNext } from '@/app/api/station/call-next/route';
 import { minutesBefore, timeInNepal } from '@/db/seed/dates';
 import { callRoute } from '@/tests/integration/callRoute';
 import {
   book,
+  idOf,
   putInLine,
   query,
   readLastStop,
@@ -51,3 +54,32 @@ test('a booked patient who is back from the lab goes back to the same doctor', a
   const stop = await readLastStop(first.ticketId);
   assert.deepEqual([stop.station, stop.can_move], ['Dr. Karki', false]);
 });
+
+test('a booked patient who is put back is sorted by that moment and is not due', async () => {
+  const ticket = await bookHari('10:50'); // still in time, if they had not missed their turn
+  const visit = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Karki', ticket });
+  await missAndPutBack(visit);
+  const stop = await readLastStop(visit.ticketId);
+  assert.deepEqual([stop.due_at, stop.sort_time], [null, stop.joined_at]);
+});
+
+for (const isBooked of [false, true]) {
+  test(`after paying, a ${isBooked ? 'booked patient' : 'walk-in'} still counts from then`, async () => {
+    const ticket = isBooked ? await bookHari('10:52') : { arrivedAt: minutesBefore(NOW, 60) };
+    const visit = await putInLine({ patient: 'Hari Shrestha', at: 'Window 2', fee: 'due', ticket });
+    await missAndPutBack(visit);
+    const { id: stopId, joined_at: putBackAt } = await readLastStop(visit.ticketId);
+    assert.ok(putBackAt >= NOW);
+
+    await query(`UPDATE stops SET station_id = $2 WHERE id = $1`, [
+      stopId,
+      await idOf('stations', 'Window 2'),
+    ]);
+    const cookie = await staffCookie('3002');
+    await callRoute(callNext, { cookie, body: {} });
+    const { status } = await callRoute(settle, { cookie, body: { stopId, status: 'paid' } });
+    assert.equal(status, 200);
+    const stop = await readLastStop(visit.ticketId);
+    assert.deepEqual([stop.department, stop.sort_time, stop.due_at], ['Medicine', putBackAt, null]);
+  });
+}
