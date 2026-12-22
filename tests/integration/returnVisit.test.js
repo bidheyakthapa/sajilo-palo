@@ -28,15 +28,30 @@ import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 setUpTestDatabase('return_visit');
 beforeEach(async () => {
-  await query(`UPDATE settings SET value = $1 WHERE key = 'last_opened_on'`, [TODAY]);
-  await query(`UPDATE stations SET status = 'open', staff_id = (SELECT id FROM staff WHERE staff_no = $1)
-    WHERE name = 'Lab 1'`, [LAB]);
   moveClockTo(0);
+  await sitAtLab();
   await sendEveryoneHome();
+  await query(`UPDATE tickets SET status = 'done' WHERE status = 'waiting_report'`);
+  await query(`UPDATE appointments SET status = 'cancelled' WHERE status = 'booked'`);
 });
 
 const GITA = '9800000003';
 const DAY = 24 * 60;
+
+/** Goes back to the first morning, when the lab had someone at its desk. */
+async function sitAtLab() {
+  await query(`UPDATE settings SET value = $1 WHERE key = 'last_opened_on'`, [TODAY]);
+  await query(
+    `UPDATE stations SET status = 'open', staff_id = (SELECT id FROM staff WHERE staff_no = $1)
+     WHERE name = 'Lab 1'`,
+    [LAB],
+  );
+}
+
+async function openNextDay() {
+  moveClockTo(DAY);
+  await openHospital();
+}
 
 function bookReturn(consultationId, day) {
   const startsAt = timeInNepal(day, '11:00');
@@ -116,12 +131,17 @@ test('leaving the pharmacy or the doctor early keeps the free visit for a report
   assert.equal((await readLastStop(slow.ticketId)).department, 'Pharmacy');
   assert.equal((await leaveLine(slow.ticketId)).status, 200);
   assert.equal(await readTicketStatus(slow.ticketId), 'waiting_report');
+  await openNextDay();
+  assert.equal(await readTicketStatus(slow.ticketId), 'waiting_report');
+  moveClockTo(0);
+  await sitAtLab();
 
   const quick = await addAfterDoctor(gita);
   await sampleNext(lab, [TODAY]);
   await attachReport(lab, { orderId: quick.orderIds[0], result: 'Clear' });
   assert.equal((await readLastStop(quick.ticketId)).station, 'Dr. Sharma');
   await leaveLine(quick.ticketId);
+  await openNextDay();
   assert.equal(await readTicketStatus(quick.ticketId), 'waiting_report');
 });
 
