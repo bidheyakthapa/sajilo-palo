@@ -5,10 +5,10 @@ import {
   formatDate,
   formatDayAndDate,
   formatTime,
-  moveClock,
   now,
   todayInNepal,
 } from '@/lib/time/clock';
+import { moveClock } from '@/lib/time/demoClock';
 
 const TEN_O_CLOCK = new Date('2026-12-22T10:00:00+05:45');
 const TEN_TWENTY = new Date('2026-12-22T10:20:00+05:45');
@@ -49,6 +49,15 @@ test('now reads the demo settings from the environment', () => {
 
   const minutesAhead = (now() - Date.now()) / 60_000;
   assert.ok(Math.abs(minutesAhead - 14) < 0.1, `was ${minutesAhead} minutes ahead`);
+});
+
+test('a typing mistake in a setting gives an error that names the setting', () => {
+  process.env.DEMO_CLOCK_SPEED = 'fast';
+  assert.throws(now, /DEMO_CLOCK_SPEED must be a number, not "fast"/);
+
+  process.env.DEMO_CLOCK_SPEED = '2';
+  process.env.DEMO_CLOCK_STARTED_AT = 'ten';
+  assert.throws(now, /DEMO_CLOCK_STARTED_AT must be a date, not "ten"/);
 });
 
 test('the date changes at midnight in Nepal, not at midnight UTC', () => {
