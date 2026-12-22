@@ -13,7 +13,7 @@ const SEXES = [
 
 /** Step 3: a new phone number tells us who it belongs to. */
 export function NewPatientStep({ phone, code, onSuccess, onError, onBack }) {
-  const { values, errors, change, field, submit, isSending } = useForm({
+  const { values, errors, change, field, formProps, isSending } = useForm({
     schema: newPatientSchema,
     path: '/api/auth/new-patient',
     startValues: { phone, code, name: '', age: '', sex: '' },
@@ -25,7 +25,7 @@ export function NewPatientStep({ phone, code, onSuccess, onError, onBack }) {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 py-5">
       <PageHeading title="Tell us about you" onBack={onBack} />
       <p className="mt-3 mb-6 text-muted">This is your first time here. We ask only once.</p>
-      <form onSubmit={submit} noValidate className="flex grow flex-col gap-5">
+      <form {...formProps} className="flex grow flex-col gap-5">
         <Field label="Full name" autoComplete="name" autoFocus {...field('name')} />
         <Field label="Age" inputMode="numeric" maxLength={3} {...field('age')} />
         <ChoiceChips

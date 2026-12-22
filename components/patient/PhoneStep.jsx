@@ -6,7 +6,7 @@ import { phoneSchema } from '@/lib/validation/signIn';
 
 /** Step 1: asks for the phone number. */
 export function PhoneStep({ phone, onSuccess }) {
-  const { field, submit, isSending } = useForm({
+  const { field, formProps, isSending } = useForm({
     schema: phoneSchema,
     path: '/api/auth/send-code',
     startValues: { phone },
@@ -16,7 +16,7 @@ export function PhoneStep({ phone, onSuccess }) {
   return (
     <PhoneScreen>
       <h1 className="sr-only">Patient sign in</h1>
-      <form onSubmit={submit} noValidate className="flex grow flex-col gap-5">
+      <form {...formProps} className="flex grow flex-col gap-5">
         <EntryField
           label="Your phone number"
           look="heading"

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getJson, sendJson, SIGNED_OUT_EVENT } from '@/lib/api/request';
+import {
+  getJson,
+  sendJson,
+  SIGNED_IN_EVENT,
+  SIGNED_OUT_EVENT,
+} from '@/lib/api/request';
 
 function answerWith(t, answer) {
   return t.mock.method(globalThis, 'fetch', async () => answer());
@@ -49,17 +54,39 @@ test('an answer that is not JSON gives a readable message', async (t) => {
   await assert.rejects(getJson('/api/people'), { status: 502, message: /Something went wrong/ });
 });
 
-test('only an ended session is announced to the page', async (t) => {
+/** Collects what request.js announces to the page. */
+function listen(t) {
   const announced = [];
   globalThis.dispatchEvent = (event) => announced.push(event.type);
   t.after(() => delete globalThis.dispatchEvent);
+  return announced;
+}
 
-  const answers = ['not_allowed', 'not_signed_in'];
-  answerWith(t, () =>
-    Response.json({ error: { code: answers.shift(), message: 'No' } }, { status: 401 }),
-  );
-  await assert.rejects(getJson('/api/ticket'));
+function refuse(code) {
+  return Response.json({ error: { code, message: 'No' } }, { status: 401 });
+}
+
+test('only an ended session is announced to the page', async (t) => {
+  const announced = listen(t);
+  const codes = ['not_allowed', 'not_signed_in'];
+  answerWith(t, () => refuse(codes.shift()));
+
+  await assert.rejects(getJson('/api/one'));
   assert.deepEqual(announced, []);
-  await assert.rejects(getJson('/api/ticket'));
+  await assert.rejects(getJson('/api/one'));
   assert.deepEqual(announced, [SIGNED_OUT_EVENT]);
+});
+
+test('signing in again is announced once, by a request that was refused before', async (t) => {
+  const announced = listen(t);
+  let isSignedIn = false;
+  answerWith(t, () => (isSignedIn ? Response.json({}) : refuse('not_signed_in')));
+  await assert.rejects(getJson('/api/two'));
+
+  isSignedIn = true;
+  await getJson('/api/open-to-anyone');
+  assert.deepEqual(announced, [SIGNED_OUT_EVENT]);
+  await getJson('/api/two');
+  await getJson('/api/two');
+  assert.deepEqual(announced, [SIGNED_OUT_EVENT, SIGNED_IN_EVENT]);
 });

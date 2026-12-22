@@ -55,3 +55,4 @@ To use another port, put it in front: `PORT=3101 npm run dev`.
 | `npm run test:integration` | Runs the tests that need the database. They make their own, so your data is safe |
 | `npm run db:reset` | Deletes everything in your database and puts the made-up data back |
 | `npm run db:scenario busy-day` | Resets, then fills the lines. Also `empty-day` and `least-work` |
+| `npm run forest` | Compares our Random Forest with simple averages. Downloads a small public dataset the first time |

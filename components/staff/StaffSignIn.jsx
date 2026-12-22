@@ -9,17 +9,16 @@ import { staffSignInSchema } from '@/lib/validation/signIn';
 /** Asks for the staff number and PIN. */
 export function StaffSignIn() {
   const router = useRouter();
-  const { field, submit, isSending } = useForm({
+  const { field, formProps, isSending } = useForm({
     schema: staffSignInSchema,
     path: '/api/auth/staff-sign-in',
     startValues: { staffNo: '', pin: '' },
-    onSuccess: () => router.push('/staff'),
+    onSuccess: () => router.replace('/staff'), // Back should not show the sign-in again
   });
 
   return (
     <form
-      onSubmit={submit}
-      noValidate
+      {...formProps}
       className="m-auto flex w-full max-w-120 flex-col gap-7 px-6 py-10 lg:px-10"
     >
       <h1 className="text-welcome leading-none font-bold">Staff sign in</h1>

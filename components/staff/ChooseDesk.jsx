@@ -6,13 +6,16 @@ import { ChoiceTile } from '@/components/staff/ChoiceTile';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/ScreenStates';
 import { sendJson } from '@/lib/api/request';
 import { useLiveData } from '@/lib/api/useLiveData';
+import { useLock } from '@/lib/api/useLock';
 
 /** Shows the desks of one place. A desk where someone else sits cannot be chosen. */
 export function ChooseDesk({ place, onBack }) {
   const router = useRouter();
+  const { lock, unlock } = useLock();
   const { data: desks, error, isLoading, refresh } = useLiveData('/api/auth/desks');
 
   async function claim(desk) {
+    if (!lock()) return;
     toast.dismiss(); // the message about another desk is no longer true
     try {
       await sendJson('POST', '/api/auth/desks', { stationId: desk.id });
@@ -20,6 +23,7 @@ export function ChooseDesk({ place, onBack }) {
     } catch (problem) {
       toast.error(problem.message);
       refresh();
+      unlock();
     }
   }
 
