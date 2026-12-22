@@ -5,10 +5,12 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { ChooseTimeForm } from '@/components/patient/booking/ChooseTimeForm';
 import { PatientPage } from '@/components/patient/PatientPage';
+import { VisitGone } from '@/components/patient/visits/VisitGone';
 import { ChoiceChips } from '@/components/ui/ChoiceChips';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
 import { PageHeading } from '@/components/ui/PageHeading';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/ScreenStates';
+import { isGone } from '@/lib/api/isGone';
 import { useLiveData } from '@/lib/api/useLiveData';
 import { formatShortDate, formatTime } from '@/lib/time/clock';
 import { newTimeSchema } from '@/lib/validation/booking';
@@ -31,8 +33,11 @@ export function VisitTimeScreen({ title, action, timesPath, savePath, backHref }
   return (
     <PatientPage>
       <PageHeading title={title} backHref={backHref} aside={data?.patientName} />
-      {!data && (error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />)}
-      {data && (
+      {isGone(error) && <VisitGone message={error.message} />}
+      {!isGone(error) && !data && (
+        error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />
+      )}
+      {!isGone(error) && data && (
         <div className="mt-4 flex grow flex-col gap-6.5">
           <ConnectionNotice error={error} />
           <Introduction times={data} />
