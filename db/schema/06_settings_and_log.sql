@@ -1,4 +1,5 @@
 -- Hospital rules the admin can change, such as ('head_start_minutes', '20').
+-- 'last_opened_on' is the last day the morning clean-up ran, such as '2026-12-22'.
 CREATE TABLE settings (
   key text PRIMARY KEY,
   value text NOT NULL

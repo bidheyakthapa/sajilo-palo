@@ -31,6 +31,9 @@ for (const now of [SATURDAY_NIGHT, JUST_AFTER_MIDNIGHT]) {
       [dateInNepal(now)],
     );
     assert.equal(rows.length, 15);
+
+    const setting = await getPool().query(`SELECT value FROM settings WHERE key = 'last_opened_on'`);
+    assert.equal(setting.rows[0].value, dateInNepal(now));
   });
 }
 

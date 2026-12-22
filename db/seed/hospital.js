@@ -44,7 +44,7 @@ const SETTINGS = {
 };
 
 /** Adds the departments, rooms, tests, medicines and rules. */
-export async function seedHospital(db) {
+export async function seedHospital(db, today) {
   for (const clinic of CLINICS) {
     await insertRow(db, 'departments', {
       ...clinic,
@@ -64,4 +64,6 @@ export async function seedHospital(db) {
   for (const [key, value] of Object.entries(SETTINGS)) {
     await insertRow(db, 'settings', { key, value });
   }
+  // The seed leaves everything as it is after the morning clean-up, so it must not run again today.
+  await insertRow(db, 'settings', { key: 'last_opened_on', value: today });
 }
