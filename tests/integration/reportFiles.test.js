@@ -69,6 +69,15 @@ test('a file is kept under a random name, and only its patient and doctor can op
   assert.equal((await open('', orderId)).status, 401);
 });
 
+test('a link that fails opens a page to read, and not data', async () => {
+  const headers = { cookie: await patientCookie('9800000002'), accept: 'text/html,*/*' };
+  const { orderId } = await addWaiting();
+  await attachReport(lab, { orderId, file: png() });
+  const params = Promise.resolve({ id: orderId });
+  const response = await openFile(new Request('http://test', { headers }), { params });
+  assert.deepEqual([response.status, response.headers.get('Location')], [303, '/report-not-opened']);
+});
+
 test('it is written down which staff touched the record', async () => {
   await query('DELETE FROM access_log');
   const { orderId } = await addWaiting();
