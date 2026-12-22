@@ -31,10 +31,15 @@
   --text-body: 20px;
   --text-button: 23px;
   --text-subtitle: 25px;
+  --text-code: 27px;
+  --text-heading: 28px;
   --text-large: 32px;
+  --text-name: 36px;
+  --text-entry: 38px;
   --text-title: 42px;
   --text-title--line-height: 1.02;
   --text-title--letter-spacing: -0.4px;
+  --text-welcome: 52px;
   --text-ticket: 64px;
   --text-ticket--line-height: 0.92;
   --text-ticket--letter-spacing: -1px;
