@@ -132,7 +132,7 @@ test('the payment page shows the window, the fee and the wait', async () => {
   const { ticketId } = (await takeNumber(cookie, 'Sita Rai', 'Medicine')).body;
   const { body } = await callRoute(readTicket, { cookie, params: { id: String(ticketId) } });
   assert.equal(body.place.name, 'Window 1');
-  assert.deepEqual([body.place.payment.amount, body.place.payment.waitMinutes], [500, 6]);
+  assert.deepEqual([body.place.payment.amount, body.place.waitMinutes], [500, 6]);
   assert.match(body.place.payment.freeUntil, /^2026-12-29/);
 });
 
