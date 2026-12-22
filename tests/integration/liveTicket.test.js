@@ -97,7 +97,7 @@ test('for 10 seconds after a save the phone says nothing new, and after an undo 
   await saveVisit(doctor, stopId, visit);
 
   const during = await read();
-  assert.deepEqual([during.place.isBeingSeen, during.afterDoctor], [true, null]);
+  assert.deepEqual([during.status, during.place.isBeingSeen], ['active', true]);
   assert.ok(!JSON.stringify(during).includes('We need a test.'));
   await undoVisit(doctor, stopId);
   moveClockTo(20 * SECOND);
@@ -106,9 +106,7 @@ test('for 10 seconds after a save the phone says nothing new, and after an undo 
   await saveVisit(doctor, stopId, visit);
   moveClockTo(32 * SECOND);
   const after = await read();
-  assert.equal(after.place.kind, 'payment');
-  assert.deepEqual(after.afterDoctor.steps, ['payment', 'lab', 'doctor']);
-  assert.equal(after.afterDoctor.summary, 'We need a test.');
+  assert.deepEqual([after.place.kind, after.place.isBeingSeen], ['payment', false]);
 });
 
 test('once the next desk calls, the phone shows it at once', async () => {

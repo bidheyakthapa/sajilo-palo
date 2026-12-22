@@ -33,6 +33,8 @@ export function DoctorScreen() {
     return error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />;
   }
   const { current } = data;
+  // Once the next visit has started, nothing can be taken back, and the bar would cover Save.
+  const canUndo = saved && !(current?.hasStarted && current.stopId !== saved.stopId);
   return (
     <div className="flex min-h-dvh flex-col">
       <StaffHeader title={data.roomName ?? 'No room today'} subtitle={data.doctorName}>
@@ -51,7 +53,7 @@ export function DoctorScreen() {
             onError={refresh}
             onOpenHistory={setOpenedPatient}
           />
-          {saved && <NoticeBar text={saved.text} isBusy={isBusy} onUndo={undo} />}
+          {canUndo && <NoticeBar text={saved.text} isBusy={isBusy} onUndo={undo} />}
         </section>
         <PeopleLists
           screen={data}
