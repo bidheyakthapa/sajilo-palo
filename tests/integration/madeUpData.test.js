@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { scryptSync } from 'node:crypto';
 import { test } from 'node:test';
 import pg from 'pg';
 import { rebuildDatabase, rebuildWithScenario } from '@/db/build';
 import { createDatabase } from '@/db/createDatabase';
+import { checkPin } from '@/lib/auth/pin';
 import { getPool } from '@/lib/db/pool';
 import { withTransaction } from '@/lib/db/transaction';
 import { readDepartmentLine } from '@/lib/repositories/departmentLine';
@@ -40,8 +40,7 @@ test('test PINs are stored hashed, with a different salt for each person', async
   assert.equal(new Set(salts).size, rows.length);
 
   const sharma = rows.find((staff) => staff.staff_no === '1002');
-  const [salt, hash] = sharma.pin_hash.split(':');
-  assert.equal(scryptSync('100200', salt, 64).toString('hex'), hash);
+  assert.equal(await checkPin('100200', sharma.pin_hash), true);
 });
 
 test('a database that is not ours is never emptied', async () => {

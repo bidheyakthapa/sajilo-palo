@@ -1,7 +1,7 @@
 import { addDays, weekdayOf } from '@/db/seed/dates';
-import { hashPin } from '@/db/seed/hashPin';
 import { findByName, insertRow } from '@/db/seed/rows';
 import { testPin } from '@/db/seed/testPin';
+import { hashPin } from '@/lib/auth/pin';
 
 const [SUN, MON, TUE, WED, THU, FRI] = [0, 1, 2, 3, 4, 5];
 const SUNDAY_TO_FRIDAY = [SUN, MON, TUE, WED, THU, FRI];
