@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import pg from 'pg';
 import { buildIfEmpty, rebuildDatabase, rebuildWithScenario } from '@/db/build';
 import { createDatabase } from '@/db/createDatabase';
+import { timeInNepal } from '@/db/seed/dates';
 import { checkPin } from '@/lib/auth/pin';
 import { getPool } from '@/lib/db/pool';
 import { withTransaction } from '@/lib/db/transaction';
@@ -36,6 +37,20 @@ for (const now of [SATURDAY_NIGHT, JUST_AFTER_MIDNIGHT]) {
     assert.equal(setting.rows[0].value, dateInNepal(now));
   });
 }
+
+for (const [clock, scenario] of [['10:43', 'busy-day'], ['11:13', 'busy-day'], ['11:19', 'least-work']]) {
+  test(`${scenario} works at exactly ${clock}, when a booked time is near`, () =>
+    withRollback((db) => rebuildWithScenario(db, timeInNepal('2026-12-22', clock), scenario)));
+}
+
+test('Mohan and nobody else has a senior card at the start', () =>
+  withRollback(async (db) => {
+    await rebuildDatabase(db, SATURDAY_NIGHT);
+    const { rows } = await db.query(
+      'SELECT name FROM priorities JOIN patients ON patients.id = priorities.patient_id',
+    );
+    assert.deepEqual(rows, [{ name: 'Mohan Rai' }]);
+  }));
 
 test('test PINs are stored hashed, with a different salt for each person', async () => {
   const { rows } = await getPool().query('SELECT staff_no, pin_hash FROM staff');
