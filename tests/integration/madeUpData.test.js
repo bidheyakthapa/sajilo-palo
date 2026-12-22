@@ -52,6 +52,21 @@ test('Mohan and nobody else has a senior card at the start', () =>
     assert.deepEqual(rows, [{ name: 'Mohan Rai' }]);
   }));
 
+test('a paid fee covers later visits to that clinic only', () =>
+  withRollback(async (db) => {
+    await rebuildDatabase(db, SATURDAY_NIGHT);
+    const { rows } = await db.query(
+      `SELECT departments.name FROM payments
+       JOIN tickets ON tickets.id = payments.ticket_id
+       JOIN patients ON patients.id = tickets.patient_id
+       JOIN departments ON departments.id = payments.department_id
+       WHERE patients.name = 'Maya Tamang' AND payments.reason = 'ticket'
+         AND payments.status = 'paid' AND payments.covers_until >= $1`,
+      [dateInNepal(SATURDAY_NIGHT)],
+    );
+    assert.deepEqual(rows, [{ name: 'Medicine' }]);
+  }));
+
 test('test PINs are stored hashed, with a different salt for each person', async () => {
   const { rows } = await getPool().query('SELECT staff_no, pin_hash FROM staff');
   const salts = rows.map((staff) => staff.pin_hash.split(':')[0]);
