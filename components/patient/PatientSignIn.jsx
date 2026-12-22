@@ -17,7 +17,8 @@ export function PatientSignIn() {
   const [code, setCode] = useState('');
 
   const goToPhone = () => setStep('phone');
-  const goHome = () => router.push('/patient');
+  // `replace` keeps the empty sign-in form out of the Back button's way.
+  const goHome = () => router.replace('/patient');
 
   // The message is already in a toast. The phone step is where a new code is made.
   function handleCodeError(error) {

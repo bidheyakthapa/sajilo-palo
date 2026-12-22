@@ -6,7 +6,7 @@ import { codeSchema } from '@/lib/validation/signIn';
 
 /** Step 2: shows the code and asks the person to type it. */
 export function CodeStep({ phone, codeToShow, onSuccess, onError, onBack }) {
-  const { field, submit, isSending } = useForm({
+  const { field, formProps, isSending } = useForm({
     schema: codeSchema,
     path: '/api/auth/check-code',
     startValues: { phone, code: '' },
@@ -17,7 +17,7 @@ export function CodeStep({ phone, codeToShow, onSuccess, onError, onBack }) {
   return (
     <PhoneScreen>
       <h1 className="sr-only">Type your code</h1>
-      <form onSubmit={submit} noValidate className="flex grow flex-col gap-4.5">
+      <form {...formProps} className="flex grow flex-col gap-4.5">
         <p className="flex items-end justify-between gap-3 font-medium">
           Your code is
           <strong className="text-ticket font-extrabold tracking-[4px]">{codeToShow}</strong>

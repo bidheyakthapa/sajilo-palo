@@ -36,8 +36,8 @@ const bad = () => Response.json({ error: { code: 'no', message: 'No' } }, { stat
 test('a double click sends the form once', async (t) => {
   const fetch = answerWith(t, good(), good());
   const onSuccess = t.mock.fn();
-  const { submit } = openForm({ onSuccess });
-  await Promise.all([submit(event), submit(event)]);
+  const { onSubmit } = openForm({ onSuccess }).formProps;
+  await Promise.all([onSubmit(event), onSubmit(event)]);
 
   assert.equal(fetch.mock.callCount(), 1);
   assert.deepEqual(onSuccess.mock.calls[0].arguments, [{ id: 1 }, { name: 'Sita' }]);
@@ -45,22 +45,23 @@ test('a double click sends the form once', async (t) => {
 
 test('after success the form stays locked until the page unlocks it', async (t) => {
   const fetch = answerWith(t, good(), good());
-  const { submit, unlock } = openForm();
-  await submit(event);
-  await submit(event);
+  const { formProps, unlock } = openForm();
+  const { onSubmit } = formProps;
+  await onSubmit(event);
+  await onSubmit(event);
   assert.equal(fetch.mock.callCount(), 1);
 
   unlock();
-  await submit(event);
+  await onSubmit(event);
   assert.equal(fetch.mock.callCount(), 2);
 });
 
 test('after an error the form can be sent again', async (t) => {
   const fetch = answerWith(t, bad(), good());
   const onError = t.mock.fn();
-  const { submit } = openForm({ onError });
-  await submit(event);
-  await submit(event);
+  const { onSubmit } = openForm({ onError }).formProps;
+  await onSubmit(event);
+  await onSubmit(event);
 
   assert.equal(onError.mock.calls[0].arguments[0].code, 'no');
   assert.equal(fetch.mock.callCount(), 2);
@@ -69,8 +70,22 @@ test('after an error the form can be sent again', async (t) => {
 test('a mistake found in the page is never sent', async (t) => {
   const fetch = answerWith(t);
   const onError = t.mock.fn();
-  await openForm({ startValues: { name: 'S' }, onError }).submit(event);
+  await openForm({ startValues: { name: 'S' }, onError }).formProps.onSubmit(event);
 
   assert.equal(onError.mock.calls[0].arguments[0].message, 'Type a longer name');
   assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('Enter that is held down does not send the form', (t) => {
+  const { onKeyDown } = openForm().formProps;
+  function isStopped(details) {
+    const preventDefault = t.mock.fn();
+    onKeyDown({ key: 'Enter', repeat: true, target: { tagName: 'INPUT' }, preventDefault, ...details });
+    return preventDefault.mock.callCount() === 1;
+  }
+
+  assert.equal(isStopped({}), true);
+  assert.equal(isStopped({ repeat: false }), false);
+  assert.equal(isStopped({ key: 'a' }), false);
+  assert.equal(isStopped({ target: { tagName: 'TEXTAREA' } }), false);
 });
