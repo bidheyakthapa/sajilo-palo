@@ -1,4 +1,5 @@
 import { insertRow } from '@/db/seed/rows';
+import { STARTING_RULES } from '@/lib/algorithms/rules';
 
 const CLINICS = [
   { name: 'Medicine', code: 'M', ticket_fee: 500, daily_limit: 24 },
@@ -34,12 +35,12 @@ const MEDICINES = [
 ];
 
 const SETTINGS = {
-  head_start_minutes: '20',
-  late_after_minutes: '10',
+  head_start_minutes: STARTING_RULES.headStartMinutes,
+  late_after_minutes: STARTING_RULES.lateAfterMinutes,
   pause_minutes: '5',
   free_follow_up_days: '7',
   wait_for_called_minutes: '2',
-  places_back_after_miss: '2',
+  places_back_after_miss: STARTING_RULES.placesBackAfterMiss,
   predictor: 'average',
 };
 

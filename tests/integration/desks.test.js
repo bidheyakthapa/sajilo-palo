@@ -4,8 +4,10 @@ import { POST as checkCode } from '@/app/api/auth/check-code/route';
 import { GET as listDesks, POST as claimDesk } from '@/app/api/auth/desks/route';
 import { POST as signOut } from '@/app/api/auth/sign-out/route';
 import { POST as staffSignIn } from '@/app/api/auth/staff-sign-in/route';
+import { POST as callNext } from '@/app/api/station/call-next/route';
 import { getPool } from '@/lib/db/pool';
 import { callRoute } from '@/tests/integration/callRoute';
+import { putInLine, readLastStop } from '@/tests/integration/hospital';
 import { getCode, moveClockTo, staffCookie } from '@/tests/integration/signIn';
 import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
@@ -117,4 +119,56 @@ test('a patient who signs in on a staff browser frees the desk', async () => {
   const phone = '9800000001';
   await callRoute(checkCode, { cookie, body: { phone, code: await getCode(phone) } });
   await assertDesk('Window 1', 'closed', null);
+});
+
+/** The tests above leave people at some desks. */
+async function emptyAllDesks() {
+  await getPool().query(
+    `UPDATE stations SET staff_id = NULL, status = 'closed'
+     FROM departments WHERE departments.id = department_id AND kind <> 'clinic'`,
+  );
+}
+
+/** Puts people in a payment line and returns their stops, in the same order. */
+async function fillLine(desk, patients) {
+  const visits = [];
+  for (const patient of patients) visits.push(await putInLine({ patient, at: desk, fee: 'due', minutes: 3 }));
+  return visits;
+}
+
+test('nobody can leave a desk while a patient is called there', async () => {
+  await emptyAllDesks();
+  const cookie = await staffCookie('5001');
+  await claim(cookie, 'Pharmacy 1');
+  const { ticketId } = await putInLine({ patient: 'Ram Thapa', at: 'Pharmacy 1', ticket: { number: 91 } });
+  await callRoute(callNext, { cookie, body: {} });
+  for (const leave of [() => callRoute(signOut, { cookie, body: {} }), () => claim(cookie, 'Pharmacy 2')]) {
+    const { status, body } = await leave();
+    assert.deepEqual([status, body.error.message], [409, 'Finish with M91 first.']);
+  }
+  await assertDesk('Pharmacy 1', 'open', '5001');
+  assert.equal((await callRoute(listDesks, { cookie })).status, 200);
+  assert.equal((await readLastStop(ticketId)).status, 'called');
+});
+
+test('people who wait at a desk that closes move to the other open desks', async () => {
+  await emptyAllDesks();
+  const [prakash, nabin] = [await staffCookie('3001'), await staffCookie('3003')];
+  await claim(prakash, 'Window 1');
+  await claim(nabin, 'Window 2');
+  const visits = await fillLine('Window 1', ['Hari Shrestha', 'Gita Basnet']);
+
+  await claim(prakash, 'Window 3');
+  const stations = async () => Promise.all(visits.map(async ({ ticketId }) => (await readLastStop(ticketId)).station));
+  assert.deepEqual((await stations()).sort(), ['Window 2', 'Window 3']);
+
+  await callRoute(signOut, { cookie: prakash, body: {} });
+  assert.deepEqual(await stations(), ['Window 2', 'Window 2']);
+  await callRoute(signOut, { cookie: nabin, body: {} });
+  assert.deepEqual(await stations(), [null, null]);
+
+  const sarita = await staffCookie('3002');
+  await claim(sarita, 'Window 1');
+  await callRoute(callNext, { cookie: sarita, body: {} });
+  assert.deepEqual(await stations(), ['Window 1', null]);
 });

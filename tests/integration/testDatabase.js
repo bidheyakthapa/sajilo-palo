@@ -19,6 +19,8 @@ export function setUpTestDatabase(suffix, scenario = 'empty-day') {
 
   before(async () => {
     process.env.DATABASE_URL = address.href;
+    process.env.CHECK_IN_SECRET = 'only for tests';
+    process.env.APP_URL = 'http://test';
     await createDatabase(address.href);
     await withTransaction((db) => rebuildWithScenario(db, NOW, scenario));
   });
