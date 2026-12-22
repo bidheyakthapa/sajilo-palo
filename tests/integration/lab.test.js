@@ -111,10 +111,9 @@ test('the day must be from today to 30 days from now', async () => {
   const { ticketId } = await addAfterDoctor({ ...GITA, tests: ['Blood count'] });
   for (const day of ['2026-12-21', '2027-01-22']) {
     const { status, body } = await sampleNext(lab, [day]);
-    assert.deepEqual(
-      [status, body.error.message],
-      [400, 'Choose a day from today to 30 days from now.'],
-    );
+    const message = 'Choose a day from today to 30 days from now.';
+    assert.deepEqual([status, body.error.message], [400, message]);
+    assert.deepEqual(body.error.fields, { 'tests.0.expectedOn': message });
   }
   for (const day of ['', 'tomorrow', '2026-02-31']) {
     const { body } = await sampleNext(lab, [day]);
