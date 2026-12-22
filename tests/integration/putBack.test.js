@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { POST as settle } from '@/app/api/payment/route';
 import { POST as putBack } from '@/app/api/reception/tickets/[id]/put-back/route';
-import { POST as callNext } from '@/app/api/station/call-next/route';
 import { minutesBefore, timeInNepal } from '@/db/seed/dates';
 import { callRoute } from '@/tests/integration/callRoute';
 import {
