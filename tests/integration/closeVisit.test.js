@@ -10,6 +10,7 @@ import { callRoute } from '@/tests/integration/callRoute';
 import {
   book,
   idOf,
+  putInLine,
   query,
   readLastStop,
   readTicketStatus,
@@ -17,7 +18,7 @@ import {
   sendEveryoneHome,
   takeNumber,
 } from '@/tests/integration/hospital';
-import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
+import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
 import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 setUpTestDatabase('close_visit');
@@ -73,24 +74,29 @@ async function readAppointment(id) {
   return (await query('SELECT status FROM appointments WHERE id = $1', [id]))[0].status;
 }
 
+/** The doctor sees them, and they wait at the payment window. Returns the consultation. */
+async function seeDoctorAndGoToPay(ticketId) {
+  const { id } = await readLastStop(ticketId);
+  await query(
+    `UPDATE stops SET status = 'done', called_at = $2, started_at = $2, finished_at = $2
+     WHERE id = $1`,
+    [id, NOW],
+  );
+  await query(
+    `INSERT INTO stops (ticket_id, department_id, joined_at, sort_time, can_move, predicted_minutes)
+     VALUES ($1, $2, $3, $3, true, 3)`,
+    [ticketId, await idOf('departments', 'Payment'), NOW],
+  );
+  return insertRow(getPool(), 'consultations', { stop_id: id });
+}
+
 test('leaving after the doctor ends the visit as done, and gives no second free visit', async () => {
   const visit = await checkInForReport({
     status: 'reported',
     result: 'Clear',
     reported_at: timeInNepal('2026-12-06', '12:00'),
   });
-  const { id: doctorStopId } = await readLastStop(visit.ticketId);
-  await query(
-    `UPDATE stops SET status = 'done', called_at = $2, started_at = $2, finished_at = $2 WHERE id = $1`,
-    [doctorStopId, NOW],
-  );
-  await insertRow(getPool(), 'consultations', { stop_id: doctorStopId });
-  await query(
-    `INSERT INTO stops (ticket_id, department_id, joined_at, sort_time, can_move, predicted_minutes)
-     VALUES ($1, $2, $3, $3, true, 3)`,
-    [visit.ticketId, await idOf('departments', 'Payment'), NOW],
-  );
-
+  await seeDoctorAndGoToPay(visit.ticketId);
   const { cookie, ticketId } = visit;
   assert.equal(
     (await callRoute(cancel, { cookie, params: { id: ticketId }, body: {} })).status,
@@ -100,6 +106,21 @@ test('leaving after the doctor ends the visit as done, and gives no second free 
   assert.equal(await readTicketStatus(ticketId), 'done');
   assert.equal(await readTicketStatus(visit.oldId), 'done');
   assert.equal(await readAppointment(visit.appointmentId), 'arrived');
+});
+
+test('leaving while the lab still works on a test keeps the ticket waiting for it', async () => {
+  const visit = await putInLine({ patient: 'Gita Basnet', at: 'Dr. Sharma' });
+  const consultation = await seeDoctorAndGoToPay(visit.ticketId);
+  await insertRow(getPool(), 'lab_orders', {
+    consultation_id: consultation.id,
+    test_id: await idOf('tests', 'Blood culture'),
+    status: 'sampled',
+    expected_on: '2026-12-27',
+  });
+  const cookie = await patientCookie('9800000003');
+  const params = { id: visit.ticketId };
+  assert.equal((await callRoute(cancel, { cookie, params, body: {} })).status, 200);
+  assert.equal(await readTicketStatus(visit.ticketId), 'waiting_report');
 });
 
 test('undo keeps the free visit, even when the slow report is still missing', async () => {

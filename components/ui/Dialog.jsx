@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 
 /**
  * A box in front of the page with a title. The browser's own <dialog> keeps the keyboard
@@ -11,9 +11,13 @@ export function Dialog({ open, title, onClose, children }) {
   const dialog = useRef(null);
   const titleId = useId();
 
-  useEffect(() => {
-    if (open) dialog.current.showModal();
-    else dialog.current.close();
+  // A layout effect cleans up while the box is still on the page. Closing it there gives the
+  // keyboard focus back to the button that opened it.
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
   }, [open]);
 
   return (

@@ -4,6 +4,9 @@ docs/
 # downloaded data, never committed
 /data/
 
+# files that the lab attached to reports
+/private/
+
 # installed packages and build output
 node_modules/
 .next/
