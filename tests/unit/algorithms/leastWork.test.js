@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseStation, findAllowedStations, minutesUntilTurn } from '../../../lib/algorithms/leastWork.js';
+import { chooseStation, minutesUntilTurn } from '../../../lib/algorithms/leastWork.js';
 import { at, makePatient, makeStation } from './helpers.js';
 
 const now = at('10:41');
@@ -137,7 +137,6 @@ test('walk-ins skip doctors who are closed, off today, on leave or on booking du
     makeStation({ id: 4, isOnBookingDuty: true }),
     working,
   ];
-  assert.deepEqual(findAllowedStations(stations), [working]);
   assert.equal(chooseStation(sita, stations, now), working);
 });
 
@@ -145,6 +144,32 @@ test('the booking doctor takes walk-ins when the others are away', () => {
   const booking = makeStation({ id: 1, isOnBookingDuty: true });
   const onLeave = makeStation({ id: 2, isOnLeave: true });
   assert.equal(chooseStation(sita, [booking, onLeave], now), booking);
+});
+
+test('a doctor who could not finish in time is left out', () => {
+  const endsSoon = makeStation({ id: 1, endsAt: at('10:50') });
+  const endsLater = makeStation({ id: 2, endsAt: at('17:00'), waiting: makeLine(20) });
+  assert.equal(chooseStation(sita, [endsSoon, endsLater], now), endsLater);
+});
+
+test('the booking doctor helps when the others could not finish in time', () => {
+  const booking = makeStation({ id: 1, isOnBookingDuty: true, endsAt: at('17:00') });
+  const endsSoon = makeStation({ id: 2, endsAt: at('10:50') });
+  assert.equal(chooseStation(sita, [booking, endsSoon], now), booking);
+});
+
+test('reception can still add someone when nobody could finish in time', () => {
+  const busy = makeStation({ id: 1, endsAt: at('10:50'), waiting: makeLine(10) });
+  const free = makeStation({ id: 2, endsAt: at('10:50') });
+
+  assert.equal(chooseStation(sita, [busy, free], now), null);
+  assert.equal(chooseStation(sita, [busy, free], now, { canRunLate: true }), free);
+});
+
+test('reception still gets a doctor who has time, if there is one', () => {
+  const endsSoon = makeStation({ id: 1, endsAt: at('10:50') });
+  const endsLater = makeStation({ id: 2, endsAt: at('17:00'), waiting: makeLine(20) });
+  assert.equal(chooseStation(sita, [endsSoon, endsLater], now, { canRunLate: true }), endsLater);
 });
 
 test('nobody is chosen when no station can take the patient', () => {

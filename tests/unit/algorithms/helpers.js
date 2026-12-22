@@ -28,6 +28,7 @@ export function makeStation(details) {
     isOpen: true,
     worksToday: true,
     startsAt: null,
+    endsAt: null,
     isOnLeave: false,
     isOnBookingDuty: false,
     breaks: [],
