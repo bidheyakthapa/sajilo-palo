@@ -15,9 +15,11 @@ before(() => moveClockTo(0)); // Tuesday 22 December, 10:41
 const readFamily = async (phone) =>
   (await callRoute(familyRoute, { cookie: await patientCookie(phone) })).body;
 
-async function add(phone, details) {
+const add = async (phone, details) => send(await patientCookie(phone), details);
+
+function send(cookie, details) {
   const body = { name: 'Asha Rai', age: '10', sex: 'female', relation: 'daughter', hasAgreed: false };
-  return callRoute(addRoute, { cookie: await patientCookie(phone), body: { ...body, ...details } });
+  return callRoute(addRoute, { cookie, body: { ...body, ...details } });
 }
 
 test('the list says who is in line and who has a senior card', async () => {
@@ -55,7 +57,8 @@ test('an adult is added only after agreeing, and the moment is saved', async () 
 
 test('the same person is added once, even twice at the same moment', async () => {
   const child = { name: 'Rita Shrestha', age: '9' };
-  const answers = await Promise.all([add(HARI, child), add(HARI, child)]);
+  const cookie = await patientCookie(HARI);
+  const answers = await Promise.all([send(cookie, child), send(cookie, child)]);
   assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
 
   const { status, body } = await add(HARI, { ...child, name: ' rita   SHRESTHA ' });
