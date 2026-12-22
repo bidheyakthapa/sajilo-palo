@@ -35,7 +35,7 @@ export function CounterScreen({ role, stationName }) {
   function send(path, body, onSuccess) {
     run(path, body, (answer) => {
       onSuccess?.(answer);
-      refresh();
+      return refresh();
     });
   }
 
