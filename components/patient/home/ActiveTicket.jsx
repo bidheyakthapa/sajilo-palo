@@ -8,7 +8,7 @@ export function ActiveTicket({ ticket }) {
       href={`/patient/ticket/${ticket.id}`}
       bottom={
         <>
-          <span className="font-semibold">{describeNextStep(ticket.place)}</span>
+          <span className="font-semibold">{describeNextStep(ticket)}</span>
           <ArrowRight aria-hidden="true" size={26} className="-mt-2 shrink-0" />
         </>
       }
@@ -22,7 +22,8 @@ export function ActiveTicket({ ticket }) {
   );
 }
 
-function describeNextStep(place) {
+function describeNextStep({ place, isBeingSaved }) {
+  if (isBeingSaved) return 'Your doctor is saving the visit';
   if (!place) return 'Waiting for your report';
   if (place.isCalled) return `Go now to ${place.name}`;
   return place.kind === 'payment' ? `Pay at ${place.name}` : `Wait for ${place.name}`;
