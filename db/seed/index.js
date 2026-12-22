@@ -11,6 +11,6 @@ export async function seedDatabase(db, now) {
   await seedHospital(db);
   await seedDoctors(db, today);
   await seedDesks(db);
-  await seedPatients(db, today);
+  await seedPatients(db, now);
   await seedAppointments(db, today);
 }

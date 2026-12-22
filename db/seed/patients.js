@@ -1,4 +1,5 @@
 import { insertRow } from '@/db/seed/rows';
+import { dateInNepal } from '@/lib/time/clock';
 
 const FAMILIES = [
   {
@@ -6,7 +7,7 @@ const FAMILIES = [
     people: [
       { name: 'Sita Rai', age: 34, sex: 'female' },
       { name: 'Aarav Rai', age: 6, sex: 'male', relation: 'son' },
-      { name: 'Mohan Rai', age: 68, sex: 'male', relation: 'father' },
+      { name: 'Mohan Rai', age: 68, sex: 'male', relation: 'father', hasAgreed: true },
     ],
   },
   { phone: '9800000002', people: [{ name: 'Hari Shrestha', age: 45, sex: 'male' }] },
@@ -22,15 +23,20 @@ const FAMILIES = [
 ];
 
 /** Adds the accounts and the people in them. */
-export async function seedPatients(db, today) {
+export async function seedPatients(db, now) {
+  const today = dateInNepal(now);
   for (const { phone, people } of FAMILIES) {
     const account = await insertRow(db, 'accounts', { phone });
-    for (const person of people) await addPatient(db, today, person, account.id);
+    for (const person of people) {
+      const agreedAt = person.hasAgreed ? now : null;
+      await addPatient(db, today, { ...person, agreedAt }, account.id);
+    }
   }
 }
 
 /** Someone with no phone has no account. */
-export async function addPatient(db, today, { name, age, sex, relation = 'self' }, accountId) {
+export async function addPatient(db, today, person, accountId) {
+  const { name, age, sex, relation = 'self', agreedAt = null } = person;
   const birthYear = Number(today.slice(0, 4)) - age;
   return insertRow(db, 'patients', {
     account_id: accountId,
@@ -38,5 +44,6 @@ export async function addPatient(db, today, { name, age, sex, relation = 'self' 
     birth_year: birthYear,
     sex,
     relation,
+    agreed_at: agreedAt,
   });
 }
