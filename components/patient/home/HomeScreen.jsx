@@ -53,7 +53,7 @@ function HomeContent({ tickets }) {
       ) : (
         <TakeNumberTicket />
       )}
-      <div className="mt-3.5 mb-6">
+      <div className="mt-3.5 mb-6 *:first:border-t-0">
         {hasTicket && (
           <ActionRow
             title="Take another number"

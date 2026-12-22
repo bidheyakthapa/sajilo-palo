@@ -17,7 +17,9 @@ export function JoinSteps({ people, hasScanned }) {
   const { run, isBusy } = useAction({ onError: handleError });
 
   function handleError(error) {
-    if (error.code === 'scan_first') setStep('scan');
+    // The scan can run out while they choose. Then the choice must wait for the next one.
+    if (error.code === 'scan_first') return setStep('scan');
+    forgetChoice();
     // The home page shows the number they already have.
     if (error.code === 'already_has_number') router.push('/patient');
   }
@@ -30,9 +32,9 @@ export function JoinSteps({ people, hasScanned }) {
 
   function chooseClinic(person, clinic) {
     setChoice({ person, clinic });
-    if (hasScanned) return takeNumber(person, clinic);
     saveChoice({ person, clinic });
-    setStep('scan');
+    if (hasScanned) takeNumber(person, clinic);
+    else setStep('scan');
   }
 
   function takeNumber(person, clinic) {

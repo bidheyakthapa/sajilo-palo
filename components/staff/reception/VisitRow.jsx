@@ -24,7 +24,7 @@ export function VisitRow({ visit, isBusy, onCheckIn, onGiveNumber, onCardSeen, o
           </Button>
         </div>
       )}
-      <div className="w-33">
+      <div className="ml-auto w-33">
         <MainAction
           visit={visit}
           isBusy={isBusy}

@@ -28,7 +28,7 @@ export function CheckInCodeScreen() {
                 key={step}
                 className="flex items-center gap-6.5 border-t-2 border-white/50 pt-4 pb-2.5 text-large leading-tight font-semibold"
               >
-                <span className="w-6 font-extrabold">{index + 1}</span>
+                <span className="w-6 shrink-0 font-extrabold">{index + 1}</span>
                 {step}
               </li>
             ))}
