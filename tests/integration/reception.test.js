@@ -117,6 +117,15 @@ test('a new patient with a phone can sign in with it, and a known phone is refus
   );
 });
 
+test('two receptionists who add the same phone at once get one patient', async () => {
+  const departmentId = await idOf('departments', 'Medicine');
+  const person = { ...KAMALA, name: 'Same Phone', phone: '9811113333', departmentId };
+  const answers = await Promise.all([send(addPatient, person), send(addPatient, person)]);
+  assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
+  const refused = answers.find(({ status }) => status === 409);
+  assert.equal(refused.body.error.code, 'phone_in_use');
+});
+
 test('missing details are refused beside each field, and nothing is saved', async () => {
   const { status, body } = await send(addPatient, {
     name: '',
