@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
   getJson,
@@ -47,6 +48,34 @@ test('a lost connection gives a readable message', async (t) => {
     throw new TypeError('fetch failed');
   });
   await assert.rejects(getJson('/api/people'), { code: 'no_connection', message: /No connection/ });
+});
+
+/** A real server that takes requests and never finishes its answer. Returns its address. */
+async function startSilentServer(t, { sendsHeaders }) {
+  const server = createServer((request, response) => {
+    if (sendsHeaders) response.writeHead(200, { 'Content-Type': 'application/json' }).write('{');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close() && server.closeAllConnections());
+  return `http://127.0.0.1:${server.address().port}`;
+}
+
+for (const sendsHeaders of [false, true]) {
+  const what = sendsHeaders ? 'stops in the middle of its answer' : 'never answers';
+  test(`a server that ${what} is given up like a lost connection`, async (t) => {
+    const address = await startSilentServer(t, { sendsHeaders });
+    await assert.rejects(sendJson('POST', address, {}, 100), { code: 'no_connection' });
+  });
+}
+
+test('reading is given up sooner than sending, and a big file can have more time', async (t) => {
+  answerWith(t, () => Response.json({}));
+  const timeout = t.mock.method(AbortSignal, 'timeout');
+  await getJson('/api/ticket');
+  await sendJson('POST', '/api/people');
+  await sendJson('POST', '/api/files', {}, 120_000);
+  const [read, send, file] = timeout.mock.calls.map((call) => call.arguments[0]);
+  assert.ok(read < send && send < file);
 });
 
 test('an answer that is not JSON gives a readable message', async (t) => {
