@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { GET as readRoute } from '@/app/api/appointments/route';
+import { POST as takeBackRoute } from '@/app/api/lab/reports/take-back/route';
 import { GET as readyRoute } from '@/app/api/reception/ready-reports/route';
 import { POST as checkInRoute } from '@/app/api/reception/return-visits/[id]/check-in/route';
 import { POST as undoRoute } from '@/app/api/reception/tickets/[id]/undo/route';
@@ -9,6 +10,7 @@ import { GET as timesRoute } from '@/app/api/return-visits/[id]/times/route';
 import { addSlowReport } from '@/db/scenarios/slowReports';
 import { insertRow } from '@/db/seed/rows';
 import { getPool } from '@/lib/db/pool';
+import { LAB, TODAY } from '@/tests/integration/afterDoctor';
 import { callRoute } from '@/tests/integration/callRoute';
 import { idOf, query, readLastStop, readTicketStatus } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
@@ -16,7 +18,6 @@ import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 // Gita saw Dr. Sharma 9 days ago, so her ticket no longer covers a visit. Her report is ready.
 setUpTestDatabase('return_time');
-const TODAY = '2026-12-22';
 const GITA = '9800000003';
 const HARI = '9800000002';
 const at = (date, clock) => new Date(`${date}T${clock}:00+05:45`);
@@ -44,8 +45,12 @@ const on = (cookie, more) => ({ cookie, params: { id: gita.ticketId }, ...more }
 const errorOf = ({ status, body }) => [status, body.error?.message];
 const book = (cookie, body = { startsAt: THURSDAY }) => callRoute(bookRoute, on(cookie, { body }));
 const readTimes = async (cookie) => (await callRoute(timesRoute, on(cookie))).body;
-const takeReportBack = () =>
-  query(`UPDATE lab_orders SET status = 'sampled', result = NULL WHERE id = $1`, [gita.orderId]);
+
+async function takeReportBack() {
+  const cookie = await staffCookie(LAB);
+  const { status } = await callRoute(takeBackRoute, { cookie, body: { orderId: gita.orderId } });
+  assert.equal(status, 200);
+}
 
 async function listReady(search = '') {
   const { body } = await callRoute(readyRoute, { cookie: await reception(), search: `search=${search}` });
@@ -135,6 +140,8 @@ test('someone at reception is checked in at once, free, with the same doctor', a
 
   await callRoute(undoRoute, { cookie: await reception(), params: { id: body.ticketId }, body: {} });
   assert.equal(await readTicketStatus(gita.ticketId), 'waiting_report');
+  const [appointment] = await query('SELECT status FROM appointments');
+  assert.equal(appointment.status, 'booked');
 });
 
 test('when no time is left today, nothing is saved', async () => {
