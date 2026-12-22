@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { TimePicker } from '@/components/patient/booking/TimePicker';
 import { Button } from '@/components/ui/Button';
 import { FieldError } from '@/components/ui/FieldError';
@@ -18,8 +20,18 @@ export function ChooseTimeForm({ days, schema, path, values, action, note, onSuc
   });
   const { startsAt } = form.values;
 
+  const isTaken = startsAt !== undefined && !form.isSending && !canTake(days, startsAt);
+
+  // The list refreshes by itself, so the chosen time can go away before the button is pressed.
+  useEffect(() => {
+    if (!isTaken) return;
+    form.change('startsAt', undefined);
+    toast.error('That time is no longer free. Please pick another.');
+  });
+
   function handleError(error) {
-    if (error.code === 'invalid_input') return;
+    // After a lost connection the choice is still good, and only has to be sent again.
+    if (error.status !== 409) return;
     form.change('startsAt', undefined);
     onRefused();
   }
@@ -42,4 +54,8 @@ export function ChooseTimeForm({ days, schema, path, values, action, note, onSuc
       </div>
     </form>
   );
+}
+
+function canTake(days, startsAt) {
+  return days.some(({ times, clashes }) => times.includes(startsAt) && !clashes[startsAt]);
 }
