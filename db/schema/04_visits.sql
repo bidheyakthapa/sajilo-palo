@@ -20,7 +20,6 @@ CREATE TABLE tickets (
   kind text NOT NULL CHECK (kind IN ('walk_in', 'booking', 'follow_up')),
   appointment_id integer REFERENCES appointments,
   checked_in_at timestamptz NOT NULL,
-  fee_status text NOT NULL CHECK (fee_status IN ('due', 'paid', 'free')),
   covers_until date,       -- follow-ups are free until this day
   status text NOT NULL DEFAULT 'active'
     CHECK (status IN ('active', 'waiting_report', 'done', 'missed', 'cancelled'))

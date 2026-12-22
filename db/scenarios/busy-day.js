@@ -124,7 +124,7 @@ async function addPaying(db, now, person) {
     department,
     visitDate: dateInNepal(now),
     arrivedAt: joinedAt,
-    feeStatus: 'due',
+    fee: 'due',
   });
   const stopId = await addStop(db, { ticketId: ticket.id, at, joinedAt, minutes: 3 });
   await callIfNeeded(db, now, stopId, person);
