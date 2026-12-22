@@ -1,4 +1,4 @@
-import { insertRow } from './rows.js';
+import { insertRow } from '@/db/seed/rows';
 
 const CLINICS = [
   { name: 'Medicine', code: 'M', ticket_fee: 500, daily_limit: 24 },

@@ -1,5 +1,5 @@
-import { dateInNepal } from '../../lib/time/clock.js';
-import { weekdayOf } from '../seed/dates.js';
+import { dateInNepal } from '@/lib/time/clock';
+import { weekdayOf } from '@/db/seed/dates';
 
 /**
  * Lets a scenario work late in the evening or on a day off. If a doctor's day has not begun, or has under

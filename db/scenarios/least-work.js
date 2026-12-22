@@ -1,7 +1,7 @@
-import { dateInNepal } from '../../lib/time/clock.js';
-import { addPatient } from '../seed/patients.js';
-import { addStop, addTicket } from '../seed/tickets.js';
-import { addFollowUpInLine, addWalkIn } from './doctorLine.js';
+import { dateInNepal } from '@/lib/time/clock';
+import { addPatient } from '@/db/seed/patients';
+import { addStop, addTicket } from '@/db/seed/tickets';
+import { addFollowUpInLine, addWalkIn } from '@/db/scenarios/doctorLine';
 
 const MORE_PATIENTS = [
   { name: 'Kiran Poudel', age: 41, sex: 'male' },

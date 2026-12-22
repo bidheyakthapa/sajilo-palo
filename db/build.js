@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { openHospitalNow } from './scenarios/openNow.js';
-import { SCENARIOS } from './scenarios/index.js';
-import { seedDatabase } from './seed/index.js';
+import { openHospitalNow } from '@/db/scenarios/openNow';
+import { SCENARIOS } from '@/db/scenarios/index';
+import { seedDatabase } from '@/db/seed/index';
 
 const SCHEMA_FOLDER = new URL('./schema/', import.meta.url);
 

@@ -1,6 +1,6 @@
-import { insertStop } from '../../lib/repositories/stops.js';
-import { addDays, minutesBefore } from './dates.js';
-import { findByName, insertRow } from './rows.js';
+import { insertStop } from '@/lib/repositories/stops';
+import { addDays, minutesBefore } from '@/db/seed/dates';
+import { findByName, insertRow } from '@/db/seed/rows';
 
 const FREE_FOLLOW_UP_DAYS = 7;
 

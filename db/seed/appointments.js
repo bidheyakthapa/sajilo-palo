@@ -1,6 +1,6 @@
-import { addDays, timeInNepal, weekdayOf } from './dates.js';
-import { findByName, insertRow } from './rows.js';
-import { addFinishedVisit, addTicket } from './tickets.js';
+import { addDays, timeInNepal, weekdayOf } from '@/db/seed/dates';
+import { findByName, insertRow } from '@/db/seed/rows';
+import { addFinishedVisit, addTicket } from '@/db/seed/tickets';
 
 const BOOKED_TODAY = [
   { patient: 'Bikash Lama', doctor: 'Dr. Karki', time: '10:45' },
