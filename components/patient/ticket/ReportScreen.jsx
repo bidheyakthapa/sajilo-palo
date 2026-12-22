@@ -23,8 +23,8 @@ export function ReportScreen({ ticket }) {
         <ReportDate report={report} />
       )}
       <SummaryLink ticketId={ticket.id} />
-      {/* A report that is ready has its own big button. */}
-      {!report.isReady && (
+      {/* While there is no time yet, the big button is "Pick a time". */}
+      {(!report.isReady || report.nextVisit) && (
         <div className="mt-3">
           <Button href="/patient" arrow>
             OK
