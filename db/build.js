@@ -10,7 +10,7 @@ export async function rebuildDatabase(db, now) {
   await refuseOtherDatabases(db);
   await db.query('DROP SCHEMA public CASCADE');
   await db.query('CREATE SCHEMA public');
-  await useNepalTime(db);
+  await showNepalTime(db);
   await createTables(db);
   await seedDatabase(db, now);
 }
@@ -34,7 +34,7 @@ export async function rebuildWithScenario(db, now, name) {
 }
 
 /** Makes psql show times the way the screens do. */
-async function useNepalTime(db) {
+async function showNepalTime(db) {
   const { rows } = await db.query('SELECT current_database() AS name');
   const name = db.escapeIdentifier(rows[0].name);
   await db.query(`ALTER DATABASE ${name} SET timezone TO 'Asia/Kathmandu'`);
