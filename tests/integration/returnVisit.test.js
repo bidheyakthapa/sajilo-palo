@@ -196,6 +196,29 @@ test('leaving the line of a return visit keeps it free', async () => {
   assert.equal(await readTicketStatus(oldId), 'waiting_report');
 });
 
+test('a ticket never closes while its report is missing, however late it is', async () => {
+  const { ticketId, orderId } = await sampleGita('2027-01-21');
+  for (const days of [31, 60]) {
+    moveClockTo(days * DAY);
+    await openHospital();
+    assert.equal(await readTicketStatus(ticketId), 'waiting_report');
+  }
+  await attachReport(await staffCookie(LAB), { orderId, result: 'Clear' });
+  moveClockTo(61 * DAY);
+  await openHospital();
+  assert.equal(await readTicketStatus(ticketId), 'waiting_report');
+});
+
+test('a ticket stays open for a return visit that is booked after the 30 days', async () => {
+  const { ticketId, consultationId, orderId } = await sampleGita(TODAY);
+  await query(`UPDATE stations SET status = 'closed' WHERE name = 'Dr. Sharma'`);
+  await attachReport(await staffCookie(LAB), { orderId, result: 'Clear' });
+  await bookReturn(consultationId, '2027-01-26');
+  moveClockTo(32 * DAY);
+  await openHospital();
+  assert.equal(await readTicketStatus(ticketId), 'waiting_report');
+});
+
 test('the 30 days to come back count from the last report', async () => {
   const { ticketId, orderId } = await sampleGita('2027-01-10');
   await attachReport(await labCookieOnDay(20), { orderId, result: 'Clear' });
