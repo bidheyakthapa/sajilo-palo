@@ -65,6 +65,7 @@ export function ReceptionScreen() {
               <NoticeBar
                 text={notice.text}
                 isBusy={isBusy}
+                onPrintAgain={notice.isPrinted && (() => window.print())}
                 onUndo={notice.undo && actions.undo}
               />
             )}

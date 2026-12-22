@@ -5,7 +5,7 @@ import { firstName } from '@/lib/firstName';
 
 /**
  * Everything the buttons of reception do. `refresh` loads the list again.
- * `notice` is the message about the last action: { text, undo }. `printed` is the
+ * `notice` is the message about the last action: { text, undo, isPrinted }. `printed` is the
  * number on the paper.
  */
 export function useReceptionActions(refresh) {
@@ -20,7 +20,7 @@ export function useReceptionActions(refresh) {
     // The browser prints what is on the page now, so React must draw the number first.
     flushSync(() => {
       setPrinted(number);
-      setNotice({ text, undo });
+      setNotice({ text, undo, isPrinted: true });
     });
     window.print();
     refresh();
