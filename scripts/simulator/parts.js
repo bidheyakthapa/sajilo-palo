@@ -87,7 +87,7 @@ function testLimits(days, seed) {
 }
 
 /** The parts of the simulator, by the name used on the command line. */
-export const parts = { 
+export const parts = {
   lines: compareLines,
   close: compareClosely,
   sorting: compareSorting,
