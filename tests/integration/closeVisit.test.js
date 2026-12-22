@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { POST as cancel } from '@/app/api/ticket/[id]/cancel/route';
+import { POST as undo } from '@/app/api/reception/tickets/[id]/undo/route';
 import { timeInNepal } from '@/db/seed/dates';
 import { insertRow } from '@/db/seed/rows';
 import { addFinishedVisit, addTicket } from '@/db/seed/tickets';
@@ -16,7 +17,7 @@ import {
   sendEveryoneHome,
   takeNumber,
 } from '@/tests/integration/hospital';
-import { moveClockTo } from '@/tests/integration/signIn';
+import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
 import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 setUpTestDatabase('close_visit');
@@ -99,4 +100,16 @@ test('leaving after the doctor ends the visit as done, and gives no second free 
   assert.equal(await readTicketStatus(ticketId), 'done');
   assert.equal(await readTicketStatus(visit.oldId), 'done');
   assert.equal(await readAppointment(visit.appointmentId), 'arrived');
+});
+
+test('undo keeps the free visit, even when the slow report is still missing', async () => {
+  const visit = await checkInForReport({ status: 'sampled' });
+  const reception = await staffCookie('2001');
+  const params = { id: visit.ticketId };
+  assert.equal((await callRoute(undo, { cookie: reception, params, body: {} })).status, 200);
+  assert.equal(await readTicketStatus(visit.oldId), 'waiting_report');
+  assert.equal(await readAppointment(visit.appointmentId), 'booked');
+
+  const again = await takeNumber(visit.cookie, 'Hari Shrestha', 'Medicine');
+  assert.equal(again.body.mustPay, false);
 });
