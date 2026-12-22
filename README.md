@@ -29,6 +29,8 @@ You need [Node.js](https://nodejs.org) 22.15 or newer, and [Docker](https://docs
    cp .env.example .env
    ```
 
+   For anything but a demo on your own computer, change `CHECK_IN_SECRET` to a long text that only you know. Everyone can read the one in the example, and with it they could make the QR code at home.
+
 4. Start the database and fill it with the made-up hospital.
 
    ```bash
