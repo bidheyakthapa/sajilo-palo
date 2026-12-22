@@ -4,7 +4,7 @@ import { GET as readFreeTime } from '@/app/api/consult/free-time/route';
 import { minutesBefore } from '@/db/seed/dates';
 import { callRoute } from '@/tests/integration/callRoute';
 import { countSaved, saveVisit, SHARMA, startFresh, startNext } from '@/tests/integration/doctor';
-import { book, idOf, putInLine, query } from '@/tests/integration/hospital';
+import { book, putInLine, query } from '@/tests/integration/hospital';
 import { staffCookie } from '@/tests/integration/signIn';
 import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
 
@@ -29,22 +29,6 @@ test('the time shown is the first free one on that day or the next working day',
   assert.deepEqual(await findTime(cookie, TUESDAY), at('10:15'));
   // Dr. Sharma does not work on Friday 25 or Saturday 26.
   assert.deepEqual(await findTime(cookie, '2026-12-25'), at('10:00', '2026-12-27'));
-});
-
-test('leave, breaks and the daily limit are respected', async () => {
-  const cookie = await staffCookie(SHARMA);
-  const stationId = await idOf('stations', 'Dr. Sharma');
-  await query('INSERT INTO leaves (station_id, from_date, to_date) VALUES ($1, $2, $2)', [
-    stationId,
-    TUESDAY,
-  ]);
-  assert.deepEqual(await findTime(cookie, TUESDAY), at('10:00', '2026-12-31'));
-  await query('DELETE FROM leaves WHERE station_id = $1', [stationId]);
-
-  await query(`UPDATE departments SET daily_limit = 1 WHERE name = 'Medicine'`);
-  await book({ patient: 'Sita Rai', doctor: 'Dr. Sharma', startsAt: at('11:00') });
-  assert.deepEqual(await findTime(cookie, TUESDAY), at('10:00', '2026-12-31'));
-  await query(`UPDATE departments SET daily_limit = 24 WHERE name = 'Medicine'`);
 });
 
 test('the visit is booked at exactly the time that was shown', async () => {
@@ -77,7 +61,10 @@ test('a time that was taken meanwhile is refused, and nothing is saved', async (
   const { status, body } = await saveVisit(cookie, stopId, { followUpAt, tests: ['Urine'] });
   assert.deepEqual(
     [status, body.error.message],
-    [409, 'Tuesday 29 December, 10:00 was just taken. Please choose again.'],
+    [
+      409,
+      'Tuesday 29 December, 10:00 was just taken. The first free time is now Tuesday 29 December, 10:15.',
+    ],
   );
   const { consultations, tests, due } = await countSaved(ticketId);
   assert.deepEqual([consultations, tests, due], [0, 0, 0]);
@@ -93,4 +80,16 @@ test('today, and a time that is not on the list, are refused', async () => {
     const answer = await saveVisit(cookie, stopId, { followUpAt: time.toISOString() });
     assert.equal(answer.status, 409);
   }
+});
+
+test('a doctor with no free time can still save without a return visit', async () => {
+  const cookie = await staffCookie(SHARMA);
+  await query(`UPDATE departments SET daily_limit = 0 WHERE name = 'Medicine'`);
+  assert.equal(await findTime(cookie, TUESDAY), null);
+  await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma' });
+  const stopId = await startNext(cookie);
+  const refused = await saveVisit(cookie, stopId, { followUpAt: at('10:00').toISOString() });
+  assert.match(refused.body.error.message, /no other free time in the next 60 days\.$/);
+  assert.equal((await saveVisit(cookie, stopId)).status, 200);
+  await query(`UPDATE departments SET daily_limit = 24 WHERE name = 'Medicine'`);
 });

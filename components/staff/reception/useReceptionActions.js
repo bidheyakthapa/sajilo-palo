@@ -42,7 +42,10 @@ export function useReceptionActions(refresh) {
 
   function putBack({ ticketId }) {
     run(`/api/reception/tickets/${ticketId}/put-back`, {}, ({ code, patientName, goTo }) => {
-      const text = `${code} is back in the line. Send ${firstName(patientName)} to ${goTo}.`;
+      const name = firstName(patientName);
+      const text = goTo
+        ? `${code} is back in the line. Send ${name} to ${goTo}.`
+        : `The doctor of ${code} has gone home. Ask ${name} what they want.`;
       setNotice({ text });
       refresh();
     });
