@@ -5,7 +5,7 @@ import { GET as moveTimesRoute } from '@/app/api/appointments/[id]/times/route';
 import { POST as bookRoute } from '@/app/api/appointments/route';
 import { GET as timesRoute } from '@/app/api/appointments/times/route';
 import { callRoute } from '@/tests/integration/callRoute';
-import { book, idOf, query } from '@/tests/integration/hospital';
+import { book, idOf, putInLine, query, sendEveryoneHome } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie } from '@/tests/integration/signIn';
 import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
@@ -91,6 +91,21 @@ test('two changes at the same moment in two departments cannot end at one time',
     bookMedicine('Sita Rai', at('12:00')),
   ]);
   assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
+});
+
+test('a follow-up cannot move to today while the patient has a number there', async () => {
+  const startsAt = at('12:00');
+  const { id } = await book({ patient: 'Sita Rai', doctor: 'Dr. Thapa', startsAt, kind: 'follow_up' });
+  const today = new Date('2026-12-22T12:00:00+05:45');
+  await putInLine({ patient: 'Sita Rai', at: 'Dr. Sharma' });
+
+  const message = 'Sita already has number M1 in Medicine.';
+  assert.deepEqual(errorOf(await move(id, today)), [409, message]);
+  const { days } = (await callRoute(moveTimesRoute, { cookie, params: { id } })).body;
+  assert.equal(days[0].clashes[today.toISOString()], message);
+  assert.deepEqual(Object.keys(days[2].clashes), []);
+  await sendEveryoneHome();
+  assert.equal((await move(id, today)).status, 200);
 });
 
 test('nobody can ask for the times of a person of another account', async () => {
