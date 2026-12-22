@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { SIGNED_OUT_EVENT } from '@/lib/api/request';
+import { SIGNED_IN_EVENT, SIGNED_OUT_EVENT } from '@/lib/api/request';
 
 /**
  * A bar with a link to the sign-in page, shown on any screen whose session has ended.
- * It does not leave the page by itself, so nothing that was typed is lost.
+ * It does not leave the page by itself, so what was typed stays. Someone who signs in again
+ * in another tab can go on here, and the bar goes away with the next request that works.
  */
 export function SignedOutNotice() {
   const path = usePathname();
@@ -15,8 +16,13 @@ export function SignedOutNotice() {
 
   useEffect(() => {
     const remember = () => setEndedOn(window.location.pathname);
+    const forget = () => setEndedOn(null);
     window.addEventListener(SIGNED_OUT_EVENT, remember);
-    return () => window.removeEventListener(SIGNED_OUT_EVENT, remember);
+    window.addEventListener(SIGNED_IN_EVENT, forget);
+    return () => {
+      window.removeEventListener(SIGNED_OUT_EVENT, remember);
+      window.removeEventListener(SIGNED_IN_EVENT, forget);
+    };
   }, []);
 
   // Going to another page, such as the sign-in, makes the notice old.
