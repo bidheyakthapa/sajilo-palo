@@ -13,6 +13,7 @@ export function ChooseDesk({ place, onBack }) {
   const { data: desks, error, isLoading, refresh } = useLiveData('/api/auth/desks');
 
   async function claim(desk) {
+    toast.dismiss(); // the message about another desk is no longer true
     try {
       await sendJson('POST', '/api/auth/desks', { stationId: desk.id });
       router.push(place.path);
