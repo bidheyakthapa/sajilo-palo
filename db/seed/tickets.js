@@ -5,11 +5,11 @@ import { findByName, insertRow } from '@/db/seed/rows';
 const FREE_FOLLOW_UP_DAYS = 7;
 
 /**
- * Checks a patient in and returns their ticket. The fee counts as paid
- * unless `feeStatus` says otherwise. Without a `number`, they get the next one.
+ * Checks a patient in and returns their ticket. Without a `number`, they get the next one.
+ * `fee` is 'paid', 'due', or 'covered' when an earlier ticket still pays for this visit.
  */
 export async function addTicket(db, ticket) {
-  const { patient, department, arrivedAt, number, visitDate, feeStatus = 'paid', ...rest } = ticket;
+  const { patient, department, arrivedAt, number, visitDate, fee = 'paid', ...rest } = ticket;
   const { id: patientId } = await findByName(db, 'patients', patient);
   const clinic = await findByName(db, 'departments', department);
   const ticketNumber = number ?? (await findNextNumber(db, clinic.id, visitDate));
@@ -22,15 +22,14 @@ export async function addTicket(db, ticket) {
     code: `${clinic.code}${ticketNumber}`,
     kind: 'walk_in',
     checked_in_at: arrivedAt,
-    fee_status: feeStatus,
-    covers_until: feeStatus === 'paid' ? addDays(visitDate, FREE_FOLLOW_UP_DAYS) : null,
+    covers_until: fee === 'paid' ? addDays(visitDate, FREE_FOLLOW_UP_DAYS) : null,
     ...rest,
   });
-  if (feeStatus !== 'free') {
+  if (fee !== 'covered') {
     await addPayment(db, {
       ticketId: row.id,
       reason: 'ticket',
-      status: feeStatus,
+      status: fee,
       clinic,
       at: arrivedAt,
     });

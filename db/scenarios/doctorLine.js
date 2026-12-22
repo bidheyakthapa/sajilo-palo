@@ -40,7 +40,7 @@ export async function addFollowUpInLine(db, now, person) {
     visitDate: today,
     arrivedAt: joinedAt,
     kind: 'follow_up',
-    feeStatus: 'free',
+    fee: 'covered',
     appointment_id: appointment.id,
   });
   await addStop(db, { ticketId: ticket.id, at: doctor, joinedAt, minutes, dueAt });
