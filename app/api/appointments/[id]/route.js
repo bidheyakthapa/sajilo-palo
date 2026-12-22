@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route';
 import { readAppointment } from '@/lib/services/booking/ownAppointment';
-import { visitSchema } from '@/lib/validation/booking';
+import { visitSchema } from '@/lib/validation/visit';
 
 export const GET = apiRoute({
   roles: ['patient'],
