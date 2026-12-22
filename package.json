@@ -12,7 +12,8 @@
     "start": "next start --port ${PORT:-3100}",
     "lint": "eslint .",
     "test": "node --import ./tests/support/alias.js --test \"tests/unit/**/*.test.js\"",
-    "test:integration": "node --import ./tests/support/alias.js --env-file-if-exists=.env --test \"tests/integration/**/*.test.js\""
+    "test:integration": "node --import ./tests/support/alias.js --env-file-if-exists=.env --test \"tests/integration/**/*.test.js\"",
+    "forest": "node scripts/train-forest.js"
   },
   "dependencies": {
     "@fontsource-variable/anek-devanagari": "^5.3.1",

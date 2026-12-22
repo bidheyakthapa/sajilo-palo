@@ -46,3 +46,4 @@ To use another port, put it in front: `PORT=3101 npm run dev`.
 | `npm run lint` | Looks for common mistakes in the code |
 | `npm test` | Runs the unit tests, which need nothing else running |
 | `npm run test:integration` | Runs the tests that need the database. There are none yet |
+| `npm run forest` | Compares our Random Forest with simple averages. Downloads a small public dataset the first time |
