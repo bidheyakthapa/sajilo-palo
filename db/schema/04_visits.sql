@@ -85,7 +85,7 @@ CREATE UNIQUE INDEX one_ticket_for_a_number
 CREATE UNIQUE INDEX one_patient_for_an_appointment_time
   ON appointments (station_id, starts_at) WHERE status <> 'cancelled';
 
--- The two below are only for speed.
+-- The three below are only for speed.
 
 -- Every open screen reads its department's line every 5 seconds.
 CREATE INDEX open_stops_in_a_department
@@ -94,3 +94,6 @@ CREATE INDEX open_stops_in_a_department
 -- Predicting a visit looks up the last 30 finished at one station.
 CREATE INDEX finished_stops_at_a_station
   ON stops (station_id, finished_at) WHERE status = 'done';
+
+-- One visit is a chain of stops. Following it must not read everyone else's.
+CREATE INDEX stops_of_a_ticket ON stops (ticket_id);
