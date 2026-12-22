@@ -132,6 +132,20 @@ test('the first missed call moves a patient behind two others, and the second en
   );
 });
 
+test('someone who is alone in the line is not called again at once', async () => {
+  const cookie = await staffCookie(SHARMA);
+  const { ticketId, stopId } = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma' });
+  await press(callNext, cookie);
+  assert.deepEqual((await press(didNotCome, cookie, { stopId })).body, { hasCalled: false });
+  assert.equal((await press(didNotCome, cookie, { stopId })).status, 409);
+  const stop = await readLastStop(ticketId);
+  assert.deepEqual([stop.status, stop.misses], ['waiting', 1]);
+
+  // Now a person decides to call them again.
+  assert.deepEqual((await press(callNext, cookie)).body, { hasCalled: true });
+  assert.equal((await readLastStop(ticketId)).status, 'called');
+});
+
 test('a button that is pressed twice does not count for the next patient', async () => {
   const cookie = await staffCookie(SHARMA);
   const first = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma', ...ago(20) });

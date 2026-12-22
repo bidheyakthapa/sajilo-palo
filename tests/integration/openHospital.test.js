@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setTimeout as wait } from 'node:timers/promises';
 import { GET as listDesks } from '@/app/api/auth/desks/route';
+import { POST as staffSignIn } from '@/app/api/auth/staff-sign-in/route';
 import { insertRow } from '@/db/seed/rows';
+import { testPin } from '@/db/seed/testPin';
 import { addFinishedVisit } from '@/db/seed/tickets';
 import { getPool } from '@/lib/db/pool';
 import { openHospital } from '@/lib/services/openHospital';
@@ -97,4 +100,15 @@ test('a ticket that waited 30 days for its patient is closed', async () => {
   moveClockTo(31 * DAY);
   await openHospital();
   assert.equal(await readTicketStatus(id), 'done');
+});
+
+test('20 people who sign in again at once on a new morning do not block each other', async () => {
+  moveClockTo(40 * DAY);
+  const cookie = await staffCookie('2001');
+  moveClockTo(41 * DAY - 8 * 60); // the next day, while the shift of 12 hours is not over
+  const body = { staffNo: '2001', pin: testPin('2001') };
+  const signIns = Array.from({ length: 20 }, () => callRoute(staffSignIn, { cookie, body }));
+  const answers = await Promise.race([Promise.all(signIns), wait(15_000, 'stuck', { ref: false })]);
+  assert.notEqual(answers, 'stuck');
+  assert.ok(answers.every(({ status }) => status === 200));
 });

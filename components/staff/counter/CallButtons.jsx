@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { useEnterKey } from '@/components/staff/counter/useEnterKey';
 
@@ -8,6 +9,12 @@ import { useEnterKey } from '@/components/staff/counter/useEnterKey';
 export function CallButtons({ current, send, isBusy, finishLabel, onFinish, moreButtons = [] }) {
   const { stopId, isSlowToCome } = current;
   useEnterKey(onFinish);
+
+  function didNotCome() {
+    send('/api/station/did-not-come', { stopId }, ({ hasCalled }) => {
+      if (!hasCalled) toast('No one else is waiting.');
+    });
+  }
 
   return (
     <div className="mt-auto flex flex-col gap-3">
@@ -27,7 +34,7 @@ export function CallButtons({ current, send, isBusy, finishLabel, onFinish, more
           look={isSlowToCome ? 'marked' : 'soft'}
           size="medium"
           disabled={isBusy}
-          onClick={() => send('/api/station/did-not-come', { stopId })}
+          onClick={didNotCome}
         >
           Did not come
         </Button>
