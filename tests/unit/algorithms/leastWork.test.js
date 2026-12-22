@@ -146,6 +146,15 @@ test('the booking doctor takes walk-ins when the others are away', () => {
   assert.equal(chooseStation(sita, [booking, onLeave], now), booking);
 });
 
+test('the booking doctor takes walk-ins until another doctor has started', () => {
+  const booking = makeStation({ id: 1, isOnBookingDuty: true });
+  const startsLater = makeStation({ id: 2, startsAt: at('14:00') });
+  const hasStarted = makeStation({ id: 2, startsAt: at('10:00'), waiting: makeLine(30) });
+
+  assert.equal(chooseStation(sita, [booking, startsLater], now), booking);
+  assert.equal(chooseStation(sita, [booking, hasStarted], now), hasStarted);
+});
+
 test('a doctor who could not finish in time is left out', () => {
   const endsSoon = makeStation({ id: 1, endsAt: at('10:50') });
   const endsLater = makeStation({ id: 2, endsAt: at('17:00'), waiting: makeLine(20) });
