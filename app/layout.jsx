@@ -1,3 +1,4 @@
+import { SignedOutNotice } from '@/components/auth/SignedOutNotice';
 import { Toasts } from '@/components/ui/Toasts';
 import './globals.css';
 
@@ -11,6 +12,7 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body>
         {children}
+        <SignedOutNotice />
         <Toasts />
       </body>
     </html>
