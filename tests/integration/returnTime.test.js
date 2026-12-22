@@ -12,7 +12,7 @@ import { insertRow } from '@/db/seed/rows';
 import { getPool } from '@/lib/db/pool';
 import { LAB, TODAY } from '@/tests/integration/afterDoctor';
 import { callRoute } from '@/tests/integration/callRoute';
-import { idOf, query, readLastStop, readTicketStatus } from '@/tests/integration/hospital';
+import { book as bookVisit, idOf, query, readLastStop, readTicketStatus } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
 import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
@@ -142,6 +142,12 @@ test('someone at reception is checked in at once, free, with the same doctor', a
   assert.equal(await readTicketStatus(gita.ticketId), 'waiting_report');
   const [appointment] = await query('SELECT status FROM appointments');
   assert.equal(appointment.status, 'booked');
+});
+
+test('checking in at once skips a time when the patient has another visit', async () => {
+  await bookVisit({ patient: 'Gita Basnet', doctor: 'Dr. Joshi', startsAt: at(TODAY, '10:45') });
+  const { body } = await callRoute(checkInRoute, on(await reception(), { body: {} }));
+  assert.deepEqual((await readLastStop(body.ticketId)).due_at, at(TODAY, '11:00'));
 });
 
 test('when no time is left today, nothing is saved', async () => {

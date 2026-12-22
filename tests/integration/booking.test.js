@@ -32,7 +32,8 @@ async function book(phone, patient, startsAt, department = 'Medicine') {
 }
 
 async function readDays(department = 'Medicine') {
-  const search = `departmentId=${await idOf('departments', department)}`;
+  const patientId = await idOf('patients', 'Hari Shrestha');
+  const search = `patientId=${patientId}&departmentId=${await idOf('departments', department)}`;
   return (await callRoute(timesRoute, { cookie: await patientCookie(HARI), search })).body.days;
 }
 
