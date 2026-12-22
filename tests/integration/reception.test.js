@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { setTimeout as wait } from 'node:timers/promises';
 import { DELETE as takeCardBack, POST as cardSeen } from '@/app/api/reception/card/route';
 import { POST as checkIn } from '@/app/api/reception/check-in/route';
 import { POST as addPatient } from '@/app/api/reception/patients/route';
@@ -7,6 +8,8 @@ import { POST as putBack } from '@/app/api/reception/tickets/[id]/put-back/route
 import { POST as undo } from '@/app/api/reception/tickets/[id]/undo/route';
 import { GET as listVisits } from '@/app/api/reception/visits/route';
 import { minutesBefore } from '@/db/seed/dates';
+import { withTransaction } from '@/lib/db/transaction';
+import { insertAccount } from '@/lib/repositories/accounts';
 import { callRoute } from '@/tests/integration/callRoute';
 import {
   idOf,
@@ -120,10 +123,15 @@ test('a new patient with a phone can sign in with it, and a known phone is refus
 test('two receptionists who add the same phone at once get one patient', async () => {
   const departmentId = await idOf('departments', 'Medicine');
   const person = { ...KAMALA, name: 'Same Phone', phone: '9811113333', departmentId };
-  const answers = await Promise.all([send(addPatient, person), send(addPatient, person)]);
-  assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
-  const refused = answers.find(({ status }) => status === 409);
-  assert.equal(refused.body.error.code, 'phone_in_use');
+  // The first one has added the phone, but has not saved it yet when the second one sends.
+  const second = await withTransaction(async (db) => {
+    await insertAccount(db, person.phone);
+    const answer = send(addPatient, person);
+    await wait(300);
+    return { answer };
+  });
+  const { status, body } = await second.answer;
+  assert.deepEqual([status, body.error.code], [409, 'phone_in_use']);
 });
 
 test('missing details are refused beside each field, and nothing is saved', async () => {
