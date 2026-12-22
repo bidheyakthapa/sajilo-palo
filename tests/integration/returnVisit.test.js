@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { GET as readTicket } from '@/app/api/ticket/[id]/route';
+import { POST as callNext } from '@/app/api/station/call-next/route';
+import { POST as didNotCome } from '@/app/api/station/did-not-come/route';
 import { POST as leave } from '@/app/api/ticket/[id]/cancel/route';
+import { POST as putBack } from '@/app/api/reception/tickets/[id]/put-back/route';
 import { POST as undo } from '@/app/api/reception/tickets/[id]/undo/route';
 import { timeInNepal } from '@/db/seed/dates';
 import { openHospital } from '@/lib/services/openHospital';
@@ -32,7 +35,7 @@ beforeEach(async () => {
   await sitAtLab();
   await sendEveryoneHome();
   await query(`UPDATE tickets SET status = 'done' WHERE status = 'waiting_report'`);
-  await query(`UPDATE appointments SET status = 'cancelled' WHERE status = 'booked'`);
+  await query(`UPDATE appointments SET status = 'cancelled'`);
 });
 
 const GITA = '9800000003';
@@ -143,6 +146,54 @@ test('leaving the pharmacy or the doctor early keeps the free visit for a report
   await leaveLine(quick.ticketId);
   await openNextDay();
   assert.equal(await readTicketStatus(quick.ticketId), 'waiting_report');
+});
+
+/** Gita had her report on 27 December, and has checked in for it on the 31st. */
+async function comeBackForReport() {
+  const { ticketId, consultationId, orderId } = await sampleGita('2026-12-27');
+  await attachReport(await labCookieOnDay(5), { orderId, result: 'Clear' });
+  await bookReturn(consultationId, '2026-12-31');
+  moveClockTo(9 * DAY + 9);
+  const { body } = await takeNumber(await scannedCookie(GITA), 'Gita Basnet', 'Medicine');
+  assert.deepEqual([body.mustPay, await readTicketStatus(ticketId)], [false, 'done']);
+  return { oldId: ticketId, newId: body.ticketId, consultationId };
+}
+
+test('a return visit without a doctor does not use up the free visit', async () => {
+  const { oldId, newId, consultationId } = await comeBackForReport();
+  moveClockTo(10 * DAY);
+  await openHospital();
+  assert.equal(await readTicketStatus(newId), 'missed');
+  assert.equal(await readTicketStatus(oldId), 'waiting_report');
+
+  await bookReturn(consultationId, '2027-01-05');
+  moveClockTo(14 * DAY + 9);
+  const { body } = await takeNumber(await scannedCookie(GITA), 'Gita Basnet', 'Medicine');
+  assert.equal(body.mustPay, false);
+});
+
+test('two missed calls keep the return visit free, until reception puts the patient back', async () => {
+  const { oldId, newId } = await comeBackForReport();
+  const doctor = await staffCookie('1002');
+  await callRoute(callNext, { cookie: doctor, body: {} });
+  for (let call = 0; call < 2; call += 1) {
+    const { id: stopId, status } = await readLastStop(newId);
+    if (status === 'waiting') await callRoute(callNext, { cookie: doctor, body: {} });
+    await callRoute(didNotCome, { cookie: doctor, body: { stopId } });
+  }
+  assert.equal(await readTicketStatus(newId), 'missed');
+  assert.equal(await readTicketStatus(oldId), 'waiting_report');
+
+  const cookie = await staffCookie('2001');
+  await callRoute(putBack, { cookie, params: { id: newId }, body: {} });
+  assert.equal(await readTicketStatus(newId), 'active');
+  assert.equal(await readTicketStatus(oldId), 'done');
+});
+
+test('leaving the line of a return visit keeps it free', async () => {
+  const { oldId, newId } = await comeBackForReport();
+  await callRoute(leave, { cookie: await patientCookie(GITA), params: { id: newId }, body: {} });
+  assert.equal(await readTicketStatus(oldId), 'waiting_report');
 });
 
 test('the 30 days to come back count from the last report', async () => {
