@@ -1,4 +1,5 @@
 import { insertStop } from '@/lib/repositories/stops';
+import { findNextNumber } from '@/lib/repositories/tickets';
 import { addDays, minutesBefore } from '@/db/seed/dates';
 import { findByName, insertRow } from '@/db/seed/rows';
 
@@ -94,13 +95,4 @@ export async function addFinishedVisit(db, { ticketId, doctor, endedAt, minutes,
     [stopId, startedAt, endedAt],
   );
   return insertRow(db, 'consultations', { stop_id: stopId, patient_summary: summary });
-}
-
-async function findNextNumber(db, departmentId, visitDate) {
-  const { rows } = await db.query(
-    `SELECT coalesce(max(number), 0) + 1 AS number FROM tickets
-     WHERE department_id = $1 AND visit_date = $2`,
-    [departmentId, visitDate],
-  );
-  return rows[0].number;
 }
