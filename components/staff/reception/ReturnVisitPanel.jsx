@@ -50,11 +50,11 @@ export function ReturnVisitPanel({ report, onCheckedIn, onBooked, onCancel }) {
 
 /** Only while the doctor still has a free time today. */
 function CheckInNow({ times, isBusy, onCheckIn }) {
-  if (!times.hasTimeToday) return null;
+  if (!times.firstTimeToday) return null;
   return (
     <Button disabled={isBusy} onClick={onCheckIn}>
       <Printer aria-hidden="true" size={26} className="-mt-1.5 shrink-0" />
-      Here now, check in for {formatTime(times.days[0].times[0])}
+      Here now, check in for {formatTime(times.firstTimeToday)}
     </Button>
   );
 }
