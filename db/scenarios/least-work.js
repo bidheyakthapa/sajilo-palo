@@ -40,7 +40,7 @@ export async function fillLeastWork(db, now) {
     department: 'Medicine',
     visitDate: dateInNepal(now),
     arrivedAt: now,
-    feeStatus: 'due',
+    fee: 'due',
   });
   await addStop(db, { ticketId: sita.id, at: 'Window 2', joinedAt: now, minutes: 3 });
 }
