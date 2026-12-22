@@ -32,7 +32,7 @@ export function SignedOutNotice() {
   return (
     <div
       role="alert"
-      className="fixed inset-x-0 bottom-0 flex flex-wrap items-center justify-center gap-x-6 bg-ink px-6 pt-1 font-medium text-white"
+      className="sticky bottom-0 flex flex-wrap items-center justify-center gap-x-6 bg-ink px-6 pt-1 font-medium text-white"
     >
       You are signed out.
       <Link
