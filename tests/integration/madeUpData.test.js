@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import pg from 'pg';
-import { rebuildDatabase, rebuildWithScenario } from '@/db/build';
+import { buildIfEmpty, rebuildDatabase, rebuildWithScenario } from '@/db/build';
 import { createDatabase } from '@/db/createDatabase';
+import { timeInNepal } from '@/db/seed/dates';
 import { checkPin } from '@/lib/auth/pin';
 import { getPool } from '@/lib/db/pool';
 import { withTransaction } from '@/lib/db/transaction';
 import { readDepartmentLine } from '@/lib/repositories/departmentLine';
 import { dateInNepal } from '@/lib/time/clock';
-import { setUpTestDatabase } from '@/tests/integration/testDatabase';
+import { setUpTestDatabase, withRollback } from '@/tests/integration/testDatabase';
 
 setUpTestDatabase('data');
 
@@ -37,6 +38,38 @@ for (const now of [SATURDAY_NIGHT, JUST_AFTER_MIDNIGHT]) {
   });
 }
 
+for (const [clock, scenario] of [['10:43', 'busy-day'], ['11:13', 'busy-day'], ['11:19', 'least-work']]) {
+  test(`${scenario} works at exactly ${clock}, when a booked time is near`, () =>
+    withRollback((db) => rebuildWithScenario(db, timeInNepal('2026-12-22', clock), scenario)));
+}
+
+test('Mohan and nobody else has a senior card at the start', () =>
+  withRollback(async (db) => {
+    await rebuildDatabase(db, SATURDAY_NIGHT);
+    const { rows } = await db.query(
+      'SELECT name FROM priorities JOIN patients ON patients.id = priorities.patient_id',
+    );
+    assert.deepEqual(rows, [{ name: 'Mohan Rai' }]);
+  }));
+
+test('a paid or no-charge fee covers later visits to that clinic only', () =>
+  withRollback(async (db) => {
+    await rebuildDatabase(db, SATURDAY_NIGHT);
+    const findCoveredClinics = () => db.query(
+      `SELECT departments.name FROM payments
+       JOIN tickets ON tickets.id = payments.ticket_id
+       JOIN patients ON patients.id = tickets.patient_id
+       JOIN departments ON departments.id = payments.department_id
+       WHERE patients.name = 'Maya Tamang' AND payments.reason = 'ticket'
+         AND payments.status IN ('paid', 'free') AND payments.covers_until >= $1`,
+      [dateInNepal(SATURDAY_NIGHT)],
+    );
+    assert.deepEqual((await findCoveredClinics()).rows, [{ name: 'Medicine' }]);
+
+    await db.query(`UPDATE payments SET status = 'free'`);
+    assert.deepEqual((await findCoveredClinics()).rows, [{ name: 'Medicine' }]);
+  }));
+
 test('test PINs are stored hashed, with a different salt for each person', async () => {
   const { rows } = await getPool().query('SELECT staff_no, pin_hash FROM staff');
   const salts = rows.map((staff) => staff.pin_hash.split(':')[0]);
@@ -45,6 +78,18 @@ test('test PINs are stored hashed, with a different salt for each person', async
   const sharma = rows.find((staff) => staff.staff_no === '1002');
   assert.equal(await checkPin('100200', sharma.pin_hash), true);
 });
+
+test('db:setup leaves a database alone when it has any table', () =>
+  withRollback(async (db) => {
+    await db.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
+    await db.query(`CREATE TABLE notes AS SELECT 'keep me' AS text`);
+    assert.equal(await buildIfEmpty(db, SATURDAY_NIGHT), false);
+    assert.equal((await db.query('SELECT text FROM notes')).rows[0].text, 'keep me');
+
+    await db.query('DROP TABLE notes');
+    assert.equal(await buildIfEmpty(db, SATURDAY_NIGHT), true);
+    assert.equal((await db.query('SELECT id FROM departments')).rowCount, 8);
+  }));
 
 test('a database that is not ours is never emptied', async () => {
   const address = new URL(process.env.DATABASE_URL);

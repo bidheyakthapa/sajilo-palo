@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import { findByName } from '@/db/seed/rows';
-import { callStop } from '@/db/seed/tickets';
+import { addPayment, addTicket, callStop } from '@/db/seed/tickets';
 import { lockDepartments } from '@/lib/db/lockDepartments';
 import { getPool } from '@/lib/db/pool';
 import { withTransaction } from '@/lib/db/transaction';
@@ -69,6 +69,51 @@ test('asking for the same two departments in a different order never gets stuck'
     lockBoth(index % 2 ? [medicine, payment] : [payment, medicine]),
   );
   await Promise.all(attempts);
+});
+
+test('60 mixed actions at once all finish, and each check-in gets its own number', async () => {
+  const medicine = await findByName(getPool(), 'departments', 'Medicine');
+  const payment = await findId('departments', 'Payment');
+  const visit = { patient: 'Ram Thapa', department: 'Medicine', visitDate: '2026-12-23', status: 'done' };
+  const oldTicket = await withTransaction((db) => addTicket(db, { ...visit, arrivedAt: NOW }));
+
+  const actions = [
+    async (db) => {
+      await lockDepartments(db, [payment, medicine.id]);
+      return (await addTicket(db, { ...visit, arrivedAt: NOW })).number;
+    },
+    // Holds only Payment, but its row points to Medicine, so PostgreSQL looks at that row too.
+    async (db) => {
+      await lockDepartments(db, [payment]);
+      await addPayment(db, { ticketId: oldTicket.id, reason: 'ticket', status: 'due', clinic: medicine });
+    },
+    (db) => lockDepartments(db, [medicine.id, payment]),
+  ];
+  const results = await Promise.all(
+    Array.from({ length: 60 }, (_, index) => withTransaction(actions[index % 3])),
+  );
+
+  const numbers = results.filter((number) => number !== undefined);
+  assert.equal(new Set(numbers).size, 20);
+});
+
+test('locking nothing, or a department that does not exist, is an error', async () => {
+  const medicine = await findId('departments', 'Medicine');
+  const lock = (ids) => withTransaction((db) => lockDepartments(db, ids));
+
+  for (const ids of [undefined, [], [undefined], [medicine, 9999]]) {
+    await assert.rejects(lock(ids), /Cannot lock/);
+  }
+  await lock([medicine, medicine]);
+});
+
+test('a connection that breaks in the middle fails only its own action', async () => {
+  const action = withTransaction((db) =>
+    db.query('SELECT pg_terminate_backend(pg_backend_pid())'),
+  );
+  await assert.rejects(action);
+  await wait(50);
+  assert.equal((await getPool().query('SELECT 1 AS one')).rows[0].one, 1);
 });
 
 test('20 calls at once never call one patient twice', async () => {

@@ -1,9 +1,6 @@
 import pg from 'pg';
 
-/**
- * Makes the database named in the address if it does not exist yet.
- * Its clock is set to Nepal time, so that psql shows times the way the screens do.
- */
+/** Makes the database named in the address if it does not exist yet. */
 export async function createDatabase(address) {
   const name = new URL(address).pathname.slice(1);
   if (!/^sajilo_[a-z0-9_]+$/.test(name)) {
@@ -18,7 +15,6 @@ export async function createDatabase(address) {
   try {
     const { rowCount } = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [name]);
     if (rowCount === 0) await client.query(`CREATE DATABASE ${name}`);
-    await client.query(`ALTER DATABASE ${name} SET timezone TO 'Asia/Kathmandu'`);
   } finally {
     await client.end();
   }
