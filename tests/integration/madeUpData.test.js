@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import pg from 'pg';
+import { rebuildDatabase, rebuildWithScenario } from '@/db/build';
+import { createDatabase } from '@/db/createDatabase';
+import { checkPin } from '@/lib/auth/pin';
+import { getPool } from '@/lib/db/pool';
+import { withTransaction } from '@/lib/db/transaction';
+import { readDepartmentLine } from '@/lib/repositories/departmentLine';
+import { dateInNepal } from '@/lib/time/clock';
+import { setUpTestDatabase } from '@/tests/integration/testDatabase';
+
+setUpTestDatabase('data');
+
+const SATURDAY_NIGHT = new Date('2026-12-26T23:30:00+05:45');
+const JUST_AFTER_MIDNIGHT = new Date('2026-12-25T00:10:00+05:45');
+
+for (const now of [SATURDAY_NIGHT, JUST_AFTER_MIDNIGHT]) {
+  test(`the busy day works at ${now.toISOString()}`, async () => {
+    await withTransaction((db) => rebuildWithScenario(db, now, 'busy-day'));
+    const { stations } = await readDepartmentLine(getPool(), 1, now.getTime());
+
+    for (const doctor of stations.slice(0, 3)) {
+      assert.ok(doctor.worksToday && doctor.startsAt <= now && doctor.endsAt > now);
+      assert.ok(doctor.currentPatient);
+    }
+    assert.deepEqual(stations.map((doctor) => doctor.waiting.length), [1, 3, 2, 0]);
+
+    const { rows } = await getPool().query(
+      `SELECT code FROM tickets WHERE department_id = 1 AND visit_date = $1`,
+      [dateInNepal(now)],
+    );
+    assert.equal(rows.length, 15);
+
+    const setting = await getPool().query(`SELECT value FROM settings WHERE key = 'last_opened_on'`);
+    assert.equal(setting.rows[0].value, dateInNepal(now));
+  });
+}
+
+test('test PINs are stored hashed, with a different salt for each person', async () => {
+  const { rows } = await getPool().query('SELECT staff_no, pin_hash FROM staff');
+  const salts = rows.map((staff) => staff.pin_hash.split(':')[0]);
+  assert.equal(new Set(salts).size, rows.length);
+
+  const sharma = rows.find((staff) => staff.staff_no === '1002');
+  assert.equal(await checkPin('100200', sharma.pin_hash), true);
+});
+
+test('a database that is not ours is never emptied', async () => {
+  const address = new URL(process.env.DATABASE_URL);
+  address.pathname = '/postgres';
+  await assert.rejects(createDatabase(address.href), /Refused/);
+
+  const client = new pg.Client({ connectionString: address.href });
+  await client.connect();
+  await client.query('BEGIN');
+  await assert.rejects(rebuildDatabase(client, SATURDAY_NIGHT), /Refused/);
+  await client.end();
+});
