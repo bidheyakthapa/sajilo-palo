@@ -91,6 +91,26 @@ test('a break that should already be over adds nothing', () => {
   assert.equal(minutesUntilTurn(sita, station, now), 0);
 });
 
+test('a doctor who starts later counts the minutes until they start', () => {
+  const startsLater = makeStation({ id: 1, startsAt: at('11:00'), waiting: makeLine(10) });
+  const busy = makeStation({ id: 2, waiting: makeLine(20) });
+
+  assert.equal(minutesUntilTurn(sita, startsLater, now), 29);
+  assert.equal(chooseStation(sita, [startsLater, busy], now), busy);
+});
+
+test('a doctor who has already started has no extra minutes', () => {
+  assert.equal(minutesUntilTurn(sita, makeStation({ startsAt: at('10:00') }), now), 0);
+});
+
+test('a break that ends before the doctor starts adds nothing', () => {
+  const station = makeStation({
+    startsAt: at('11:00'),
+    breaks: [{ startsAt: at('10:45'), endsAt: at('10:55') }],
+  });
+  assert.equal(minutesUntilTurn(sita, station, now), 19);
+});
+
 test('equal work goes to the station with fewer people waiting', () => {
   const twoPeople = makeStation({ id: 1, waiting: makeLine(5, 5) });
   const onePerson = makeStation({ id: 2, waiting: makeLine(10) });
