@@ -15,7 +15,7 @@ export function DoctorAwayStep({ person, isBusy, onOtherDoctor, onBack }) {
         <Button arrow disabled={isBusy} onClick={onOtherDoctor}>
           See another doctor today
         </Button>
-        <Button look="soft" arrow href="/patient/visits">
+        <Button look="soft" arrow href={`/patient/appointments/${person.bookedId}/change`}>
           Pick another day
         </Button>
       </div>
