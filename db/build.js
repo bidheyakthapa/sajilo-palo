@@ -10,8 +10,20 @@ export async function rebuildDatabase(db, now) {
   await refuseOtherDatabases(db);
   await db.query('DROP SCHEMA public CASCADE');
   await db.query('CREATE SCHEMA public');
+  await useNepalTime(db);
   await createTables(db);
   await seedDatabase(db, now);
+}
+
+/** Builds the database only if it holds nothing at all. Returns whether it did. */
+export async function buildIfEmpty(db, now) {
+  const { rowCount } = await db.query(
+    `SELECT 1 FROM pg_class JOIN pg_namespace ON pg_namespace.oid = pg_class.relnamespace
+     WHERE nspname = 'public' LIMIT 1`,
+  );
+  if (rowCount > 0) return false;
+  await rebuildDatabase(db, now);
+  return true;
 }
 
 /** Rebuilds the database, then adds the people in one scenario. */
@@ -19,6 +31,13 @@ export async function rebuildWithScenario(db, now, name) {
   await rebuildDatabase(db, now);
   await openHospitalNow(db, now);
   await SCENARIOS[name](db, now);
+}
+
+/** Makes psql show times the way the screens do. */
+async function useNepalTime(db) {
+  const { rows } = await db.query('SELECT current_database() AS name');
+  const name = db.escapeIdentifier(rows[0].name);
+  await db.query(`ALTER DATABASE ${name} SET timezone TO 'Asia/Kathmandu'`);
 }
 
 /** The files are numbered because later tables point to earlier ones. */
