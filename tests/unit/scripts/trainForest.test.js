@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createRandom } from '../../../lib/algorithms/random.js';
 import { predictAverageByType, predictPlainAverage, predictRecentAverage } from '../../../scripts/forest/averages.js';
-import { countSessionsWon, findAverageError, findRootMeanSquaredError } from '../../../scripts/forest/errors.js';
+import { compareMethods } from '../../../scripts/forest/compare.js';
+import { findAverageError, findRootMeanSquaredError } from '../../../scripts/forest/errors.js';
 import { parseVisits } from '../../../scripts/forest/hanguData.js';
 import { predictFromPastAverage } from '../../../scripts/forest/pastAverageLine.js';
 import { addPastAverages, splitBySession } from '../../../scripts/forest/prepareVisits.js';
@@ -75,5 +77,27 @@ test('measures the errors in minutes', () => {
   const predictions = [11, 9, 17];
   assert.equal(findAverageError(visits, predictions), 3);
   assert.equal(findRootMeanSquaredError(visits, predictions), Math.sqrt(17));
-  assert.deepEqual(countSessionsWon(visits, predictions, [12, 12, 12]), { won: 1, sessions: 2 });
+});
+
+test('a method that is always 2 minutes better has no luck in its gain', () => {
+  const visits = [makeVisit(1, 1, 10), makeVisit(1, 1, 12), makeVisit(2, 1, 9)];
+  const oneAway = visits.map((visit) => visit.minutes + 1);
+  const threeAway = visits.map((visit) => visit.minutes + 3);
+  assert.deepEqual(compareMethods(visits, oneAway, threeAway, createRandom(1)), {
+    gain: 2,
+    lowest: 2,
+    highest: 2,
+    sessionsWon: 2,
+    sessions: 2,
+  });
+});
+
+test('the range includes zero when each method wins half of the sessions', () => {
+  const visits = Array.from({ length: 40 }, (_, index) => makeVisit(index, 1, 10));
+  const goodInEven = visits.map((visit) => (visit.session % 2 === 0 ? 10 : 12));
+  const goodInOdd = visits.map((visit) => (visit.session % 2 === 0 ? 12 : 10));
+  const { gain, lowest, highest, sessionsWon } = compareMethods(visits, goodInEven, goodInOdd, createRandom(1));
+  assert.equal(gain, 0);
+  assert.ok(lowest < 0 && highest > 0);
+  assert.equal(sessionsWon, 20);
 });
