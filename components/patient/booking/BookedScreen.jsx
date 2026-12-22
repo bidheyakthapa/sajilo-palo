@@ -4,15 +4,15 @@ import { PageHeading } from '@/components/ui/PageHeading';
 import { Ticket } from '@/components/ui/Ticket';
 import { formatMonth, formatShortDay, formatTime } from '@/lib/time/clock';
 
-const ADVICE = [
-  'Come 10 minutes early.',
-  'Scan the code at reception when you arrive.',
-  'If you are more than 10 minutes late, you wait with the walk-ins.',
-];
-
 /** "See you then", right after a time is booked. */
 export function BookedScreen({ booking }) {
-  const { id, patientName, departmentName, startsAt } = booking;
+  const { id, patientName, departmentName, startsAt, feeNote, lateAfterMinutes } = booking;
+  const advice = [
+    `Ticket: ${feeNote}.`,
+    'Come 10 minutes early.',
+    'Scan the code at reception when you arrive.',
+    `If you are more than ${lateAfterMinutes} minutes late, you wait with the walk-ins.`,
+  ];
 
   return (
     <PatientPage>
@@ -31,7 +31,7 @@ export function BookedScreen({ booking }) {
         </span>
       </Ticket>
       <ul className="mt-6.5 mb-8">
-        {ADVICE.map((text) => (
+        {advice.map((text) => (
           <li key={text} className="border-t border-line pt-3.5 pb-2.5">
             {text}
           </li>
