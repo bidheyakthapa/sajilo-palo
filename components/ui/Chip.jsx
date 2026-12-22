@@ -1,6 +1,7 @@
 const SIZES = {
   small: 'min-h-12 px-2.5 pt-1.5 sm:px-4 text-small font-semibold',
   large: 'min-h-16 px-2 pt-2 text-subtitle font-bold',
+  tall: 'min-h-26 flex-col px-1 pt-2.5 text-small font-medium',
 };
 
 /** One choice that can be switched on or off. `detail` is extra text on the right. */

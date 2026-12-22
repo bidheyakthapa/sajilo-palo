@@ -4,6 +4,7 @@ import { SignOutButton } from '@/components/auth/SignOutButton';
 import { ActionRow } from '@/components/patient/ActionRow';
 import { ActiveTicket } from '@/components/patient/home/ActiveTicket';
 import { TakeNumberTicket } from '@/components/patient/home/TakeNumberTicket';
+import { UpcomingRows } from '@/components/patient/home/UpcomingRows';
 import { PatientPage } from '@/components/patient/PatientPage';
 import { PatientTabs } from '@/components/patient/PatientTabs';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
@@ -62,6 +63,7 @@ function HomeContent({ tickets }) {
           />
         )}
         <ActionRow title="Book a time" detail="Come on another day" href="/patient/booking" />
+        <UpcomingRows />
       </div>
     </>
   );

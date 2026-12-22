@@ -4,6 +4,7 @@ import Link from 'next/link';
 const SIZES = {
   large: { row: 'min-h-26', title: 'text-name tracking-[-0.6px]', detail: 'mt-1.5' },
   medium: { row: 'min-h-19', title: 'text-subtitle', detail: 'mt-0.5' },
+  small: { row: 'min-h-19', title: 'text-button', detail: 'mt-0.5' },
 };
 
 /**
