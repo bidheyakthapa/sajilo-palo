@@ -15,10 +15,10 @@ export function NewPatientForm({ onDone }) {
     startValues: EMPTY,
     onSuccess: onDone,
   });
-  const { values, errors, field, change, submit } = form;
+  const { values, errors, field, change, formProps } = form;
 
   return (
-    <form onSubmit={submit} noValidate className="flex grow flex-col gap-4">
+    <form {...formProps} className="flex grow flex-col gap-4">
       <h2 className="text-subtitle font-bold">New patient</h2>
       <Field label="Full name" autoComplete="off" {...field('name')} />
       <div className="grid grid-cols-[1fr_2fr] gap-3.5">

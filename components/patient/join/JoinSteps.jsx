@@ -1,6 +1,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AskReception } from '@/components/patient/join/AskReception';
+import { DoctorAwayStep } from '@/components/patient/join/DoctorAwayStep';
 import { ProblemStep } from '@/components/patient/join/ProblemStep';
 import { forgetChoice, readChoice, saveChoice } from '@/components/patient/join/savedChoice';
 import { ScanStep } from '@/components/patient/join/ScanStep';
@@ -22,23 +23,26 @@ export function JoinSteps({ people, hasScanned }) {
     forgetChoice();
     // The home page shows the number they already have.
     if (error.code === 'already_has_number') router.push('/patient');
+    // The doctor went away after this page was loaded. The list knows it soon, and then asks.
+    if (error.code === 'doctor_away') setStep('who');
   }
 
   function choosePerson(person) {
     setChoice({ person });
-    if (!person.bookedAt) return setStep('problem');
-    chooseClinic(person, { id: person.bookedDepartmentId, name: person.bookedDepartmentName });
+    if (person.isDoctorAway) setStep('doctorAway');
+    else if (person.bookedAt) finishChoice({ person, clinic: bookedClinicOf(person) });
+    else setStep('problem');
   }
 
-  function chooseClinic(person, clinic) {
-    setChoice({ person, clinic });
-    saveChoice({ person, clinic });
-    if (hasScanned) takeNumber(person, clinic);
+  function finishChoice(newChoice) {
+    setChoice(newChoice);
+    saveChoice(newChoice);
+    if (hasScanned) takeNumber(newChoice);
     else setStep('scan');
   }
 
-  function takeNumber(person, clinic) {
-    const data = { patientId: person.id, departmentId: clinic.id };
+  function takeNumber({ person, clinic, acceptsOtherDoctor = false }) {
+    const data = { patientId: person.id, departmentId: clinic.id, acceptsOtherDoctor };
     run('/api/check-in', data, (answer) => {
       forgetChoice();
       setNumber(answer);
@@ -47,12 +51,24 @@ export function JoinSteps({ people, hasScanned }) {
 
   if (number) return <YourNumber number={number} />;
   if (step === 'reception') return <AskReception onBack={() => setStep('problem')} />;
+  if (step === 'doctorAway') {
+    const { person } = choice;
+    const newChoice = { person, clinic: bookedClinicOf(person), acceptsOtherDoctor: true };
+    return (
+      <DoctorAwayStep
+        person={person}
+        isBusy={isBusy}
+        onOtherDoctor={() => finishChoice(newChoice)}
+        onBack={() => setStep('who')}
+      />
+    );
+  }
   if (step === 'problem') {
     return (
       <ProblemStep
         progress={hasScanned ? '2 of 2' : '2 of 3'}
         isBusy={isBusy}
-        onChoose={(clinic) => chooseClinic(choice.person, clinic)}
+        onChoose={(clinic) => finishChoice({ person: choice.person, clinic })}
         onNotSure={() => setStep('reception')}
         onBack={() => setStep('who')}
       />
@@ -64,7 +80,7 @@ export function JoinSteps({ people, hasScanned }) {
         choice={choice}
         hasScanned={hasScanned}
         isBusy={isBusy}
-        onContinue={() => takeNumber(choice.person, choice.clinic)}
+        onContinue={() => takeNumber(choice)}
         onBack={() => setStep('who')}
       />
     );
@@ -77,4 +93,8 @@ export function JoinSteps({ people, hasScanned }) {
       onChoose={choosePerson}
     />
   );
+}
+
+function bookedClinicOf({ bookedDepartmentId, bookedDepartmentName }) {
+  return { id: bookedDepartmentId, name: bookedDepartmentName };
 }

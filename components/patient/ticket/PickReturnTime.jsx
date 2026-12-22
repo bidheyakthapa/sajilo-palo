@@ -1,12 +1,10 @@
-/**
- * The place for picking the time of the return visit. Only this file has to change for it.
- * `report.consultationId` is the visit that the new appointment must follow, because that link
- * is what makes it free.
- */
-export function PickReturnTime({ report }) {
+import { Button } from '@/components/ui/Button';
+
+/** The way to the free times of the same doctor. That page books the visit. */
+export function PickReturnTime({ ticketId }) {
   return (
-    <p className="font-semibold">
-      Ask at reception for a time with {report.doctorName}. You do not pay again.
-    </p>
+    <Button href={`/patient/report/${ticketId}`} arrow>
+      Pick a time
+    </Button>
   );
 }

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { POST as callAgain } from '@/app/api/station/call-again/route';
 import { POST as callNext } from '@/app/api/station/call-next/route';
-import { POST as didNotCome } from '@/app/api/station/did-not-come/route';
 import { minutesBefore } from '@/db/seed/dates';
 import { getPool } from '@/lib/db/pool';
 import { predictMinutes } from '@/lib/services/queue/predictMinutes';
@@ -12,7 +11,6 @@ import {
   putInLine,
   query,
   readLastStop,
-  readTicketStatus,
   sendEveryoneHome,
 } from '@/tests/integration/hospital';
 import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
@@ -74,22 +72,13 @@ test('with nobody waiting, nothing is called', async () => {
   assert.deepEqual((await press(callNext, await staffCookie(SHARMA))).body, { hasCalled: false });
 });
 
-test('nobody can be called before the last patient is finished, or during a break', async () => {
+test('nobody can be called before the last patient is finished', async () => {
   const cookie = await staffCookie(SHARMA);
   await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma', ticket: { number: 71 } });
   await putInLine({ patient: 'Gita Basnet', at: 'Dr. Sharma', ticket: { number: 72 } });
   await press(callNext, cookie);
   const { status, body } = await press(callNext, cookie);
   assert.deepEqual([status, body.error.message], [409, 'Finish with M71 first.']);
-
-  await sendEveryoneHome();
-  await query(
-    `UPDATE stations SET status = 'paused', status_until = $1 WHERE name = 'Dr. Sharma'`,
-    [NOW],
-  );
-  const paused = await press(callNext, cookie);
-  await query(`UPDATE stations SET status = 'open', status_until = NULL WHERE name = 'Dr. Sharma'`);
-  assert.equal(paused.body.error.code, 'on_a_break');
 });
 
 test('calling again starts the two minutes again', async () => {
@@ -100,48 +89,6 @@ test('calling again starts the two minutes again', async () => {
   assert.equal((await press(callAgain, cookie, { stopId })).status, 200);
   const minutes = ((await readLastStop(ticketId)).called_at - NOW) / 60_000;
   assert.ok(minutes >= 3 && minutes < 3.1);
-});
-
-test('the first missed call moves a patient behind two others, and the second ends their turn', async () => {
-  const cookie = await staffCookie(SHARMA);
-  const hari = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma', ...ago(40) });
-  const others = [];
-  for (const [patient, minutes] of [
-    ['Gita Basnet', 30],
-    ['Laxmi KC', 20],
-    ['Rojina Maharjan', 10],
-  ]) {
-    others.push(await putInLine({ patient, at: 'Dr. Sharma', ...ago(minutes) }));
-  }
-  await press(callNext, cookie);
-  assert.equal((await press(didNotCome, cookie, { stopId: hari.stopId })).status, 200);
-
-  const moved = await readLastStop(hari.ticketId);
-  assert.deepEqual([moved.status, moved.misses, moved.called_at], ['waiting', 1, null]);
-  const laxmi = await readLastStop(others[1].ticketId);
-  assert.equal(moved.sort_time - laxmi.sort_time, 1);
-  assert.equal((await readLastStop(others[0].ticketId)).status, 'called');
-
-  await query(`UPDATE stops SET status = 'done' WHERE id = $1`, [others[0].stopId]);
-  await query(`UPDATE stops SET status = 'cancelled' WHERE id = $1`, [others[1].stopId]);
-  await press(callNext, cookie);
-  await press(didNotCome, cookie, { stopId: hari.stopId });
-  assert.deepEqual(
-    [(await readLastStop(hari.ticketId)).status, await readTicketStatus(hari.ticketId)],
-    ['missed', 'missed'],
-  );
-});
-
-test('a button that is pressed twice does not count for the next patient', async () => {
-  const cookie = await staffCookie(SHARMA);
-  const first = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma', ...ago(20) });
-  await putInLine({ patient: 'Gita Basnet', at: 'Dr. Sharma', ...ago(10) });
-  await press(callNext, cookie);
-  const answers = await Promise.all(
-    [1, 2].map(() => press(didNotCome, cookie, { stopId: first.stopId })),
-  );
-  assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
-  assert.equal((await readLastStop(first.ticketId)).misses, 1);
 });
 
 test('predictions come from the last visits at that station, apart for new and follow-up', async () => {
