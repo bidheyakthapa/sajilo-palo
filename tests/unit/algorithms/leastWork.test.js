@@ -69,6 +69,15 @@ test('a break counts only if it starts before the patient’s turn', () => {
   assert.equal(minutesUntilTurn(sita, makeStation({ waiting: makeLine(10, 10), breaks: [tea] }), now), 35);
 });
 
+test('breaks that overlap are not added twice', () => {
+  const tea = { startsAt: at('10:40'), endsAt: at('10:55') };
+  const meeting = { startsAt: at('10:50'), endsAt: at('11:05') };
+  const shortCall = { startsAt: at('10:45'), endsAt: at('10:50') };
+
+  assert.equal(minutesUntilTurn(sita, makeStation({ breaks: [tea, meeting] }), now), 24);
+  assert.equal(minutesUntilTurn(sita, makeStation({ breaks: [tea, shortCall] }), now), 14);
+});
+
 test('an appointment that becomes due during a break is counted too', () => {
   const appointment = makePatient({ id: 9, sortTime: at('11:00'), dueAt: at('11:00'), predictedMinutes: 6 });
   const station = makeStation({
