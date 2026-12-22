@@ -19,7 +19,10 @@ CREATE TABLE patients (
   birth_year integer NOT NULL,
   sex text NOT NULL CHECK (sex IN ('female', 'male', 'other')),
   -- What they are to the account holder, such as 'son'. The account holder is 'self'.
-  relation text NOT NULL DEFAULT 'self'
+  relation text NOT NULL DEFAULT 'self',
+  -- When the account holder said that this adult agreed to be added.
+  -- Empty for children and for the account holder.
+  agreed_at timestamptz
 );
 
 CREATE TABLE staff (
