@@ -7,6 +7,7 @@ import {
   calculateSortTime,
   canMoveToAnotherDoctor,
   hasHeadStart,
+  isTooLate,
   takeBackHeadStart,
 } from '../../../lib/algorithms/sortTime.js';
 import { at } from './helpers.js';
@@ -108,4 +109,9 @@ test('the numbers that the admin saved are used', () => {
   assert.equal(calculateDueAt(late), at('10:14'));
   assert.equal(calculateDueAt(late, rules), null);
   assert.equal(canMoveToAnotherDoctor(late, rules), true);
+});
+
+test('a clock that shows 10:55 is on time for 10:45, and 10:56 is late', () => {
+  assert.equal(isTooLate(at('10:45'), at('10:55') + 59_999), false);
+  assert.equal(isTooLate(at('10:45'), at('10:56')), true);
 });
