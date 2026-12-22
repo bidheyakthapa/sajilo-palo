@@ -7,6 +7,7 @@ import {
   calculateSortTime,
   canMoveToAnotherDoctor,
   hasHeadStart,
+  takeBackHeadStart,
 } from '../../../lib/algorithms/sortTime.js';
 import { at } from './helpers.js';
 
@@ -86,4 +87,25 @@ test('only walk-ins and late bookings can move to another doctor', () => {
   assert.equal(canMoveToAnotherDoctor(arrive({ kind: 'follow_up', ...late })), false);
   assert.equal(canMoveToAnotherDoctor(arrive({ kind: 'lab_return' })), false);
   assert.equal(canMoveToAnotherDoctor(arrive({ kind: 'transfer' })), false);
+});
+
+test('a card marked by mistake gives the 20 minutes back', () => {
+  assert.equal(takeBackHeadStart(addLateHeadStart(at('10:15'), false)), at('10:15'));
+});
+
+test('someone who comes back after missing their turn is sorted by that moment', () => {
+  const back = arrive({ kind: 'follow_up', appointmentAt: null });
+  assert.equal(calculateSortTime(back), at('10:15'));
+  assert.equal(calculateDueAt(back), null);
+  assert.equal(canMoveToAnotherDoctor(back), false);
+});
+
+test('the numbers that the admin saved are used', () => {
+  const rules = { headStartMinutes: 30, lateAfterMinutes: 0, placesBackAfterMiss: 2 };
+  const late = arrive({ kind: 'booking', appointmentAt: at('10:14') });
+  assert.equal(calculateSortTime(arrive({ isPriority: true }), rules), at('09:45'));
+  assert.equal(calculateDeskSortTime(at('10:15'), true, rules), at('09:45'));
+  assert.equal(calculateDueAt(late), at('10:14'));
+  assert.equal(calculateDueAt(late, rules), null);
+  assert.equal(canMoveToAnotherDoctor(late, rules), true);
 });
