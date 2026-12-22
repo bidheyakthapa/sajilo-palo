@@ -1,11 +1,12 @@
 /** The dark bar that says what was just done, with what can still be done about it. */
-export function NoticeBar({ text, isBusy, onUndo }) {
+export function NoticeBar({ text, isBusy, onPrintAgain, onUndo }) {
   return (
     <div
       role="status"
       className="sticky bottom-4 mt-auto flex min-h-18 flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-ink py-3 pr-3.5 pl-5.5 text-white"
     >
       <span className="grow pt-1">{text}</span>
+      {onPrintAgain && <BarButton onClick={onPrintAgain}>Print again</BarButton>}
       {onUndo && (
         <BarButton disabled={isBusy} onClick={onUndo}>
           Undo
