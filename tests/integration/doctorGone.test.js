@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import { GET as listChoices } from '@/app/api/reception/choices/route';
+import { POST as leave } from '@/app/api/station/leave/route';
+import { POST as anotherDay } from '@/app/api/ticket/[id]/another-day/route';
+import { POST as otherDoctor } from '@/app/api/ticket/[id]/other-doctor/route';
+import { GET as readTicket } from '@/app/api/ticket/[id]/route';
+import { minutesBefore } from '@/db/seed/dates';
+import { callRoute } from '@/tests/integration/callRoute';
+import { press, SHARMA, startFresh } from '@/tests/integration/doctor';
+import {
+  book,
+  putInLine,
+  query,
+  readLastStop,
+  readTicketStatus,
+} from '@/tests/integration/hospital';
+import { patientCookie, staffCookie } from '@/tests/integration/signIn';
+import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
+
+setUpTestDatabase('doctor_gone');
+
+const HARI = '9800000002';
+let ticketId;
+
+/** Hari has a follow-up with Dr. Sharma at 10:30, is in the line, and Dr. Sharma leaves. */
+beforeEach(async () => {
+  await startFresh();
+  await query(`UPDATE appointments SET status = 'cancelled'`);
+  const dueAt = minutesBefore(NOW, 11);
+  const { id } = await book({
+    patient: 'Hari Shrestha',
+    doctor: 'Dr. Sharma',
+    startsAt: dueAt,
+    kind: 'follow_up',
+  });
+  await query(`UPDATE appointments SET status = 'arrived' WHERE id = $1`, [id]);
+  ({ ticketId } = await putInLine({
+    patient: 'Hari Shrestha',
+    at: 'Dr. Sharma',
+    joinedAt: minutesBefore(NOW, 15),
+    dueAt,
+    ticket: { kind: 'follow_up', appointment_id: id, arrivedAt: minutesBefore(NOW, 15) },
+  }));
+  await press(leave, await staffCookie(SHARMA));
+});
+
+const call = (route, cookie, body) => callRoute(route, { cookie, body, params: { id: ticketId } });
+const readNewVisit = () =>
+  query(`SELECT appointments.*, stations.name FROM appointments
+     JOIN stations ON stations.id = station_id WHERE appointments.status = 'booked'`);
+
+test('the phone and reception both see that the patient must choose', async () => {
+  const { body } = await call(readTicket, await patientCookie(HARI));
+  assert.deepEqual([body.status, body.place], ['active', null]);
+  assert.equal(body.choice.doctorName, 'Dr. Sharma');
+  const choices = (await callRoute(listChoices, { cookie: await staffCookie('2001') })).body;
+  assert.deepEqual(
+    choices.map(({ patientName, doctorName }) => [patientName, doctorName]),
+    [['Hari Shrestha', 'Dr. Sharma']],
+  );
+  assert.equal(choices[0].nextFreeTime, body.choice.nextFreeTime);
+});
+
+test('another doctor today: the patient keeps the place they had', async () => {
+  const { status, body } = await call(otherDoctor, await patientCookie(HARI), {});
+  assert.equal(status, 200);
+  const stop = await readLastStop(ticketId);
+  assert.ok(stop.station !== 'Dr. Sharma' && stop.status === 'waiting');
+  assert.ok(body.goTo.includes(stop.station));
+  assert.deepEqual(stop.sort_time, minutesBefore(NOW, 11));
+  assert.equal((await call(otherDoctor, await patientCookie(HARI), {})).status, 409);
+});
+
+test('another day: the time that was shown is booked with the same doctor', async () => {
+  const cookie = await patientCookie(HARI);
+  const startsAt = (await call(readTicket, cookie)).body.choice.nextFreeTime;
+  assert.equal((await call(anotherDay, cookie, { startsAt })).status, 200);
+  const [visit] = await readNewVisit();
+  assert.deepEqual([visit.name, visit.kind], ['Dr. Sharma', 'follow_up']);
+  assert.equal(visit.starts_at.toISOString(), startsAt);
+  assert.equal(await readTicketStatus(ticketId), 'cancelled');
+});
+
+test('reception can choose for someone without a phone', async () => {
+  const { status } = await call(otherDoctor, await staffCookie('2001'), {});
+  assert.equal(status, 200);
+  assert.equal((await readLastStop(ticketId)).status, 'waiting');
+});
+
+test('a patient with a report keeps a free visit when they choose another day', async () => {
+  const [{ id: stopId }] = await query(
+    `INSERT INTO stops (ticket_id, department_id, station_id, status, joined_at, sort_time,
+       can_move, predicted_minutes, finished_at)
+     SELECT ticket_id, department_id, station_id, 'done', joined_at, sort_time, false, 6, $2
+     FROM stops WHERE ticket_id = $1 RETURNING id`,
+    [ticketId, minutesBefore(NOW, 60)],
+  );
+  await query('INSERT INTO consultations (stop_id) VALUES ($1)', [stopId]);
+  const cookie = await patientCookie(HARI);
+  const startsAt = (await call(readTicket, cookie)).body.choice.nextFreeTime;
+  assert.equal((await call(anotherDay, cookie, { startsAt })).status, 200);
+  assert.equal(await readTicketStatus(ticketId), 'waiting_report');
+  assert.ok((await readNewVisit())[0].from_consultation_id > 0);
+});
+
+test('nobody chooses for another family, or a time that is not free', async () => {
+  assert.equal((await call(otherDoctor, await patientCookie('9800000001'), {})).status, 404);
+  const taken = await call(anotherDay, await patientCookie(HARI), {
+    startsAt: '2026-12-27T20:00:00.000Z',
+  });
+  assert.deepEqual([taken.status, taken.body.error.code], [409, 'time_taken']);
+  assert.equal(await readTicketStatus(ticketId), 'active');
+});
