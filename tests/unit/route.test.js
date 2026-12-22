@@ -117,3 +117,9 @@ test('a handler that returns nothing still answers', async () => {
   const response = await apiRoute({ roles: ANYONE, handler: () => {} })(post(''));
   assert.deepEqual(await read(response), { status: 200, body: { ok: true } });
 });
+
+test('a handler can send a finished response', async () => {
+  const handler = () => Response.json({ ok: true }, { headers: { 'Set-Cookie': 'a=1' } });
+  const response = await apiRoute({ roles: ANYONE, handler })(post(''));
+  assert.equal(response.headers.get('Set-Cookie'), 'a=1');
+});
