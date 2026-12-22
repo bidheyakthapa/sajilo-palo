@@ -4,6 +4,7 @@ import { createRandom } from '../../lib/algorithms/random.js';
 import { MINUTE } from '../../lib/algorithms/rules.js';
 import { HOUR } from './hospital.js';
 import { makeDay } from './makeDay.js';
+import { makeSeed } from './makeSeed.js';
 import { ourMethod } from './methods.js';
 import { playDay } from './playDay.js';
 import { describeDepartment, makePastFacts } from './whatWeKnow.js';
@@ -28,23 +29,24 @@ const LAST_LOOK_AT = 14.5 * HOUR;
  * @param {object} dayType
  * @param {number} days
  * @param {number} seed
- * @param {{ paceSpread?: number, usualDayType?: object, forget?: Function }} [options]
+ * @param {{ today?: object, usualDayType?: object, forget?: Function }} [options]
+ *   `today` is how the day differs from what the hospital knows, as in makeDay.
  *   `usualDayType` is what the hospital expects, when it is wrong about today.
- *   `forget` removes something from what the estimate is told
+ *   `forget` changes what the estimate is told
  * @returns {Guess[]}
  */
 export function checkPromise(dayType, days, seed, options = {}) {
   const guesses = [];
   for (let number = 0; number < days; number += 1) {
-    guesses.push(...checkOneDay(dayType, number, seed + number, options));
+    guesses.push(...checkOneDay(dayType, seed, number, options));
   }
   return guesses;
 }
 
-function checkOneDay(dayType, dayNumber, seed, { paceSpread, usualDayType = dayType, forget }) {
+function checkOneDay(dayType, seed, dayNumber, { today, usualDayType = dayType, forget }) {
   // The estimate gets its own random numbers, so it cannot know what the day will bring.
-  const random = createRandom(-seed);
-  const past = makePastFacts(usualDayType, -seed - 1_000_000);
+  const random = createRandom(makeSeed(seed, dayType.name, dayNumber, 'estimate'));
+  const past = makePastFacts(usualDayType, makeSeed(seed, dayType.name, dayNumber, 'past'));
   const time = FIRST_LOOK_AT + random() * (LAST_LOOK_AT - FIRST_LOOK_AT);
   let guesses = [];
 
@@ -58,7 +60,7 @@ function checkOneDay(dayType, dayNumber, seed, { paceSpread, usualDayType = dayT
       })),
     );
   };
-  playDay(makeDay(dayType, seed, paceSpread), ourMethod, { time, look });
+  playDay(makeDay(dayType, seed, dayNumber, today), ourMethod, { time, look });
   return guesses.map((guess) => ({ dayNumber, ...compareWithReality(guess) }));
 }
 

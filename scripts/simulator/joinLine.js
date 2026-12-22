@@ -15,6 +15,7 @@ export function joinLine(hospital, patient, visitNumber, arrival) {
   const { method, now, stations } = hospital;
   const visit = patient.visits[visitNumber];
   const dueAt = calculateDueAt(arrival);
+  const canMove = canMoveToAnotherDoctor(arrival);
   const stop = {
     id: patient.id * 2 + visitNumber,
     patient,
@@ -22,6 +23,9 @@ export function joinLine(hospital, patient, visitNumber, arrival) {
     isLabReturn: visitNumber === 1,
     canWaitFrom: Math.max(arrival.arrivedAt, dueAt ?? 0),
     appointmentAt: dueAt,
+    canMove,
+    firstStationId: null,
+    stationId: null,
     calls: [],
     startedAt: null,
   };
@@ -32,11 +36,12 @@ export function joinLine(hospital, patient, visitNumber, arrival) {
     stop,
     sortTime: calculateSortTime(arrival),
     dueAt: method.dueFirst ? dueAt : null,
-    canMove: canMoveToAnotherDoctor(arrival),
+    canMove,
     predictedMinutes: visit.predictedMinutes,
   };
-  const station = person.canMove
+  const station = canMove
     ? method.choose(person, stations, now, hospital.walkInsSoFar++)
     : stations.find(({ id }) => id === patient.doctorId);
+  stop.firstStationId = station?.id ?? null;
   (station?.waiting ?? hospital.withoutStation).push(person);
 }
