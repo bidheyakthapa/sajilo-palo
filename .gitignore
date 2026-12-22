@@ -4,6 +4,8 @@ docs/
 # installed packages and build output
 node_modules/
 .next/
+next-env.d.ts
 
 # secrets
 .env*
+!.env.example

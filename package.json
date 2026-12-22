@@ -1,0 +1,33 @@
+{
+  "name": "sajilo-palo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "dev": "next dev --port ${PORT:-3100}",
+    "build": "next build",
+    "start": "next start --port ${PORT:-3100}",
+    "lint": "eslint .",
+    "test": "node --import ./tests/support/alias.js --test \"tests/unit/**/*.test.js\"",
+    "test:integration": "node --import ./tests/support/alias.js --env-file-if-exists=.env --test \"tests/integration/**/*.test.js\""
+  },
+  "dependencies": {
+    "@fontsource-variable/anek-devanagari": "^5.3.1",
+    "lucide-react": "^1.95.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hot-toast": "^2.6.1",
+    "swr": "^2.5.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "tailwindcss": "^4.3.5"
+  }
+}
