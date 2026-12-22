@@ -9,7 +9,6 @@ import { getPool } from '@/lib/db/pool';
 import { dateInNepal, now } from '@/lib/time/clock';
 import { callRoute } from '@/tests/integration/callRoute';
 import { idOf } from '@/tests/integration/hospital';
-import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
 
 export const LAB = '4001';
 export const PHARMACY = '5001';
@@ -91,10 +90,4 @@ export async function attachReport(cookie, { orderId, result, file, size }) {
   });
   const response = await attach(request, { params: Promise.resolve({}) });
   return { status: response.status, body: await response.json() };
-}
-
-/** Signs in the lab again on a later day, because the desk was freed overnight. */
-export async function labCookieOnDay(days) {
-  moveClockTo(days * 24 * 60);
-  return staffCookie(LAB);
 }
