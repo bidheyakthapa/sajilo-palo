@@ -18,7 +18,7 @@ const JUST_AFTER_MIDNIGHT = new Date('2026-12-25T00:10:00+05:45');
 for (const now of [SATURDAY_NIGHT, JUST_AFTER_MIDNIGHT]) {
   test(`the busy day works at ${now.toISOString()}`, async () => {
     await withTransaction((db) => rebuildWithScenario(db, now, 'busy-day'));
-    const { stations } = await readDepartmentLine(getPool(), 1, now);
+    const { stations } = await readDepartmentLine(getPool(), 1, now.getTime());
 
     for (const doctor of stations.slice(0, 3)) {
       assert.ok(doctor.worksToday && doctor.startsAt <= now && doctor.endsAt > now);

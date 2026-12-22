@@ -13,7 +13,7 @@ setUpTestDatabase('line', 'least-work');
 
 async function readMedicine(db, now = NOW) {
   const { id } = await findByName(db, 'departments', 'Medicine');
-  const line = await readDepartmentLine(db, id, now);
+  const line = await readDepartmentLine(db, id, now.getTime());
   const [karki, sharma, thapa, rana] = line.stations;
   return { ...line, karki, sharma, thapa, rana };
 }
@@ -74,7 +74,7 @@ test('the room comes from that day of the schedule', () =>
 test('desks work every day and are open only when someone sits there', () =>
   withRollback(async (db) => {
     const { id } = await findByName(db, 'departments', 'Payment');
-    const { stations } = await readDepartmentLine(db, id, NOW);
+    const { stations } = await readDepartmentLine(db, id, NOW.getTime());
     assert.deepEqual(stations.map((desk) => desk.isOpen), [true, true, false]);
     assert.ok(stations.every((desk) => desk.worksToday && desk.startsAt === null));
   }));
@@ -87,7 +87,7 @@ test('a visit starts with Start at a doctor, but with the call at a desk', () =>
       [NOW],
     );
     const payment = await findByName(db, 'departments', 'Payment');
-    const { stations } = await readDepartmentLine(db, payment.id, NOW);
+    const { stations } = await readDepartmentLine(db, payment.id, NOW.getTime());
     assert.equal(stations[1].currentPatient.startedAt, NOW.getTime());
     assert.equal((await readMedicine(db)).sharma.currentPatient.startedAt, null);
   }));
@@ -120,6 +120,11 @@ test('the queue rules choose Dr. Sharma for Sita, as in the plan', () =>
     assert.equal(minutesUntilTurn(sita, sharma, now), 21);
     assert.equal(minutesUntilTurn(sita, thapa, now), 33);
     assert.equal(chooseStation(sita, stations, now), sharma);
+  }));
+
+test('a Date is refused, because the queue rules need milliseconds', () =>
+  withRollback(async (db) => {
+    await assert.rejects(readDepartmentLine(db, 1, NOW), /getTime/);
   }));
 
 test('someone with no station is listed apart until a station takes them', () =>
