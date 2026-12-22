@@ -11,6 +11,16 @@ test('a good answer is returned as data', async (t) => {
   assert.deepEqual(await getJson('/api/ticket'), { code: 'M14' });
 });
 
+test('null is a good answer', async (t) => {
+  answerWith(t, () => Response.json(null));
+  assert.equal(await getJson('/api/ticket'), null);
+});
+
+test('a page sent instead of data is an error, even with status 200', async (t) => {
+  answerWith(t, () => new Response('<html></html>'));
+  await assert.rejects(getJson('/api/ticket'), { code: 'server_error' });
+});
+
 test('data is sent as JSON', async (t) => {
   const fetch = answerWith(t, () => Response.json({ ok: true }));
   await sendJson('POST', '/api/people', { name: 'Sita' });
