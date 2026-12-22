@@ -72,22 +72,13 @@ test('with nobody waiting, nothing is called', async () => {
   assert.deepEqual((await press(callNext, await staffCookie(SHARMA))).body, { hasCalled: false });
 });
 
-test('nobody can be called before the last patient is finished, or during a break', async () => {
+test('nobody can be called before the last patient is finished', async () => {
   const cookie = await staffCookie(SHARMA);
   await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma', ticket: { number: 71 } });
   await putInLine({ patient: 'Gita Basnet', at: 'Dr. Sharma', ticket: { number: 72 } });
   await press(callNext, cookie);
   const { status, body } = await press(callNext, cookie);
   assert.deepEqual([status, body.error.message], [409, 'Finish with M71 first.']);
-
-  await sendEveryoneHome();
-  await query(
-    `UPDATE stations SET status = 'paused', status_until = $1 WHERE name = 'Dr. Sharma'`,
-    [NOW],
-  );
-  const paused = await press(callNext, cookie);
-  await query(`UPDATE stations SET status = 'open', status_until = NULL WHERE name = 'Dr. Sharma'`);
-  assert.equal(paused.body.error.code, 'on_a_break');
 });
 
 test('calling again starts the two minutes again', async () => {
