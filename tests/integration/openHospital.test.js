@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GET as listDesks } from '@/app/api/auth/desks/route';
+import { POST as signOut } from '@/app/api/auth/sign-out/route';
+import { POST as staffSignIn } from '@/app/api/auth/staff-sign-in/route';
 import { insertRow } from '@/db/seed/rows';
+import { testPin } from '@/db/seed/testPin';
 import { addFinishedVisit } from '@/db/seed/tickets';
 import { getPool } from '@/lib/db/pool';
 import { openHospital } from '@/lib/services/openHospital';
@@ -97,4 +100,32 @@ test('a ticket that waited 30 days for its patient is closed', async () => {
   moveClockTo(31 * DAY);
   await openHospital();
   assert.equal(await readTicketStatus(id), 'done');
+});
+
+test('12 people who sign in or out at once do not freeze the site', async () => {
+  moveClockTo(40 * DAY);
+  const staffNos = ['2001', '3001', '3002', '3003', '4001', '4002', '5001', '5002', '9001'];
+  staffNos.push('1001', '1002', '1003');
+  const cookies = await Promise.all(staffNos.map(staffCookie));
+  moveClockTo(41 * DAY - 8 * 60); // the next morning, while their sessions still count
+
+  const signInAgain = staffNos.map((staffNo, index) => {
+    const body = { staffNo, pin: testPin(staffNo) };
+    return () => callRoute(staffSignIn, { cookie: cookies[index], body });
+  });
+  const leave = cookies.map((cookie) => () => callRoute(signOut, { cookie, body: {} }));
+  for (const actions of [signInAgain, leave]) {
+    const answers = await Promise.all(actions.map((action) => action()));
+    assert.deepEqual(new Set(answers.map(({ status }) => status)), new Set([200]));
+  }
+});
+
+test('when every connection is busy, a request fails and does not wait for ever', async () => {
+  const pool = getPool();
+  assert.ok(pool.options.connectionTimeoutMillis > 0);
+  pool.options.connectionTimeoutMillis = 200; // the real limit is too long for a test
+  const busy = await Promise.all(Array.from({ length: 10 }, () => pool.connect()));
+  await assert.rejects(openHospital(), /timeout/);
+  busy.forEach((connection) => connection.release());
+  await openHospital();
 });
