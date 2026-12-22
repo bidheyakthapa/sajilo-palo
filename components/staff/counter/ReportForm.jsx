@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
+import { FocusedForm } from '@/components/staff/counter/FocusedForm';
 import { ReportDayForm } from '@/components/staff/counter/ReportDayForm';
 import { Button } from '@/components/ui/Button';
 import { FileField } from '@/components/ui/FileField';
@@ -26,7 +27,7 @@ export function ReportForm({ report, today, lastDay, onSaved }) {
     return <ReportDayForm report={report} today={today} lastDay={lastDay} onSaved={onSaved} />;
   }
   return (
-    <form {...formProps} className="flex flex-col gap-4 pt-2 pb-3">
+    <FocusedForm {...formProps}>
       <p className="text-small text-muted">For {report.patientName}</p>
       <TextArea label="Result" {...field('result')} />
       <FileField
@@ -45,6 +46,6 @@ export function ReportForm({ report, today, lastDay, onSaved }) {
       >
         Not ready? Change the day
       </button>
-    </form>
+    </FocusedForm>
   );
 }

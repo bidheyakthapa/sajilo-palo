@@ -1,4 +1,5 @@
 import toast from 'react-hot-toast';
+import { FocusedForm } from '@/components/staff/counter/FocusedForm';
 import { ReportDayChips } from '@/components/staff/counter/ReportDayChips';
 import { Button } from '@/components/ui/Button';
 import { useForm } from '@/lib/api/useForm';
@@ -19,7 +20,7 @@ export function ReportDayForm({ report, today, lastDay, onSaved }) {
   });
 
   return (
-    <form {...formProps} className="flex flex-col gap-4 pt-2 pb-3">
+    <FocusedForm {...formProps}>
       <ReportDayChips
         today={today}
         lastDay={lastDay}
@@ -31,6 +32,6 @@ export function ReportDayForm({ report, today, lastDay, onSaved }) {
       <Button type="submit" size="medium" disabled={isSending}>
         Save the new day
       </Button>
-    </form>
+    </FocusedForm>
   );
 }
