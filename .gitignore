@@ -1,0 +1,9 @@
+# private planning documents
+docs/
+
+# installed packages and build output
+node_modules/
+.next/
+
+# secrets
+.env*
