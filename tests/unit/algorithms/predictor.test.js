@@ -21,8 +21,8 @@ function makeVisits(count) {
   });
 }
 
-function predict(predictor, forest) {
-  const known = { visit: SENIOR_FOLLOW_UP, forest, pastMinutes: TEN_VISITS, defaultMinutes: 6 };
+function predict(predictor, forest, visit = SENIOR_FOLLOW_UP) {
+  const known = { visit, forest, pastMinutes: TEN_VISITS, defaultMinutes: 6 };
   return predictWithSetting(predictor, known);
 }
 
@@ -34,6 +34,16 @@ test('the setting chooses between the average and the forest', () => {
 
 test('the average answers while there is no forest', () => {
   assert.equal(predict('forest', null), 9);
+});
+
+test('a visit with a missing fact is left out, and the average answers for it', () => {
+  const forest = trainVisitForest(makeVisits(300), createRandom(1));
+  for (const hour of [null, undefined]) {
+    const incomplete = { ...SENIOR_FOLLOW_UP, hour };
+    const visits = [...makeVisits(300), { ...incomplete, minutes: 14 }];
+    assert.deepEqual(trainVisitForest(visits, createRandom(1)), forest);
+    assert.equal(predict('forest', forest, incomplete), 9);
+  }
 });
 
 test('a forest needs 300 real visits', () => {
