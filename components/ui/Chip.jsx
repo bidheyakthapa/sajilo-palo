@@ -4,11 +4,15 @@ const SIZES = {
   tall: 'min-h-26 flex-col px-1 pt-2.5 text-small font-medium',
 };
 
-/** One choice that can be switched on or off. `detail` is extra text on the right. */
-export function Chip({ chosen, detail, size = 'small', children, ...buttonProps }) {
+/**
+ * One choice that can be switched on or off. `detail` is extra text on the right.
+ * A `faded` one can still be tapped, to hear why it cannot be chosen.
+ */
+export function Chip({ chosen, faded, detail, size = 'small', children, ...buttonProps }) {
   const colours = chosen
     ? 'border-brand bg-brand-soft text-brand-dark'
     : 'border-chip-edge bg-white text-ink hover:border-brand';
+  const strength = faded ? 'opacity-40' : '';
   const position = detail ? 'justify-between text-left' : 'justify-center text-center';
 
   return (
@@ -16,7 +20,8 @@ export function Chip({ chosen, detail, size = 'small', children, ...buttonProps 
       type="button"
       {...buttonProps}
       aria-pressed={Boolean(chosen)}
-      className={`flex flex-wrap items-center gap-x-1.5 rounded-md border-2 leading-tight ${SIZES[size]} ${colours} ${position}`}
+      aria-disabled={Boolean(faded)}
+      className={`flex flex-wrap items-center gap-x-1.5 rounded-md border-2 leading-tight ${SIZES[size]} ${colours} ${position} ${strength}`}
     >
       {children}
       {detail && <span className="font-medium whitespace-nowrap">{detail}</span>}
