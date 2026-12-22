@@ -64,6 +64,14 @@ test('rounding goes to 5-minute marks, and widens a range that lost too much', (
   assert.deepEqual(roundRange(findRange(times), times), { from: at('10:45'), to: at('10:55') });
 });
 
+test('empty past facts are refused, and the error names the list', () => {
+  const department = makeDepartment({ stations: [makeStation()] });
+  for (const name of ['paymentMinutes', 'labMinutes', 'walkingMinutes', 'minutesAfterAppointment']) {
+    assert.throws(() => estimate(department, makePast({ [name]: [] })), new RegExp(name));
+  }
+  assert.doesNotThrow(() => estimate(department, makePast({ visitRatios: [], walkIns: [] })));
+});
+
 test('a busy department takes well under a second', () => {
   const makeWaiting = (first) =>
     Array.from({ length: 12 }, (_, index) => makePatient({ id: first + index, sortTime: at('10:00') + index }));
