@@ -1,8 +1,8 @@
 import { apiRoute } from '@/lib/api/route';
+import { DESK_ROLES } from '@/lib/auth/places';
 import { readCounter } from '@/lib/services/counter/readCounter';
 
-// The lab and the pharmacy join this list when readCounter knows their work.
 export const GET = apiRoute({
-  roles: ['payment'],
+  roles: DESK_ROLES,
   handler: ({ user }) => readCounter(user),
 });
