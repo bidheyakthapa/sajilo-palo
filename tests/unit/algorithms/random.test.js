@@ -12,6 +12,13 @@ test('the same seed gives the same numbers, and another seed does not', () => {
   assert.notDeepEqual(takeNumbers(7, 5), takeNumbers(8, 5));
 });
 
+test('refuses a seed that would give bad numbers', () => {
+  for (const seed of [0, -1, 1.5, 2147483647, NaN, '5', undefined]) {
+    assert.throws(() => createRandom(seed), /whole number from 1 to 2147483646/);
+  }
+  assert.ok(createRandom(2147483646)() < 1);
+});
+
 test('the numbers are spread evenly between 0 and 1', () => {
   const numbers = takeNumbers(1, 10000);
   assert.ok(numbers.every((number) => number > 0 && number < 1));

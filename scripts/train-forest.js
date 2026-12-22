@@ -9,6 +9,7 @@ import { countSessionsWon, findAverageError, findRootMeanSquaredError } from './
 import { loadHanguVisits } from './forest/hanguData.js';
 import { measureImportance } from './forest/importance.js';
 import { addPastAverages, splitBySession } from './forest/prepareVisits.js';
+import { readSeed } from './forest/readSeed.js';
 
 const SHARE_TO_TRAIN = 0.8;
 const PLANNED_INPUTS = {
@@ -20,7 +21,7 @@ const MORE_INPUTS = {
   choices: [...PLANNED_INPUTS.choices, 'address'],
 };
 
-const seed = Number(process.argv[2] ?? 1);
+const seed = readSeed(process.argv[2]);
 const visits = addPastAverages(await loadHanguVisits());
 const { train, test } = splitBySession(visits, SHARE_TO_TRAIN);
 console.log(`Learning from ${train.length} visits, testing on ${test.length} later ones. Seed ${seed}.`);
