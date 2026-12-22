@@ -1,4 +1,4 @@
-import { insertRow } from '@/db/seed/rows';
+import { findByName, insertRow } from '@/db/seed/rows';
 import { dateInNepal } from '@/lib/time/clock';
 
 const FAMILIES = [
@@ -7,7 +7,7 @@ const FAMILIES = [
     people: [
       { name: 'Sita Rai', age: 34, sex: 'female' },
       { name: 'Aarav Rai', age: 6, sex: 'male', relation: 'son' },
-      { name: 'Mohan Rai', age: 68, sex: 'male', relation: 'father', hasAgreed: true },
+      { name: 'Mohan Rai', age: 68, sex: 'male', relation: 'father', hasAgreed: true, isSenior: true },
     ],
   },
   { phone: '9800000002', people: [{ name: 'Hari Shrestha', age: 45, sex: 'male' }] },
@@ -29,9 +29,20 @@ export async function seedPatients(db, now) {
     const account = await insertRow(db, 'accounts', { phone });
     for (const person of people) {
       const agreedAt = person.hasAgreed ? now : null;
-      await addPatient(db, today, { ...person, agreedAt }, account.id);
+      const patient = await addPatient(db, today, { ...person, agreedAt }, account.id);
+      if (person.isSenior) await addSeniorCard(db, patient.id);
     }
   }
+}
+
+/** Reception has seen this person's senior citizen card. */
+export async function addSeniorCard(db, patientId) {
+  const receptionist = await findByName(db, 'staff', 'Sunita Adhikari');
+  await insertRow(db, 'priorities', {
+    patient_id: patientId,
+    kind: 'senior',
+    verified_by: receptionist.id,
+  });
 }
 
 /** Someone with no phone has no account. */

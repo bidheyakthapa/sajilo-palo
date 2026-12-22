@@ -132,7 +132,7 @@ test('someone with no station is listed apart until a station takes them', () =>
     const { id: ticketId } = await insertRow(db, 'tickets', {
       patient_id: (await findByName(db, 'patients', 'Ram Thapa')).id,
       department_id: 1, visit_date: '2026-12-22', number: 99, code: 'M99', kind: 'walk_in',
-      checked_in_at: NOW, fee_status: 'paid',
+      checked_in_at: NOW,
     });
     const stopId = await insertStop(db, {
       ticketId, departmentId: 1, stationId: null, joinedAt: NOW, sortTime: NOW.getTime(),

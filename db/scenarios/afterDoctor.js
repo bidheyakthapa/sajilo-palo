@@ -36,7 +36,6 @@ export async function addAfterDoctor(db, now, person) {
     ticketId: ticket.id,
     reason: person.tests ? 'lab' : 'pharmacy',
     status: desk?.kind === 'payment' ? 'due' : 'paid',
-    amount: null,
     at: endedAt,
   });
   if (!desk) return;

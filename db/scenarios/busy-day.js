@@ -1,11 +1,11 @@
 import { dateInNepal } from '@/lib/time/clock';
 import { minutesBefore } from '@/db/seed/dates';
-import { addPatient } from '@/db/seed/patients';
-import { findByName, insertRow } from '@/db/seed/rows';
+import { addPatient, addSeniorCard } from '@/db/seed/patients';
+import { findByName } from '@/db/seed/rows';
 import { addStop, addTicket } from '@/db/seed/tickets';
 import { addAfterDoctor } from '@/db/scenarios/afterDoctor';
 import { MORE_PATIENTS } from '@/db/scenarios/busyDayPatients';
-import { addFollowUpInLine, addWalkIn, callIfNeeded } from '@/db/scenarios/doctorLine';
+import { addFollowUpInLine, addWalkIn, appointmentTime, callIfNeeded } from '@/db/scenarios/doctorLine';
 
 const PARACETAMOL = { name: 'Paracetamol 500 mg' };
 const CETIRIZINE = { name: 'Cetirizine 10 mg', times: 'night', days: 5 };
@@ -71,12 +71,7 @@ export async function fillBusyDay(db, now) {
 async function addSeniorInLine(db, now) {
   const arrivedAt = minutesBefore(now, 32);
   const patient = await findByName(db, 'patients', 'Laxmi KC');
-  const receptionist = await findByName(db, 'staff', 'Sunita Adhikari');
-  await insertRow(db, 'priorities', {
-    patient_id: patient.id,
-    kind: 'senior',
-    verified_by: receptionist.id,
-  });
+  await addSeniorCard(db, patient.id);
   const ticket = await addTicket(db, {
     number: 11,
     patient: 'Laxmi KC',
@@ -96,7 +91,7 @@ async function addSeniorInLine(db, now) {
 
 /** Anita's appointment moves to 2 minutes from now, so that she is on time at any hour. */
 async function addBookedPatientInLine(db, now) {
-  const dueAt = minutesBefore(now, -2);
+  const dueAt = appointmentTime(now, -2);
   const joinedAt = minutesBefore(now, 10);
   const patient = await findByName(db, 'patients', 'Anita Gurung');
   const { rows } = await db.query(
@@ -124,7 +119,7 @@ async function addPaying(db, now, person) {
     department,
     visitDate: dateInNepal(now),
     arrivedAt: joinedAt,
-    feeStatus: 'due',
+    fee: 'due',
   });
   const stopId = await addStop(db, { ticketId: ticket.id, at, joinedAt, minutes: 3 });
   await callIfNeeded(db, now, stopId, person);
