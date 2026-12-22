@@ -8,7 +8,7 @@ The hospital, staff and patients are all made up.
 
 ## Install and run
 
-You need [Node.js](https://nodejs.org) 22.15 or newer.
+You need [Node.js](https://nodejs.org) 22.15 or newer, and [Docker](https://docs.docker.com/get-docker/) for the database.
 
 1. Get the code and open its folder.
 
@@ -23,13 +23,20 @@ You need [Node.js](https://nodejs.org) 22.15 or newer.
    npm install
    ```
 
-3. Make your own settings file. The empty settings are fine to start with.
+3. Make your own settings file. The settings in it are fine to start with.
 
    ```bash
    cp .env.example .env
    ```
 
-4. Start the website, then open http://localhost:3100.
+4. Start the database and fill it with the made-up hospital.
+
+   ```bash
+   docker compose up -d --wait
+   npm run db:setup
+   ```
+
+5. Start the website, then open http://localhost:3100.
 
    ```bash
    npm run dev
@@ -45,4 +52,6 @@ To use another port, put it in front: `PORT=3101 npm run dev`.
 | `npm start` | Runs the version made by `npm run build` |
 | `npm run lint` | Looks for common mistakes in the code |
 | `npm test` | Runs the unit tests, which need nothing else running |
-| `npm run test:integration` | Runs the tests that need the database. There are none yet |
+| `npm run test:integration` | Runs the tests that need the database. They make their own, so your data is safe |
+| `npm run db:reset` | Deletes everything in your database and puts the made-up data back |
+| `npm run db:scenario busy-day` | Resets, then fills the lines. Also `empty-day` and `least-work` |

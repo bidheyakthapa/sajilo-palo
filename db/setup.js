@@ -1,12 +1,11 @@
-import { closePool, getPool } from '../lib/db/pool.js';
-import { withTransaction } from '../lib/db/transaction.js';
-import { now } from '../lib/time/clock.js';
-import { rebuildDatabase } from './build.js';
-import { createDatabase } from './createDatabase.js';
+import { closePool, getDatabaseUrl, getPool } from '@/lib/db/pool';
+import { withTransaction } from '@/lib/db/transaction';
+import { now } from '@/lib/time/clock';
+import { rebuildDatabase } from '@/db/build';
+import { createDatabase } from '@/db/createDatabase';
 
 // npm run db:setup. Safe to run again: it never touches a database that already has tables.
-getPool(); // stops early with a clear message when DATABASE_URL is missing
-await createDatabase(process.env.DATABASE_URL);
+await createDatabase(getDatabaseUrl());
 
 const { rows } = await getPool().query(`SELECT to_regclass('public.stops') IS NOT NULL AS ready`);
 if (rows[0].ready) {
