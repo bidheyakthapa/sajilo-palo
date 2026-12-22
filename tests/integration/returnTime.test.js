@@ -12,7 +12,7 @@ import { insertRow } from '@/db/seed/rows';
 import { getPool } from '@/lib/db/pool';
 import { LAB, TODAY } from '@/tests/integration/afterDoctor';
 import { callRoute } from '@/tests/integration/callRoute';
-import { book as bookVisit, idOf, query, readLastStop, readTicketStatus } from '@/tests/integration/hospital';
+import { book as bookVisit, idOf, putInLine, query, readLastStop, readTicketStatus } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
 import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
@@ -148,6 +148,13 @@ test('checking in at once skips a time when the patient has another visit', asyn
   await bookVisit({ patient: 'Gita Basnet', doctor: 'Dr. Joshi', startsAt: at(TODAY, '10:45') });
   const { body } = await callRoute(checkInRoute, on(await reception(), { body: {} }));
   assert.deepEqual((await readLastStop(body.ticketId)).due_at, at(TODAY, '11:00'));
+});
+
+test('someone who has a number in the clinic today is told so', async () => {
+  const { ticketId } = await putInLine({ patient: 'Gita Basnet', at: 'Dr. Thapa' });
+  const [{ code }] = await query('SELECT code FROM tickets WHERE id = $1', [ticketId]);
+  const answer = await callRoute(checkInRoute, on(await reception(), { body: {} }));
+  assert.deepEqual(errorOf(answer), [409, `Gita already has number ${code} in Medicine.`]);
 });
 
 test('when no time is left today, nothing is saved', async () => {

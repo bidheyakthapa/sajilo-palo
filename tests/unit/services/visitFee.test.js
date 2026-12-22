@@ -7,6 +7,8 @@ const makeVisit = (details) => ({
   ticketFee: 500,
   coveredUntil: '2026-12-29',
   isAfterReport: false,
+  isDoctorAway: false,
+  startsAt: new Date('2026-12-28T11:00:00+05:45'),
   ...details,
 });
 
@@ -20,6 +22,13 @@ test('coming back for a slow report is free on any day', () => {
   const visit = makeVisit({ isAfterReport: true, coveredUntil: null });
   assert.equal(feeOn('2027-01-20', visit), 0);
   assert.equal(describeFee('2027-01-20', visit, 7), 'Free, for your report');
+});
+
+test('a free follow-up stays free on a later day when the doctor is away', () => {
+  assert.equal(feeOn('2027-01-10', makeVisit({ isDoctorAway: true })), 0);
+  const paid = makeVisit({ isDoctorAway: true, coveredUntil: '2026-12-27' });
+  assert.equal(feeOn('2027-01-10', paid), 500);
+  assert.equal(feeOn('2027-01-10', makeVisit({ isDoctorAway: true, kind: 'booking' })), 500);
 });
 
 test('a booking always costs the ticket, even while an earlier fee still counts', () => {
