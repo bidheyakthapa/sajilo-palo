@@ -66,6 +66,20 @@ test('wrong input gives one message for each field', async () => {
   });
 });
 
+test('a rule about the whole form gives a message and no fields', async () => {
+  const wholeForm = z
+    .object({ from: z.number(), to: z.number() })
+    .refine(({ from, to }) => from < to, 'The end must come after the start');
+  const route = apiRoute({ roles: ANYONE, schema: wholeForm, handler: () => {} });
+  const { status, body } = await read(await route(post('{"from":5,"to":3}')));
+
+  assert.equal(status, 400);
+  assert.deepEqual(body.error, {
+    code: 'invalid_input',
+    message: 'The end must come after the start',
+  });
+});
+
 test('a body that is not JSON gets a readable message', async () => {
   const { status, body } = await read(await returnInput(post('{oops')));
   assert.equal(status, 400);
