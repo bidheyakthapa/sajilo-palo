@@ -41,7 +41,7 @@ export function CurrentVisit(props) {
           onError={onError}
         />
       ) : (
-        <CalledPatient patient={current} send={send} isBusy={isBusy} />
+        <CalledPatient patient={current} isOpen={status === 'open'} send={send} isBusy={isBusy} />
       )}
     </>
   );
