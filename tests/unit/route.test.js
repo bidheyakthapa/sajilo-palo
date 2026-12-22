@@ -108,6 +108,11 @@ test('an unexpected error is logged and its details stay private', async (t) => 
   assert.equal(log.mock.callCount(), 1);
 });
 
+test('a handler that finds nothing sends null', async () => {
+  const response = await apiRoute({ roles: ANYONE, handler: () => null })(post(''));
+  assert.deepEqual(await read(response), { status: 200, body: null });
+});
+
 test('a handler that returns nothing still answers', async () => {
   const response = await apiRoute({ roles: ANYONE, handler: () => {} })(post(''));
   assert.deepEqual(await read(response), { status: 200, body: { ok: true } });
