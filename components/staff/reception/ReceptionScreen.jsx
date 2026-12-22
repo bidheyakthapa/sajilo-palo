@@ -1,16 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { flushSync } from 'react-dom';
 import { SignOutButton } from '@/components/auth/SignOutButton';
+import { DoctorAwayDialog } from '@/components/staff/reception/DoctorAwayDialog';
 import { NoticeBar } from '@/components/staff/reception/NoticeBar';
 import { NumberPanel } from '@/components/staff/reception/NumberPanel';
 import { PrintedNumber } from '@/components/staff/reception/PrintedNumber';
+import { useReceptionActions } from '@/components/staff/reception/useReceptionActions';
 import { VisitList } from '@/components/staff/reception/VisitList';
 import { StaffHeader } from '@/components/staff/StaffHeader';
-import { useAction } from '@/lib/api/useAction';
 import { useLiveData } from '@/lib/api/useLiveData';
-import { firstName } from '@/lib/firstName';
 import { formatDayAndDate, formatTime } from '@/lib/time/clock';
 
 /** The reception desk: today's arrivals on the left, a new number on the right. */
@@ -18,53 +17,20 @@ export function ReceptionScreen() {
   const [search, setSearch] = useState('');
   const path = `/api/reception/visits?search=${encodeURIComponent(search.trim())}`;
   const { data, error, refresh } = useLiveData(path, { keepOldData: true });
-  const { run, isBusy } = useAction({ onError: refresh });
+  const actions = useReceptionActions(refresh);
+  const { notice, printed, isBusy } = actions;
 
-  const [notice, setNotice] = useState(null); // { text, undo: { path, data, method } }
-  const [printed, setPrinted] = useState(null);
   const [patient, setPatient] = useState(null); // someone we know, who gets a number on the right
+  const [askingFor, setAskingFor] = useState(null); // a visit whose own doctor is away
 
-  function showNumber(number) {
-    const { ticketId, code, patientName, goTo } = number;
-    const text = `${code} printed. Send ${firstName(patientName)} to ${goTo}.`;
-    // The browser prints what is on the page now, so React must draw the number first.
-    flushSync(() => {
-      setPrinted(number);
-      setNotice({ text, undo: { path: `/api/reception/tickets/${ticketId}/undo` } });
-    });
-    window.print();
-    refresh();
+  function checkIn(visit) {
+    if (visit.isDoctorAway) setAskingFor(visit);
+    else actions.checkIn(visit);
   }
 
-  function checkIn({ patientId, departmentId }) {
-    run('/api/reception/check-in', { patientId, departmentId, hasCard: false }, showNumber);
-  }
-
-  function markCardSeen({ patientId, name }) {
-    const data = { patientId };
-    run('/api/reception/card', data, () => {
-      const text = `Card saved. ${firstName(name)} is seen sooner.`;
-      setNotice({ text, undo: { path: '/api/reception/card', data, method: 'DELETE' } });
-      refresh();
-    });
-  }
-
-  function putBack({ ticketId }) {
-    run(`/api/reception/tickets/${ticketId}/put-back`, {}, ({ code, patientName, goTo }) => {
-      setNotice({
-        text: `${code} is back in the line. Send ${firstName(patientName)} to ${goTo}.`,
-      });
-      refresh();
-    });
-  }
-
-  function undo() {
-    const { path: undoPath, data: sent, method } = notice.undo;
-    const finish = () => {
-      setNotice(null);
-      refresh();
-    };
-    run(undoPath, sent, finish, method);
+  function checkInWithOtherDoctor() {
+    setAskingFor(null);
+    actions.checkIn(askingFor, true);
   }
 
   return (
@@ -92,19 +58,30 @@ export function ReceptionScreen() {
               isBusy={isBusy}
               onCheckIn={checkIn}
               onGiveNumber={setPatient}
-              onCardSeen={markCardSeen}
-              onPutBack={putBack}
+              onCardSeen={actions.markCardSeen}
+              onPutBack={actions.putBack}
             />
             {notice && (
-              <NoticeBar text={notice.text} onUndo={notice.undo && undo} isBusy={isBusy} />
+              <NoticeBar
+                text={notice.text}
+                isBusy={isBusy}
+                onUndo={notice.undo && actions.undo}
+              />
             )}
           </section>
           <NumberPanel
             patient={patient}
-            onDone={showNumber}
+            onDone={actions.showNumber}
             onForgetPatient={() => setPatient(null)}
           />
         </main>
+        {askingFor && (
+          <DoctorAwayDialog
+            visit={askingFor}
+            onOtherDoctor={checkInWithOtherDoctor}
+            onClose={() => setAskingFor(null)}
+          />
+        )}
       </div>
       {printed && <PrintedNumber number={printed} />}
     </>
