@@ -1,0 +1,69 @@
+import { insertRow } from '@/db/seed/rows';
+
+const CLINICS = [
+  { name: 'Medicine', code: 'M', ticket_fee: 500, daily_limit: 24 },
+  { name: 'Children', code: 'C', ticket_fee: 400, daily_limit: 16 },
+  { name: 'Dental', code: 'D', ticket_fee: 500, daily_limit: 16 },
+  { name: 'Eye', code: 'E', ticket_fee: 400, daily_limit: 12 },
+  { name: 'Skin', code: 'S', ticket_fee: 500, daily_limit: 12 },
+];
+
+const DESKS = [
+  { name: 'Payment', kind: 'payment' },
+  { name: 'Lab', kind: 'lab' },
+  { name: 'Pharmacy', kind: 'pharmacy' },
+];
+
+const ROOM_COUNT = 9;
+
+const TESTS = [
+  { name: 'Blood count', usual_days: 0 },
+  { name: 'Blood sugar', usual_days: 0 },
+  { name: 'Urine', usual_days: 0 },
+  { name: 'Skin test', usual_days: 0 },
+  { name: 'Blood culture', usual_days: 5 },
+];
+
+const MEDICINES = [
+  'Paracetamol 500 mg',
+  'Cetirizine 10 mg',
+  'Omeprazole 20 mg',
+  'ORS',
+  'Ibuprofen 400 mg',
+  'Mouthwash',
+];
+
+const SETTINGS = {
+  head_start_minutes: '20',
+  late_after_minutes: '10',
+  pause_minutes: '5',
+  free_follow_up_days: '7',
+  wait_for_called_minutes: '2',
+  places_back_after_miss: '2',
+  predictor: 'average',
+};
+
+/** Adds the departments, rooms, tests, medicines and rules. */
+export async function seedHospital(db, today) {
+  for (const clinic of CLINICS) {
+    await insertRow(db, 'departments', {
+      ...clinic,
+      kind: 'clinic',
+      slot_minutes: 15,
+      closes_at: '17:00',
+    });
+  }
+  for (const desk of DESKS) {
+    await insertRow(db, 'departments', { ...desk, closes_at: '17:00' });
+  }
+  for (let number = 1; number <= ROOM_COUNT; number += 1) {
+    await insertRow(db, 'rooms', { name: `Room ${number}` });
+  }
+  for (const test of TESTS) await insertRow(db, 'tests', test);
+  for (const name of MEDICINES) await insertRow(db, 'medicines', { name });
+  for (const [key, value] of Object.entries(SETTINGS)) {
+    await insertRow(db, 'settings', { key, value });
+  }
+  // The seed leaves everything as it is after the morning clean-up, so it must not run again today.
+  await insertRow(db, 'settings', { key: 'last_opened_on', value: today });
+}
