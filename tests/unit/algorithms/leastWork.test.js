@@ -103,6 +103,14 @@ test('a doctor who has already started has no extra minutes', () => {
   assert.equal(minutesUntilTurn(sita, makeStation({ startsAt: at('10:00') }), now), 0);
 });
 
+test('a doctor who begins early does not count the start time', () => {
+  const station = makeStation({
+    startsAt: at('11:00'),
+    currentPatient: { startedAt: at('10:38'), predictedMinutes: 10 },
+  });
+  assert.equal(minutesUntilTurn(sita, station, now), 7);
+});
+
 test('a break that ends before the doctor starts adds nothing', () => {
   const station = makeStation({
     startsAt: at('11:00'),
