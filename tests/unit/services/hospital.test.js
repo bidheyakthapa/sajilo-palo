@@ -53,6 +53,8 @@ test('the title follows the day', () => {
   assert.equal(titleAt('11:00:00'), 'Open until 5:00');
   assert.equal(titleAt('17:00:00'), 'Closed now');
   assert.equal(titleAt('11:00:00', { startsAt: null }), 'Closed today');
+  assert.equal(titleAt('11:00:00', { isOnLeave: true }), 'Closed today');
+  assert.equal(titleAt('11:00:00', { isOpen: false }), 'Closed now');
 });
 
 test('the days when no doctor works are the closed days', () => {

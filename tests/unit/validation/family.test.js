@@ -38,6 +38,11 @@ test('every missing answer has its own message', () => {
   });
 });
 
+test('the agreement shows together with the other missing answers', () => {
+  const problems = findProblems({ age: '40', name: '', relation: '' });
+  assert.deepEqual(Object.keys(problems).sort(), ['hasAgreed', 'name', 'relation']);
+});
+
 test('nobody can add a second account holder', () => {
   assert.ok(findProblems({ relation: 'self' }).relation);
 });

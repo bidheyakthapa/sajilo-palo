@@ -20,7 +20,13 @@ export function VisitTimeScreen({ title, action, timesPath, savePath, backHref }
     <PatientPage>
       <PageHeading title={title} backHref={backHref} />
       <div className="mt-4 flex grow flex-col">
-        <VisitTimes timesPath={timesPath} savePath={savePath} action={action} onSuccess={finish} />
+        <VisitTimes
+          timesPath={timesPath}
+          savePath={savePath}
+          action={action}
+          visitsHref="/patient/visits"
+          onSuccess={finish}
+        />
       </div>
     </PatientPage>
   );

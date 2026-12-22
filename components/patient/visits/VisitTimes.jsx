@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { ChooseTimeForm } from '@/components/patient/booking/ChooseTimeForm';
+import { VisitGone } from '@/components/patient/visits/VisitGone';
 import { ChoiceChips } from '@/components/ui/ChoiceChips';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/ScreenStates';
+import { isGone } from '@/lib/api/isGone';
 import { useLiveData } from '@/lib/api/useLiveData';
 import { formatShortDate, formatTime } from '@/lib/time/clock';
 import { newTimeSchema } from '@/lib/validation/booking';
@@ -10,12 +12,14 @@ import { newTimeSchema } from '@/lib/validation/booking';
 /**
  * The free times of a visit that has its own doctor, for the phone and for reception.
  * `timesPath` lists them, and `savePath` saves the chosen one. Someone whose doctor is away can
- * also choose another doctor. `renderTop` draws something above the times and receives them.
+ * also choose another doctor. `visitsHref` is where a patient goes when the visit is gone.
+ * `renderTop` draws something above the times and receives them.
  */
-export function VisitTimes({ timesPath, savePath, action, onSuccess, renderTop }) {
+export function VisitTimes({ timesPath, savePath, action, visitsHref, onSuccess, renderTop }) {
   const [doctorId, setDoctorId] = useState(null);
   const search = doctorId === null ? '' : `?doctorId=${doctorId}`;
   const { data, error, refresh } = useLiveData(`${timesPath}${search}`, { keepOldData: true });
+  if (isGone(error)) return <VisitGone message={error.message} href={visitsHref} />;
   if (!data) return error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />;
 
   return (

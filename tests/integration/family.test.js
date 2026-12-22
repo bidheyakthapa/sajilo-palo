@@ -53,6 +53,18 @@ test('an adult is added only after agreeing, and the moment is saved', async () 
   assert.ok(row.agreed_at >= NOW);
 });
 
+test('the same person is added once, even twice at the same moment', async () => {
+  const child = { name: 'Rita Shrestha', age: '9' };
+  const answers = await Promise.all([add(HARI, child), add(HARI, child)]);
+  assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
+
+  const { status, body } = await add(HARI, { ...child, name: ' rita   SHRESTHA ' });
+  const message = 'rita is already in your family.';
+  assert.deepEqual([status, body.error.fields], [409, { name: message }]);
+  assert.equal((await add(HARI, { ...child, age: '3' })).status, 200);
+  assert.equal((await add(SITA, child)).status, 200);
+});
+
 test('the hospital page shows fees, waits, doctors and who is away', async () => {
   const { body } = await callRoute(hospitalRoute, { cookie: await patientCookie(HARI) });
   assert.deepEqual([body.title, body.closedOn], ['Open until 5:00', 'Closed on Saturday']);
