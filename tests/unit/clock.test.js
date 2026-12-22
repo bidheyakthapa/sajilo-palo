@@ -34,6 +34,14 @@ test('at speed 3, twenty real minutes become one hour', () => {
   assert.equal(formatTime(shown), '11:00');
 });
 
+test('time passes at normal speed before the start moment', () => {
+  const nineOClock = new Date('2026-12-22T09:00:00+05:45');
+  const demo = { speed: 10, startedAt: TEN_O_CLOCK };
+  assert.equal(formatTime(moveClock(nineOClock, demo)), '9:00');
+  assert.equal(formatTime(moveClock(TEN_O_CLOCK, demo)), '10:00');
+  assert.equal(formatTime(moveClock(nineOClock, { ...demo, offsetMinutes: 30 })), '9:30');
+});
+
 test('now reads the demo settings from the environment', () => {
   process.env.DEMO_CLOCK_STARTED_AT = new Date(Date.now() - 60_000).toISOString();
   process.env.DEMO_CLOCK_SPEED = '10';
