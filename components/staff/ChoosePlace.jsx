@@ -30,6 +30,7 @@ export function ChoosePlace({ name, role, onChooseDesk }) {
   return (
     <ChoiceGrid
       title="Where are you working today?"
+      fill
       below={
         <div className="flex flex-wrap items-center justify-between gap-x-6">
           <p>This screen stays open until your shift ends.</p>

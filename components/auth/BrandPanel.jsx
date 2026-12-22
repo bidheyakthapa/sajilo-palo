@@ -12,7 +12,7 @@ export function BrandPanel({ beside }) {
         <span>Sajilo Hospital</span>
         <span lang="ne">सजिलो पालो</span>
       </div>
-      <p className={`text-number leading-[0.94] font-extrabold tracking-[-2px] ${wideName}`}>
+      <p className={`text-number leading-[0.94] font-extrabold ${wideName}`}>
         Sajilo
         <br />
         Palo
