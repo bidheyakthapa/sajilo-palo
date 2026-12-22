@@ -1,0 +1,21 @@
+/** People who appear only in the busy day. They have no phone. */
+export const MORE_PATIENTS = [
+  { name: 'Kiran Poudel', age: 41, sex: 'male' },
+  { name: 'Deepa Rijal', age: 37, sex: 'female' },
+  { name: 'Bimala Oli', age: 48, sex: 'female' },
+  { name: 'Gopal Neupane', age: 53, sex: 'male' },
+  { name: 'Sabin Ale', age: 22, sex: 'male' },
+  { name: 'Pooja Sunar', age: 9, sex: 'female' },
+  { name: 'Ramesh Dahal', age: 44, sex: 'male' },
+  { name: 'Manisha Bista', age: 31, sex: 'female' },
+  { name: 'Tenzin Sherpa', age: 27, sex: 'other' },
+  { name: 'Sushil Rokaya', age: 58, sex: 'male' },
+  { name: 'Nirmala Giri', age: 46, sex: 'female' },
+  { name: 'Arjun Subedi', age: 35, sex: 'male' },
+  { name: 'Riya Chaudhary', age: 7, sex: 'female' },
+  { name: 'Umesh Karn', age: 39, sex: 'male' },
+  { name: 'Sharmila Bohara', age: 62, sex: 'female' },
+  { name: 'Bishnu Aryal', age: 50, sex: 'male' },
+  { name: 'Kabita Lohani', age: 24, sex: 'female' },
+  { name: 'Yogesh Mahato', age: 33, sex: 'male' },
+];
