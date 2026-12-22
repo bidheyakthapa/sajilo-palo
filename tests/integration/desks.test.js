@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import { GET as listDesks, POST as claimDesk } from '@/app/api/auth/desks/route';
+import { POST as signOut } from '@/app/api/auth/sign-out/route';
+import { getPool } from '@/lib/db/pool';
+import { callRoute } from '@/tests/integration/callRoute';
+import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
+import { setUpTestDatabase } from '@/tests/integration/testDatabase';
+
+// Prakash (3001) sits at Window 1 and Sarita (3002) at Window 2. Nabin (3003) has no desk.
+setUpTestDatabase('desks');
+beforeEach(() => moveClockTo(0));
+
+async function readDesk(name) {
+  const { rows } = await getPool().query(
+    `SELECT stations.id, status, staff_no AS "staffNo" FROM stations
+     LEFT JOIN staff ON staff.id = staff_id WHERE stations.name = $1`,
+    [name],
+  );
+  return rows[0];
+}
+
+async function claim(cookie, name) {
+  const { id } = await readDesk(name);
+  return callRoute(claimDesk, { cookie, body: { stationId: id } });
+}
+
+async function assertDesk(name, status, staffNo) {
+  const desk = await readDesk(name);
+  assert.deepEqual([desk.status, desk.staffNo], [status, staffNo]);
+}
+
+test('the list shows who sits where', async () => {
+  const { body } = await callRoute(listDesks, { cookie: await staffCookie('3001') });
+  assert.deepEqual(
+    body.map(({ name, isYours, isTaken }) => [name, isYours, isTaken]),
+    [
+      ['Window 1', true, false],
+      ['Window 2', false, true],
+      ['Window 3', false, false],
+    ],
+  );
+});
+
+test('a taken desk cannot be picked', async () => {
+  const { status, body } = await claim(await staffCookie('3003'), 'Window 1');
+  assert.equal(status, 409);
+  assert.equal(
+    body.error.message,
+    'Prakash Bhandari is at Window 1. Please pick another desk.',
+  );
+  await assertDesk('Window 1', 'open', '3001');
+});
+
+test('picking a free desk opens it, and signing out frees it', async () => {
+  const cookie = await staffCookie('3003');
+  assert.equal((await claim(cookie, 'Window 3')).status, 200);
+  await assertDesk('Window 3', 'open', '3003');
+
+  const { setCookie } = await callRoute(signOut, { cookie, body: {} });
+  assert.match(setCookie, /^session=; Max-Age=0;/);
+  await assertDesk('Window 3', 'closed', null);
+  assert.equal((await callRoute(listDesks, { cookie })).status, 401);
+});
+
+test('moving to another desk frees the first one', async () => {
+  const cookie = await staffCookie('3002');
+  await claim(cookie, 'Window 3');
+  await assertDesk('Window 3', 'open', '3002');
+  await assertDesk('Window 2', 'closed', null);
+});
+
+test('two people who pick one desk at the same moment do not both get it', async () => {
+  const cookies = [await staffCookie('4001'), await staffCookie('4002')];
+  const answers = await Promise.all(cookies.map((cookie) => claim(cookie, 'Lab 2')));
+  assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
+});
+
+test('a desk of another place, a made-up desk or no desk is refused', async () => {
+  const cookie = await staffCookie('5002');
+  assert.equal((await claim(cookie, 'Window 1')).status, 404);
+  assert.equal((await callRoute(claimDesk, { cookie, body: { stationId: 999999 } })).status, 404);
+  const { status, body } = await callRoute(claimDesk, { cookie, body: { stationId: 'x' } });
+  assert.equal(status, 400);
+  assert.equal(body.error.message, 'Choose a desk.');
+});
+
+test('a doctor who signs out keeps their station', async () => {
+  const before = await readDesk('Dr. Sharma');
+  await callRoute(signOut, { cookie: await staffCookie('1002'), body: {} });
+  assert.deepEqual(await readDesk('Dr. Sharma'), before);
+});
