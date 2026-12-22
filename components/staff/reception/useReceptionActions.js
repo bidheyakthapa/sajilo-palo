@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useAction } from '@/lib/api/useAction';
 import { firstName } from '@/lib/firstName';
+import { formatShortDate, formatTime } from '@/lib/time/clock';
 
 /**
  * Everything the buttons of reception do. `refresh` loads the list again.
@@ -23,6 +24,12 @@ export function useReceptionActions(refresh) {
       setNotice({ text, undo, isPrinted: true });
     });
     window.print();
+    refresh();
+  }
+
+  function showBooking({ name }, startsAt) {
+    const when = `${formatShortDate(startsAt)} at ${formatTime(startsAt)}`;
+    setNotice({ text: `Booked. Tell ${firstName(name)} to come on ${when}. It is free.` });
     refresh();
   }
 
@@ -57,5 +64,5 @@ export function useReceptionActions(refresh) {
     run(path, data, finish, method);
   }
 
-  return { notice, printed, isBusy, showNumber, checkIn, markCardSeen, putBack, undo };
+  return { notice, printed, isBusy, showNumber, showBooking, checkIn, markCardSeen, putBack, undo };
 }

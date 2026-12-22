@@ -7,7 +7,8 @@ import { formatShortDate, formatTime } from '@/lib/time/clock';
 
 /** One visit to come as a ticket, with what the patient can do about it. */
 export function AppointmentDetails({ appointment, onCancelled }) {
-  const { id, startsAt, feeNote, isDoctorAway, doctorName, doctorWeek } = appointment;
+  const { id, startsAt, feeNote, isDoctorAway, isReportMissing, doctorName, doctorWeek } =
+    appointment;
   const changePath = `/patient/appointments/${id}/change`;
 
   return (
@@ -23,6 +24,11 @@ export function AppointmentDetails({ appointment, onCancelled }) {
       {isDoctorAway && (
         <p role="alert" className="mt-4 font-semibold text-danger">
           {sayWhoIsAway(appointment)}
+        </p>
+      )}
+      {isReportMissing && (
+        <p className="mt-4 font-semibold">
+          Your report is not ready yet. Your time is kept, and you can change the day.
         </p>
       )}
       <div className="flex flex-col gap-4.5 pt-5 pb-2">

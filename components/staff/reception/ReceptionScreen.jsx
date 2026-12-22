@@ -6,6 +6,8 @@ import { DoctorAwayDialog } from '@/components/staff/reception/DoctorAwayDialog'
 import { NoticeBar } from '@/components/staff/reception/NoticeBar';
 import { NumberPanel } from '@/components/staff/reception/NumberPanel';
 import { PrintedNumber } from '@/components/staff/reception/PrintedNumber';
+import { ReadyReportList } from '@/components/staff/reception/ReadyReportList';
+import { ReturnVisitPanel } from '@/components/staff/reception/ReturnVisitPanel';
 import { useReceptionActions } from '@/components/staff/reception/useReceptionActions';
 import { VisitList } from '@/components/staff/reception/VisitList';
 import { StaffHeader } from '@/components/staff/StaffHeader';
@@ -21,11 +23,22 @@ export function ReceptionScreen() {
   const { notice, printed, isBusy } = actions;
 
   const [patient, setPatient] = useState(null); // someone we know, who gets a number on the right
+  const [report, setReport] = useState(null); // someone who comes back with a report
   const [askingFor, setAskingFor] = useState(null); // a visit whose own doctor is away
 
   function checkIn(visit) {
     if (visit.isDoctorAway) setAskingFor(visit);
     else actions.checkIn(visit);
+  }
+
+  function giveNumber(visit) {
+    setReport(null);
+    setPatient(visit);
+  }
+
+  function finishReport(show, ...details) {
+    setReport(null);
+    show(...details);
   }
 
   function checkInWithOtherDoctor() {
@@ -57,10 +70,11 @@ export function ReceptionScreen() {
               onRetry={refresh}
               isBusy={isBusy}
               onCheckIn={checkIn}
-              onGiveNumber={setPatient}
+              onGiveNumber={giveNumber}
               onCardSeen={actions.markCardSeen}
               onPutBack={actions.putBack}
             />
+            <ReadyReportList search={search} chosenId={report?.ticketId} onChoose={setReport} />
             {notice && (
               <NoticeBar
                 text={notice.text}
@@ -70,11 +84,21 @@ export function ReceptionScreen() {
               />
             )}
           </section>
-          <NumberPanel
-            patient={patient}
-            onDone={actions.showNumber}
-            onForgetPatient={() => setPatient(null)}
-          />
+          {report ? (
+            <ReturnVisitPanel
+              key={report.ticketId}
+              report={report}
+              onCheckedIn={(number) => finishReport(actions.showNumber, number)}
+              onBooked={(person, startsAt) => finishReport(actions.showBooking, person, startsAt)}
+              onCancel={() => setReport(null)}
+            />
+          ) : (
+            <NumberPanel
+              patient={patient}
+              onDone={actions.showNumber}
+              onForgetPatient={() => setPatient(null)}
+            />
+          )}
         </main>
         {askingFor && (
           <DoctorAwayDialog
