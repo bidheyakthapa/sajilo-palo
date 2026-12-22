@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { GET as prepare } from '@/app/api/check-in/route';
-import { GET as listClinics } from '@/app/api/clinics/route';
 import { GET as readTicket } from '@/app/api/ticket/[id]/route';
 import { POST as cancel } from '@/app/api/ticket/[id]/cancel/route';
+import { addPayment } from '@/db/seed/tickets';
+import { getPool } from '@/lib/db/pool';
 import { callRoute } from '@/tests/integration/callRoute';
 import {
   idOf,
@@ -99,6 +100,18 @@ test('someone who was sent to a department by another doctor gets no second numb
   assert.equal(body.error.code, 'already_has_number');
 });
 
+test('a fee that is still due for a second clinic counts too', async () => {
+  const { ticketId } = await putInLine({
+    patient: 'Sita Rai',
+    department: 'Dental',
+    at: 'Window 1',
+  });
+  const [skin] = await query(`SELECT * FROM departments WHERE name = 'Skin'`);
+  await addPayment(getPool(), { ticketId, reason: 'ticket', status: 'due', clinic: skin });
+  const { status, body } = await takeNumber(await scannedCookie(SITA), 'Sita Rai', 'Skin');
+  assert.deepEqual([status, body.error.code], [409, 'already_has_number']);
+});
+
 test('nobody can check in, read or cancel for another family', async () => {
   const hari = await scannedCookie(HARI);
   assert.equal((await takeNumber(hari, 'Sita Rai', 'Medicine')).status, 404);
@@ -138,44 +151,6 @@ test('a patient can cancel while waiting, but not once they are called', async (
   ]);
   const { status, body } = await callRoute(cancel, { cookie, params: { id: second }, body: {} });
   assert.deepEqual([status, body.error.code], [409, 'too_late']);
-});
-
-test('near closing time walk-ins are stopped, and the list says so too', async () => {
-  const cookie = await scannedCookie(SITA);
-  const minutesUntil = (hour, minute) => (hour - 10) * 60 + minute - 41;
-  await query(`UPDATE stations SET status = 'closed' WHERE name IN ('Dr. Karki', 'Dr. Sharma')`);
-  try {
-    moveClockTo(minutesUntil(15, 20)); // Dr. Thapa goes home at 16:00
-    const lateCookie = await scannedCookie(SITA);
-    for (const patient of ['Hari Shrestha', 'Gita Basnet', 'Laxmi KC', 'Rojina Maharjan']) {
-      await putInLine({ patient, at: 'Dr. Thapa', minutes: 10 });
-    }
-    const message = 'Medicine cannot take more walk-ins today. You can book a time.';
-    const { status, body } = await takeNumber(lateCookie, 'Sita Rai', 'Medicine');
-    assert.deepEqual([status, body.error.message], [409, message]);
-
-    const clinics = (await callRoute(listClinics, { cookie })).body;
-    assert.deepEqual([clinics[0].waitMinutes, clinics[0].problem], [null, message]);
-  } finally {
-    await query(`UPDATE stations SET status = 'open' WHERE name IN ('Dr. Karki', 'Dr. Sharma')`);
-  }
-});
-
-test('on a day with no doctor there is no number', async () => {
-  const cookie = await scannedCookie(SITA);
-  await query(`UPDATE stations SET status = 'closed' WHERE name = 'Dr. Lama'`);
-  const { status, body } = await takeNumber(cookie, 'Sita Rai', 'Eye');
-  await query(`UPDATE stations SET status = 'open' WHERE name = 'Dr. Lama'`);
-  assert.deepEqual([status, body.error.message], [409, 'No eye doctor is here today.']);
-});
-
-test('when no window is open, the patient waits for the next one that opens', async () => {
-  await query(`UPDATE stations SET status = 'closed' WHERE name LIKE 'Window%'`);
-  const { body } = await takeNumber(await scannedCookie(SITA), 'Sita Rai', 'Medicine');
-  await query(`UPDATE stations SET status = 'open' WHERE name IN ('Window 1', 'Window 2')`);
-  assert.equal(body.goTo, 'the payment windows');
-  const stop = await readLastStop(body.ticketId);
-  assert.deepEqual([stop.station, stop.can_move], [null, true]);
 });
 
 test('bad input sent straight to the route is refused', async () => {

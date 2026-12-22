@@ -1,6 +1,9 @@
 # private planning documents
 docs/
 
+# downloaded data, never committed
+/data/
+
 # installed packages and build output
 node_modules/
 .next/
