@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { POST as checkCode } from '@/app/api/auth/check-code/route';
 import { GET as listDesks, POST as claimDesk } from '@/app/api/auth/desks/route';
 import { POST as signOut } from '@/app/api/auth/sign-out/route';
+import { POST as staffSignIn } from '@/app/api/auth/staff-sign-in/route';
 import { getPool } from '@/lib/db/pool';
 import { callRoute } from '@/tests/integration/callRoute';
-import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
+import { getCode, moveClockTo, staffCookie } from '@/tests/integration/signIn';
 import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 // Prakash (3001) sits at Window 1 and Sarita (3002) at Window 2. Nabin (3003) has no desk.
@@ -89,4 +91,30 @@ test('a doctor who signs out keeps their station', async () => {
   const before = await readDesk('Dr. Sharma');
   await callRoute(signOut, { cookie: await staffCookie('1002'), body: {} });
   assert.deepEqual(await readDesk('Dr. Sharma'), before);
+});
+
+test('signing in as someone else on the same browser frees the first desk', async () => {
+  const cookie = await staffCookie('5001');
+  await assertDesk('Pharmacy 1', 'open', '5001');
+
+  await callRoute(staffSignIn, { cookie, body: { staffNo: '9001', pin: '000000' } });
+  await assertDesk('Pharmacy 1', 'open', '5001');
+
+  await callRoute(staffSignIn, { cookie, body: { staffNo: '9001', pin: '900100' } });
+  await assertDesk('Pharmacy 1', 'closed', null);
+  assert.equal((await callRoute(listDesks, { cookie })).status, 401);
+});
+
+test('signing in again as the same person keeps the desk', async () => {
+  const cookie = await staffCookie('3001');
+  await callRoute(staffSignIn, { cookie, body: { staffNo: '3001', pin: '300100' } });
+  await assertDesk('Window 1', 'open', '3001');
+  assert.equal((await callRoute(listDesks, { cookie })).status, 401);
+});
+
+test('a patient who signs in on a staff browser frees the desk', async () => {
+  const cookie = await staffCookie('3001');
+  const phone = '9800000001';
+  await callRoute(checkCode, { cookie, body: { phone, code: await getCode(phone) } });
+  await assertDesk('Window 1', 'closed', null);
 });

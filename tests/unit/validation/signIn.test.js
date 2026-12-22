@@ -37,7 +37,8 @@ test('the age is turned into a number', () => {
 });
 
 test('an age that is empty, not a number or too high is refused', () => {
-  for (const age of ['', ' ', 'ten', '-4', '3.5', undefined, null]) {
+  const objectWithoutText = { toString: null };
+  for (const age of ['', ' ', 'ten', '-4', '3.5', undefined, null, {}, objectWithoutText]) {
     assert.deepEqual(messagesFor(newPatientSchema, { ...NEW_PATIENT, age }), ['Type the age.']);
   }
   assert.deepEqual(messagesFor(newPatientSchema, { ...NEW_PATIENT, age: '121' }), [
@@ -45,11 +46,33 @@ test('an age that is empty, not a number or too high is refused', () => {
   ]);
 });
 
-test('a name can be in Nepali, but cannot be empty, huge or hide odd characters', () => {
-  assert.deepEqual(messagesFor(newPatientSchema, { ...NEW_PATIENT, name: 'सीता राई' }), []);
-  for (const name of ['', '  ', 'x'.repeat(81), 'Sita\u0000Rai', undefined]) {
-    assert.equal(messagesFor(newPatientSchema, { ...NEW_PATIENT, name }).length, 1);
+test('a name can be in Nepali or English', () => {
+  // The second name needs an invisible joiner to be spelled right, so it must be kept.
+  for (const name of ['सीता राई', 'गर्\u200Dयो राई', "Dil Maya O'Brien", 'Ram 2']) {
+    assert.equal(newPatientSchema.parse({ ...NEW_PATIENT, name }).name, name);
   }
+});
+
+test('a name without letters is refused', () => {
+  for (const name of ['12345', '!!', '- -', '\u200D\u200D']) {
+    assert.deepEqual(messagesFor(newPatientSchema, { ...NEW_PATIENT, name }), [
+      'Use letters in the name.',
+    ]);
+  }
+});
+
+test('a name that is empty, invisible or huge is refused', () => {
+  for (const name of ['', '  ', '\u200B\u200B\u200B', '\u3164\u3164', undefined, {}]) {
+    assert.equal(messagesFor(newPatientSchema, { ...NEW_PATIENT, name })[0], 'Type the full name.');
+  }
+  assert.deepEqual(messagesFor(newPatientSchema, { ...NEW_PATIENT, name: 'x'.repeat(81) }), [
+    'This name is too long.',
+  ]);
+});
+
+test('invisible characters and extra spaces are cleaned out of a name', () => {
+  const name = ' Si\u200Bta\u0000 \u202E \n Rai\uFE0F ';
+  assert.equal(newPatientSchema.parse({ ...NEW_PATIENT, name }).name, 'Sita Rai');
 });
 
 test('only the listed answers for sex are accepted', () => {

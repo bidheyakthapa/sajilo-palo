@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getJson, sendJson } from '@/lib/api/request';
+import { getJson, sendJson, SIGNED_OUT_EVENT } from '@/lib/api/request';
 
 function answerWith(t, answer) {
   return t.mock.method(globalThis, 'fetch', async () => answer());
@@ -47,4 +47,19 @@ test('a lost connection gives a readable message', async (t) => {
 test('an answer that is not JSON gives a readable message', async (t) => {
   answerWith(t, () => new Response('<html>Bad gateway</html>', { status: 502 }));
   await assert.rejects(getJson('/api/people'), { status: 502, message: /Something went wrong/ });
+});
+
+test('only an ended session is announced to the page', async (t) => {
+  const announced = [];
+  globalThis.dispatchEvent = (event) => announced.push(event.type);
+  t.after(() => delete globalThis.dispatchEvent);
+
+  const answers = ['not_allowed', 'not_signed_in'];
+  answerWith(t, () =>
+    Response.json({ error: { code: answers.shift(), message: 'No' } }, { status: 401 }),
+  );
+  await assert.rejects(getJson('/api/ticket'));
+  assert.deepEqual(announced, []);
+  await assert.rejects(getJson('/api/ticket'));
+  assert.deepEqual(announced, [SIGNED_OUT_EVENT]);
 });
