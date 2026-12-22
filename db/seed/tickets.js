@@ -22,7 +22,6 @@ export async function addTicket(db, ticket) {
     code: `${clinic.code}${ticketNumber}`,
     kind: 'walk_in',
     checked_in_at: arrivedAt,
-    covers_until: fee === 'paid' ? addDays(visitDate, FREE_FOLLOW_UP_DAYS) : null,
     ...rest,
   });
   if (fee !== 'covered') {
@@ -31,14 +30,16 @@ export async function addTicket(db, ticket) {
       reason: 'ticket',
       status: fee,
       clinic,
+      coversUntil: fee === 'paid' ? addDays(visitDate, FREE_FOLLOW_UP_DAYS) : null,
       at: arrivedAt,
     });
   }
   return row;
 }
 
-/** Only a ticket fee needs the `clinic`. Tests and medicine have no price here. */
-export async function addPayment(db, { ticketId, reason, status, clinic, at }) {
+/** Only a ticket fee needs the `clinic` and `coversUntil`. Tests and medicine have no price here. */
+export async function addPayment(db, payment) {
+  const { ticketId, reason, status, clinic, coversUntil, at } = payment;
   const isPaid = status === 'paid';
   const clerk = await findByName(db, 'staff', 'Prakash Bhandari');
   await insertRow(db, 'payments', {
@@ -46,6 +47,7 @@ export async function addPayment(db, { ticketId, reason, status, clinic, at }) {
     reason,
     status,
     department_id: clinic?.id,
+    covers_until: coversUntil,
     amount: clinic?.ticket_fee,
     marked_by: isPaid ? clerk.id : null,
     marked_at: isPaid ? at : null,
