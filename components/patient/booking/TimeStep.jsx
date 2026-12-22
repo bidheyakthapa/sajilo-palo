@@ -29,6 +29,7 @@ export function TimeStep({ person, clinic, onBooked, onBack }) {
             path="/api/appointments"
             values={{ patientId: person.id, departmentId: clinic.id }}
             action="Book"
+            note={`Ticket: ${data.feeNote}`}
             onSuccess={onBooked}
             onRefused={refresh}
           />

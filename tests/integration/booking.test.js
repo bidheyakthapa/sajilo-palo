@@ -43,6 +43,7 @@ test('a booking is saved with the doctor on duty and shows without a doctor name
   const { status, body } = await book(SITA, 'Sita Rai', at(WEDNESDAY, '10:45'));
   assert.equal(status, 200);
   assert.deepEqual([body.patientName, body.departmentName], ['Sita', 'Medicine']);
+  assert.deepEqual([body.feeNote, body.lateAfterMinutes], ['Rs 500, pay when you come', 10]);
 
   const [row] = await query('SELECT kind, status, station_id FROM appointments');
   assert.deepEqual(row, {
@@ -140,4 +141,12 @@ test('a cancelled time is free for others, and cannot be cancelled twice', async
   assert.equal((await cancel(SITA)).status, 200);
   assert.deepEqual(errorOf(await cancel(SITA)), [409, 'This visit can no longer be changed.']);
   assert.equal((await book(HARI, 'Hari Shrestha', at(WEDNESDAY, '10:45'))).status, 200);
+});
+
+test('the fee is said before booking, even when an earlier fee still covers follow-ups', async () => {
+  const cookie = await patientCookie('9800000009'); // Maya paid in Medicine yesterday
+  const patientId = await idOf('patients', 'Maya Tamang');
+  const search = `patientId=${patientId}&departmentId=${await idOf('departments', 'Medicine')}`;
+  const { body } = await callRoute(timesRoute, { cookie, search });
+  assert.equal(body.feeNote, 'Rs 500, pay when you come');
 });

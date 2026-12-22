@@ -6,9 +6,9 @@ import { formatShortDay, formatTime } from '@/lib/time/clock';
 
 /**
  * Chooses a free time and saves it at `path`. `action` is the first word of the button, such as
- * 'Book'. `onRefused` must load the free times again, because someone else was quicker.
+ * 'Book', and `note` is a line above it. `onRefused` must load the free times again, because someone else was quicker.
  */
-export function ChooseTimeForm({ days, schema, path, values, action, onSuccess, onRefused }) {
+export function ChooseTimeForm({ days, schema, path, values, action, note, onSuccess, onRefused }) {
   const form = useForm({
     schema,
     path,
@@ -33,6 +33,7 @@ export function ChooseTimeForm({ days, schema, path, values, action, onSuccess, 
       />
       <div className="sticky bottom-0 mt-auto bg-white pt-3 pb-2">
         <div className="mb-3">
+          {note && <p className="text-small">{note}</p>}
           <FieldError>{form.errors.startsAt}</FieldError>
         </div>
         <Button type="submit" arrow disabled={form.isSending}>
