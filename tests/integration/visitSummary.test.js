@@ -41,10 +41,10 @@ test('the summary has the advice, medicine, report and next visit, and never the
 
   const { body } = await visit(sita, ticketId);
   assert.deepEqual(body.advice, { title: 'Viral fever', text: 'Rest.', earlier: [] });
-  const [{ name, morning, day, night, days, isGiven }] = body.medicines;
+  const [{ name, morning, day, night, dose, isGiven }] = body.medicines;
   assert.deepEqual(
-    [name, morning, day, night, days, isGiven],
-    ['Paracetamol 500 mg', true, false, true, 3, false],
+    [name, morning, day, night, dose, isGiven],
+    ['Paracetamol 500 mg', true, false, true, '1 tablet after food, for 3 days', false],
   );
   assert.deepEqual([body.reports[0].name, body.reports[0].result], ['Blood count', 'Normal']);
   assert.deepEqual(body.nextVisit, { doctorName: 'Dr. Sharma', startsAt: startsAt.toISOString() });

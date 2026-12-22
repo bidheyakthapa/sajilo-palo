@@ -40,8 +40,11 @@ test('the pharmacy sees the medicine and when to take it, and nothing about the 
   await addAfterDoctor({ ...ROJINA, tests: ['Blood culture'], at: 'Pharmacy 1' });
   const current = await callToDesk(pharmacy);
   assert.deepEqual([current.work.short, current.work.then], ['2 medicines', 'From Medicine, paid']);
-  const [{ name, times, days, doses }] = current.work.medicines;
-  assert.deepEqual([name, times, days, doses], ['Ibuprofen 400 mg', ['morning', 'night'], 3, 6]);
+  const [{ name, amount, when }] = current.work.medicines;
+  assert.deepEqual(
+    [name, amount, when],
+    ['Ibuprofen 400 mg', '6 tablets', 'Morning and night, after food, for 3 days'],
+  );
   assert.doesNotMatch(JSON.stringify(current), /culture|viral/i);
 });
 
