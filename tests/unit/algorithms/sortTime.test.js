@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  calculateDeskSortTime,
   calculateDueAt,
   calculateSortTime,
   canMoveToAnotherDoctor,
@@ -56,6 +57,11 @@ test('priority moves an appointment up the line, but not the time it is due', ()
   const senior = arrive({ kind: 'booking', appointmentAt: at('11:00'), isPriority: true });
   assert.equal(calculateSortTime(senior), at('10:40'));
   assert.equal(calculateDueAt(senior), at('11:00'));
+});
+
+test('at a desk, only priority changes the time a patient joined', () => {
+  assert.equal(calculateDeskSortTime(at('10:15'), false), at('10:15'));
+  assert.equal(calculateDeskSortTime(at('10:15'), true), at('09:55'));
 });
 
 test('only walk-ins and late bookings can move to another doctor', () => {
