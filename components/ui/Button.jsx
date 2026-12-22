@@ -4,6 +4,7 @@ import Link from 'next/link';
 const LOOKS = {
   primary: 'bg-brand font-semibold text-white hover:bg-brand-dark',
   soft: 'bg-brand-soft font-semibold text-brand-dark hover:bg-line',
+  marked: 'border-2 border-ink bg-brand-soft font-semibold text-ink hover:bg-line',
 };
 
 // The extra space on top centres the text, because this font sits high in its line.
@@ -18,7 +19,7 @@ const DANGER_LINK = 'min-h-12 font-medium text-danger underline decoration-1 und
 
 /**
  * A button, or a link that looks like one when `href` is given.
- * `look` is primary, soft or danger. `keyHint` only shows a key such as "Enter".
+ * `look` is primary, soft, danger, or marked for a second button that needs attention now. `keyHint` only shows a key such as "Enter".
  * The page itself must listen for that key.
  */
 export function Button({ look = 'primary', size = 'large', arrow, keyHint, href, children, ...rest }) {

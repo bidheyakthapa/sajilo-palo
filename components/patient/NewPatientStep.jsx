@@ -3,13 +3,8 @@ import { ChoiceChips } from '@/components/ui/ChoiceChips';
 import { Field } from '@/components/ui/Field';
 import { PageHeading } from '@/components/ui/PageHeading';
 import { useForm } from '@/lib/api/useForm';
+import { SEXES } from '@/lib/validation/person';
 import { newPatientSchema } from '@/lib/validation/signIn';
-
-const SEXES = [
-  { value: 'female', label: 'Female' },
-  { value: 'male', label: 'Male' },
-  { value: 'other', label: 'Other' },
-];
 
 /** Step 3: a new phone number tells us who it belongs to. */
 export function NewPatientStep({ phone, code, onSuccess, onError, onBack }) {
