@@ -13,12 +13,16 @@
     "lint": "eslint .",
     "test": "node --import ./tests/support/alias.js --test \"tests/unit/**/*.test.js\"",
     "test:integration": "node --import ./tests/support/alias.js --env-file-if-exists=.env --test \"tests/integration/**/*.test.js\"",
+    "db:setup": "node --import ./tests/support/alias.js --env-file-if-exists=.env db/setup.js",
+    "db:reset": "node --import ./tests/support/alias.js --env-file-if-exists=.env db/reset.js",
+    "db:scenario": "node --import ./tests/support/alias.js --env-file-if-exists=.env db/scenario.js",
     "forest": "node scripts/train-forest.js"
   },
   "dependencies": {
     "@fontsource-variable/anek-devanagari": "^5.3.1",
     "lucide-react": "^1.95.0",
     "next": "^16.5.3",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hot-toast": "^2.6.1",
