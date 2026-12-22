@@ -5,9 +5,9 @@ export function PrintedNumber({ number }) {
   const { code, patientName, departmentName, checkedInAt, goTo } = number;
 
   return (
-    <div className="hidden text-center print:block">
+    <div className="hidden pt-10 text-center print:block">
       <p>Sajilo Hospital</p>
-      <p className="mt-6 text-token font-extrabold">{code}</p>
+      <p className="mt-10 text-token font-extrabold">{code}</p>
       <p className="mt-4 text-subtitle font-bold">
         {patientName}, {departmentName}
       </p>

@@ -44,6 +44,13 @@ You need [Node.js](https://nodejs.org) 22.15 or newer, and [Docker](https://docs
 
 To use another port, put it in front: `PORT=3101 npm run dev`.
 
+### Try the QR code with a real phone
+
+1. Connect the phone and this computer to the same Wi-Fi.
+2. In `.env`, set `APP_URL` to this computer's address, such as `http://192.168.1.20:3100`, and start the website again.
+3. Sign in as reception (the staff numbers are in `db/seed/desks.js`), and open **Check-in code**.
+4. Point the phone's camera at the code and tap the link.
+
 ## Other commands
 
 | Command | What it does |
