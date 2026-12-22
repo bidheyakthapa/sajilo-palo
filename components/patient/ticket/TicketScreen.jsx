@@ -9,6 +9,7 @@ import { TicketHeader } from '@/components/patient/ticket/TicketHeader';
 import { TurnScreen } from '@/components/patient/ticket/TurnScreen';
 import { useBell } from '@/components/patient/ticket/useBell';
 import { WaitingScreen } from '@/components/patient/ticket/WaitingScreen';
+import { Button } from '@/components/ui/Button';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
 import { ErrorState, Loading } from '@/components/ui/ScreenStates';
 import { useLiveData } from '@/lib/api/useLiveData';
@@ -32,7 +33,7 @@ export function TicketScreen({ id }) {
   if (!ticket) {
     return (
       <main className="mx-auto max-w-md px-6">
-        {error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />}
+        {error ? <TicketError error={error} onRetry={refresh} /> : <Loading />}
       </main>
     );
   }
@@ -64,4 +65,17 @@ function findScreenName({ status, place, choice }) {
   if (place?.kind === 'payment') return 'payment';
   const isWaitingForDoctor = place?.kind === 'clinic' && !place.isCalled && !place.isBeingSeen;
   return isWaitingForDoctor ? 'clinic' : 'nextPlace';
+}
+
+function TicketError({ error, onRetry }) {
+  // Trying again cannot help when there is no such ticket.
+  const isMissing = error.code === 'not_found';
+  return (
+    <>
+      <ErrorState message={error.message} onRetry={isMissing ? undefined : onRetry} />
+      <Button href="/patient" arrow>
+        Go to the home page
+      </Button>
+    </>
+  );
 }

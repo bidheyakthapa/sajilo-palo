@@ -4,6 +4,7 @@ import { NotesFields } from '@/components/staff/doctor/NotesFields';
 import { PickList } from '@/components/staff/doctor/PickList';
 import { ReportsOfVisit } from '@/components/staff/doctor/ReportsOfVisit';
 import { SendToField } from '@/components/staff/doctor/SendToField';
+import { useJustChanged } from '@/components/staff/useJustChanged';
 import { useSaveKey } from '@/components/staff/doctor/useSaveKey';
 import { useVisitForm } from '@/components/staff/doctor/useVisitForm';
 import { Button } from '@/components/ui/Button';
@@ -16,6 +17,8 @@ export function VisitForm({ screen, draft, isSending, onSaved, onError }) {
   const form = useVisitForm({ current, draft, onSaved, onError });
   const { values, errors, change, toggleTest, toggleMedicine, changeMedicine } = form;
   const saveKey = useSaveKey();
+  // The second click of a quick pair on Start would tap whatever is under the pointer now.
+  const hasJustOpened = useJustChanged(current.stopId);
   const nameOf = (id) => medicines.find((medicine) => medicine.id === id).name;
 
   const nextSteps = describeNextSteps({
@@ -25,7 +28,12 @@ export function VisitForm({ screen, draft, isSending, onSaved, onError }) {
   });
 
   return (
-    <form {...form.formProps} ref={saveKey} className="flex grow flex-col gap-4.5">
+    <form
+      {...form.formProps}
+      ref={saveKey}
+      inert={hasJustOpened}
+      className="flex grow flex-col gap-4.5"
+    >
       <ReportsOfVisit reports={current.reports} />
       <NotesFields form={form} />
       <div className="grid gap-x-5 gap-y-4.5 md:grid-cols-2">

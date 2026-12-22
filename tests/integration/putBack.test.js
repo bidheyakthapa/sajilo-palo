@@ -83,3 +83,20 @@ for (const isBooked of [false, true]) {
     assert.deepEqual([stop.department, stop.sort_time, stop.due_at], ['Medicine', putBackAt, null]);
   });
 }
+
+test('someone sent from another clinic is put back as a new visit', async () => {
+  const skin = await idOf('departments', 'Skin');
+  const visit = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma' });
+  await query(`UPDATE stops SET status = 'done' WHERE id = $1`, [visit.stopId]);
+  const [{ id: stopId }] = await query(
+    `INSERT INTO stops (ticket_id, department_id, station_id, joined_at, sort_time, has_head_start,
+       can_move, predicted_minutes)
+     VALUES ($1, $2, $3, $4, $4, true, false, 10) RETURNING id`,
+    [visit.ticketId, skin, await idOf('stations', 'Dr. Shah'), NOW],
+  );
+  await missAndPutBack({ ticketId: visit.ticketId, stopId });
+  const stop = await readLastStop(visit.ticketId);
+  assert.deepEqual([stop.department, stop.station], ['Skin', 'Dr. Shah']);
+  assert.equal(stop.predicted_minutes, 10);
+  assert.deepEqual(stop.sort_time, stop.joined_at);
+});
