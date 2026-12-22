@@ -1,10 +1,13 @@
 import { Button } from '@/components/ui/Button';
-import { useEnterKey } from '@/components/staff/counter/useEnterKey';
+import { useJustChanged } from '@/components/staff/useJustChanged';
+import { useEnterKey } from '@/components/staff/useEnterKey';
 import { EmptyState } from '@/components/ui/ScreenStates';
 
 /** A desk with no patient. The button also takes someone from another line, so it always shows. */
 export function NobodyCalled({ waitingCount, isBusy, onCallNext }) {
-  useEnterKey(onCallNext);
+  // After "Did not come", a quick second press would call the same patient again.
+  const isOff = useJustChanged('nobody') || isBusy;
+  useEnterKey(onCallNext, isOff);
 
   return (
     <>
@@ -13,7 +16,7 @@ export function NobodyCalled({ waitingCount, isBusy, onCallNext }) {
           {waitingCount === 0 && 'New patients show up here by themselves.'}
         </EmptyState>
       </div>
-      <Button size="huge" keyHint="Enter" disabled={isBusy} onClick={onCallNext}>
+      <Button size="huge" keyHint="Enter" disabled={isOff} onClick={onCallNext}>
         Call next
       </Button>
     </>

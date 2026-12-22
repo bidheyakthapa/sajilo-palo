@@ -27,7 +27,7 @@ export function useUndo({ run, refresh }) {
     run('/api/consult/undo', { stopId: saved.stopId }, () => {
       setDraft(saved.values);
       setSaved(null);
-      refresh();
+      return refresh();
     });
   }
 

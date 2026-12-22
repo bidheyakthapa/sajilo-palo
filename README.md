@@ -49,9 +49,12 @@ To use another port, put it in front: `PORT=3101 npm run dev`.
 ### Try the QR code with a real phone
 
 1. Connect the phone and this computer to the same Wi-Fi.
-2. In `.env`, set `APP_URL` to this computer's address, such as `http://192.168.1.20:3100`, and start the website again.
-3. Sign in as reception (the staff numbers are in `db/seed/desks.js`), and open **Check-in code**.
-4. Point the phone's camera at the code and tap the link.
+2. Find this computer's address on the Wi-Fi. `ip address` shows it on Linux, `ipconfig` on Windows and `ifconfig` on a Mac.
+3. In `.env`, set `APP_URL` to that address with the port, such as `http://192.168.1.20:3100`. Then stop the website and start it again.
+4. Sign in as reception (the staff numbers are in `db/seed/desks.js`), and open **Check-in code**.
+5. Point the phone's camera at the code and tap the link.
+
+If the phone cannot open the page, the firewall of this computer may be blocking the port.
 
 ## Other commands
 
@@ -61,6 +64,7 @@ To use another port, put it in front: `PORT=3101 npm run dev`.
 | `npm start` | Runs the version made by `npm run build` |
 | `npm run lint` | Looks for common mistakes in the code |
 | `npm test` | Runs the unit tests, which need nothing else running |
+| `npm run simulate` | Plays thousands of made-up days and compares the queue rules. Takes about a minute. Add `-- --days 10000` for a longer run |
 | `npm run test:integration` | Runs the tests that need the database. They make their own, so your data is safe |
 | `npm run db:reset` | Deletes everything in your database and puts the made-up data back |
 | `npm run db:scenario busy-day` | Resets, then fills the lines. Also `empty-day` and `least-work` |
