@@ -47,7 +47,9 @@ CREATE TABLE stops (
   finished_at timestamptz,
   est_from timestamptz,
   est_to timestamptz,
-  CHECK (station_id IS NOT NULL OR status IN ('waiting', 'cancelled'))
+  CHECK (station_id IS NOT NULL OR status IN ('waiting', 'cancelled')),
+  -- With no station there is nobody to stay with, so any station may take them.
+  CHECK (station_id IS NOT NULL OR can_move)
 );
 
 -- What the doctor wrote.

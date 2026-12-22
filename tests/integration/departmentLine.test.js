@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { minutesBefore, timeInNepal } from '../../db/seed/dates.js';
-import { findByName, insertRow } from '../../db/seed/rows.js';
-import { readDepartmentLine } from '../../lib/repositories/departmentLine.js';
-import { findDepartment, findDepartmentsByKind } from '../../lib/repositories/departments.js';
-import { findStations } from '../../lib/repositories/stations.js';
-import { insertStop, moveStop } from '../../lib/repositories/stops.js';
-import { NOW, setUpTestDatabase, withRollback } from './testDatabase.js';
+import { minutesBefore, timeInNepal } from '@/db/seed/dates';
+import { findByName, insertRow } from '@/db/seed/rows';
+import { chooseStation, minutesUntilTurn } from '@/lib/algorithms/leastWork';
+import { readDepartmentLine } from '@/lib/repositories/departmentLine';
+import { findDepartment, findDepartmentsByKind } from '@/lib/repositories/departments';
+import { findStations } from '@/lib/repositories/stations';
+import { insertStop, moveStop } from '@/lib/repositories/stops';
+import { NOW, setUpTestDatabase, withRollback } from '@/tests/integration/testDatabase';
 
 setUpTestDatabase('line', 'least-work');
 
@@ -48,6 +49,19 @@ test('each station says who works today', () =>
     assert.equal(rana.isOnLeave, true);
     assert.equal(rana.worksToday, false);
     assert.equal(rana.startsAt, null);
+  }));
+
+test('a doctor who starts early has started, even between two patients', () =>
+  withRollback(async (db) => {
+    const { sharma } = await readMedicine(db);
+    const early = timeInNepal('2026-12-22', '09:40');
+    await db.query(`UPDATE stops SET status = 'done', called_at = $1 WHERE station_id = $2`, [
+      early,
+      sharma.id,
+    ]);
+    const after = (await readMedicine(db)).sharma;
+    assert.equal(after.startsAt, early.getTime());
+    assert.equal(after.currentPatient, null);
   }));
 
 test('the room comes from that day of the schedule', () =>
@@ -97,6 +111,17 @@ test('a break the doctor is on replaces the planned one', () =>
     assert.deepEqual(await breaksAt('11:35'), [between('11:35', '11:50'), between('13:00', '13:30')]);
   }));
 
+test('the queue rules choose Dr. Sharma for Sita, as in the plan', () =>
+  withRollback(async (db) => {
+    const { stations, sharma, thapa } = await readMedicine(db);
+    const now = NOW.getTime();
+    const sita = { id: 0, sortTime: now, dueAt: null, predictedMinutes: 10, canMove: true };
+
+    assert.equal(minutesUntilTurn(sita, sharma, now), 21);
+    assert.equal(minutesUntilTurn(sita, thapa, now), 33);
+    assert.equal(chooseStation(sita, stations, now), sharma);
+  }));
+
 test('someone with no station is listed apart until a station takes them', () =>
   withRollback(async (db) => {
     const { id: ticketId } = await insertRow(db, 'tickets', {
@@ -106,7 +131,7 @@ test('someone with no station is listed apart until a station takes them', () =>
     });
     const stopId = await insertStop(db, {
       ticketId, departmentId: 1, stationId: null, joinedAt: NOW, sortTime: NOW.getTime(),
-      dueAt: null, hasHeadStart: false, canMove: false, predictedMinutes: 8.5,
+      dueAt: null, hasHeadStart: false, canMove: true, predictedMinutes: 8.5,
     });
 
     const before = await readMedicine(db);
