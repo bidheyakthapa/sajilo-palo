@@ -47,9 +47,9 @@ function describeWhatToDo({ hasStation, isCalled }) {
   return isCalled ? 'It is your turn. Pay now at' : 'Go now and pay at';
 }
 
-function describeWait({ hasStation, isCalled, payment }) {
+function describeWait({ hasStation, isCalled, waitMinutes }) {
   if (!hasStation) return 'Until one opens';
   if (isCalled) return 'Your turn now';
-  const minutes = Math.ceil(payment.waitMinutes);
+  const minutes = Math.ceil(waitMinutes);
   return minutes === 0 ? 'No wait' : `About ${minutes} min`;
 }
