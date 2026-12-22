@@ -6,12 +6,14 @@ CREATE TABLE payments (
   status text NOT NULL DEFAULT 'due' CHECK (status IN ('due', 'paid', 'free')),
   -- The clinic that a ticket fee is for. Someone sent to a second clinic may pay twice.
   department_id integer REFERENCES departments,
+  covers_until date, -- once paid or marked free, visits to that clinic are free until this day
   amount integer CHECK (amount >= 0),
   marked_by integer REFERENCES staff,
   marked_at timestamptz,
   -- Only the ticket has a price in this system.
   CHECK ((reason = 'ticket') = (amount IS NOT NULL)),
-  CHECK ((reason = 'ticket') = (department_id IS NOT NULL))
+  CHECK ((reason = 'ticket') = (department_id IS NOT NULL)),
+  CHECK (reason = 'ticket' OR covers_until IS NULL)
 );
 
 CREATE TABLE tests (

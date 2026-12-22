@@ -15,7 +15,7 @@ export async function rebuildDatabase(db, now) {
   await seedDatabase(db, now);
 }
 
-/** Builds the database only if it holds nothing at all. Returns whether it did. */
+/** Builds the database only if it has no tables or views. Returns whether it did. */
 export async function buildIfEmpty(db, now) {
   const { rowCount } = await db.query(
     `SELECT 1 FROM pg_class JOIN pg_namespace ON pg_namespace.oid = pg_class.relnamespace
