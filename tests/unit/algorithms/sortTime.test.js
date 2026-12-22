@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  calculateDueAt,
+  calculateSortTime,
+  canMoveToAnotherDoctor,
+  hasHeadStart,
+} from '../../../lib/algorithms/sortTime.js';
+import { at } from './helpers.js';
+
+function arrive(details) {
+  return { kind: 'walk_in', arrivedAt: at('10:15'), appointmentAt: null, isPriority: false, ...details };
+}
+
+test('a walk-in is sorted by check-in time and is never due', () => {
+  assert.equal(calculateSortTime(arrive()), at('10:15'));
+  assert.equal(calculateDueAt(arrive()), null);
+});
+
+for (const kind of ['booking', 'follow_up']) {
+  test(`a ${kind} that is early uses the appointment time`, () => {
+    const early = arrive({ kind, arrivedAt: at('10:30'), appointmentAt: at('11:00') });
+    assert.equal(calculateSortTime(early), at('11:00'));
+    assert.equal(calculateDueAt(early), at('11:00'));
+  });
+
+  test(`a ${kind} exactly 10 minutes late keeps the appointment`, () => {
+    const late = arrive({ kind, arrivedAt: at('11:10'), appointmentAt: at('11:00') });
+    assert.equal(calculateSortTime(late), at('11:00'));
+    assert.equal(calculateDueAt(late), at('11:00'));
+  });
+
+  test(`a ${kind} 11 minutes late is sorted by check-in and is never due`, () => {
+    const late = arrive({ kind, arrivedAt: at('11:11'), appointmentAt: at('11:00') });
+    assert.equal(calculateSortTime(late), at('11:11'));
+    assert.equal(calculateDueAt(late), null);
+  });
+}
+
+test('a lab return and a transfer each get 20 minutes', () => {
+  assert.equal(calculateSortTime(arrive({ kind: 'lab_return' })), at('09:55'));
+  assert.equal(calculateSortTime(arrive({ kind: 'transfer' })), at('09:55'));
+});
+
+test('a senior walk-in gets 20 minutes', () => {
+  assert.equal(calculateSortTime(arrive({ isPriority: true })), at('09:55'));
+});
+
+test('a senior back from the lab gets 20 minutes, not 40', () => {
+  const senior = arrive({ kind: 'lab_return', isPriority: true });
+  assert.equal(calculateSortTime(senior), at('09:55'));
+  assert.equal(hasHeadStart(senior), true);
+});
+
+test('priority moves an appointment up the line, but not the time it is due', () => {
+  const senior = arrive({ kind: 'booking', appointmentAt: at('11:00'), isPriority: true });
+  assert.equal(calculateSortTime(senior), at('10:40'));
+  assert.equal(calculateDueAt(senior), at('11:00'));
+});
+
+test('only walk-ins and late bookings can move to another doctor', () => {
+  const late = { arrivedAt: at('11:30'), appointmentAt: at('11:00') };
+  const onTime = { arrivedAt: at('10:50'), appointmentAt: at('11:00') };
+
+  assert.equal(canMoveToAnotherDoctor(arrive()), true);
+  assert.equal(canMoveToAnotherDoctor(arrive({ kind: 'booking', ...late })), true);
+  assert.equal(canMoveToAnotherDoctor(arrive({ kind: 'booking', ...onTime })), false);
+  assert.equal(canMoveToAnotherDoctor(arrive({ kind: 'follow_up', ...late })), false);
+  assert.equal(canMoveToAnotherDoctor(arrive({ kind: 'lab_return' })), false);
+  assert.equal(canMoveToAnotherDoctor(arrive({ kind: 'transfer' })), false);
+});
