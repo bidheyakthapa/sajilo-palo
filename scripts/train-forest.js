@@ -62,7 +62,7 @@ function showComparisons() {
   console.log('\nMinutes better than another method, with a 95% range. A range with 0 in it is a tie');
   const forests = Object.keys(INPUT_SETS).map((name) => `forest, ${name}`);
   const pairs = [...forests, LINE].map((method) => [method, BY_TYPE]);
-  pairs.push(['forest, more', LINE]);
+  pairs.push(['forest, more', LINE], ['forest, more-no-cancer', LINE]);
 
   const rows = pairs.map(([method, other]) => {
     const result = compareMethods(test, predictions[method], predictions[other], createRandom(seed));
