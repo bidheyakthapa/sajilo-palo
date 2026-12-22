@@ -1,10 +1,19 @@
-import { PageHeading } from '@/components/ui/PageHeading';
+import { PhoneScreen } from '@/components/patient/PhoneScreen';
+import { Button } from '@/components/ui/Button';
 
-export default function HomePage() {
+/** Both links lead to a sign-in, or straight inside for someone who is signed in. */
+export default function FirstPage() {
   return (
-    <main className="mx-auto max-w-md px-6 py-10">
-      <PageHeading title="Sajilo Palo" />
-      <p className="mt-3">The queue system for Sajilo Hospital. The first screens are being built.</p>
-    </main>
+    <PhoneScreen>
+      <h1 className="text-title font-bold">See your turn without standing in line</h1>
+      <div className="mt-auto flex flex-col gap-3.5 pt-8">
+        <Button href="/patient" arrow>
+          I am a patient
+        </Button>
+        <Button href="/staff" look="soft" arrow>
+          I work here
+        </Button>
+      </div>
+    </PhoneScreen>
   );
 }

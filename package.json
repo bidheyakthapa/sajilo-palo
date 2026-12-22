@@ -16,7 +16,8 @@
     "test:integration": "node --import ./tests/support/alias.js --env-file-if-exists=.env --test \"tests/integration/**/*.test.js\"",
     "db:setup": "node --import ./tests/support/alias.js --env-file-if-exists=.env db/setup.js",
     "db:reset": "node --import ./tests/support/alias.js --env-file-if-exists=.env db/reset.js",
-    "db:scenario": "node --import ./tests/support/alias.js --env-file-if-exists=.env db/scenario.js"
+    "db:scenario": "node --import ./tests/support/alias.js --env-file-if-exists=.env db/scenario.js",
+    "forest": "node scripts/train-forest.js"
   },
   "dependencies": {
     "@fontsource-variable/anek-devanagari": "^5.3.1",
