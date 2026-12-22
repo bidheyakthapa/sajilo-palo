@@ -38,7 +38,7 @@ test('with 1 person waiting, goes to the end', () => {
   assert.deepEqual(callingOrder(missed, walkIns.slice(0, 1)), [2, 1]);
 });
 
-test('with nobody waiting, keeps the same sort time', () => {
+test('with nobody waiting, nothing changes', () => {
   assert.deepEqual(moveBackAfterMiss(missed, [], now), missed);
 });
 
@@ -46,22 +46,28 @@ test('the order of the array does not matter', () => {
   assert.deepEqual(callingOrder(missed, walkIns.toReversed()), [2, 3, 1, 4]);
 });
 
-test('an appointment that misses its call is no longer due', () => {
+test('an appointment behind two walk-ins is no longer due', () => {
   const appointment = makeDue(1, '11:00');
   assert.equal(moveBackAfterMiss(appointment, walkIns, now).dueAt, null);
   assert.deepEqual(callingOrder(appointment, walkIns), [2, 3, 1, 4]);
 });
 
-test('a due appointment counts as one of the two people', () => {
-  assert.deepEqual(callingOrder(missed, [...walkIns, makeDue(5, '11:00')]), [5, 2, 1, 3, 4]);
-});
+test('behind two due appointments, is called right after them and before the walk-ins', () => {
+  const b = makeDue(5, '10:40');
+  const e = makeDue(6, '11:00');
+  const others = [b, e, ...['10:20', '10:30', '10:35'].map((clock, index) =>
+    makePatient({ id: index + 2, sortTime: at(clock) }),
+  )];
 
-test('behind two due appointments, still goes before the walk-ins', () => {
-  const others = [...walkIns, makeDue(5, '11:00'), makeDue(6, '11:05')];
+  assert.equal(moveBackAfterMiss(missed, others, now).dueAt, at('11:00'));
   assert.deepEqual(callingOrder(missed, others), [5, 6, 1, 2, 3, 4]);
 });
 
-test('with only due appointments waiting, goes to the end', () => {
+test('with one due appointment, goes behind it and one walk-in', () => {
+  assert.deepEqual(callingOrder(missed, [...walkIns, makeDue(5, '11:00')]), [5, 2, 1, 3, 4]);
+});
+
+test('with three due appointments, goes between the second and the third', () => {
   const others = [makeDue(5, '10:45'), makeDue(6, '11:00'), makeDue(7, '11:05')];
-  assert.deepEqual(callingOrder(missed, others), [5, 6, 7, 1]);
+  assert.deepEqual(callingOrder(missed, others), [5, 6, 1, 7]);
 });
