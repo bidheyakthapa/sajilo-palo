@@ -49,8 +49,8 @@ test('the page shows the doctor, the room, their week, and the fee', async () =>
 });
 
 test('only times with the same doctor are listed, free until the ticket runs out', async () => {
-  const { doctorName, otherDoctors, days } = await readTimes();
-  assert.deepEqual([doctorName, otherDoctors], ['Dr. Sharma', []]);
+  const { doctorName, doctors, days } = await readTimes();
+  assert.deepEqual([doctorName, doctors.length], ['Dr. Sharma', 1]);
   assert.deepEqual(days.slice(0, 4).map(({ date, fee }) => [date, fee]), [
     ['2026-12-22', 0],
     ['2026-12-24', 0],
@@ -106,9 +106,12 @@ test('another doctor may be chosen only when the own doctor is away', async () =
 
   await addLeave('Dr. Sharma', '2026-12-29', '2026-12-29');
   assert.equal((await read()).isDoctorAway, true);
-  const { awayDoctorName, otherDoctors, days } = await readTimes();
+  const { awayDoctorName, doctors, days } = await readTimes();
   assert.equal(awayDoctorName, 'Dr. Sharma');
-  assert.deepEqual(otherDoctors.map(({ name }) => name), ['Dr. Karki', 'Dr. Thapa', 'Dr. Rana']);
+  assert.deepEqual(
+    doctors.map(({ name }) => name),
+    ['Dr. Sharma', 'Dr. Karki', 'Dr. Thapa', 'Dr. Rana'],
+  );
   assert.ok(!days.some(({ date }) => date === '2026-12-29'));
 
   assert.equal((await readTimes(`doctorId=${doctorId}`)).doctorName, 'Dr. Thapa');
@@ -130,8 +133,8 @@ test('when the doctor has left, there are only other doctors', async () => {
 
   const { isDoctorAway, doctorWeek } = await read();
   assert.deepEqual([isDoctorAway, doctorWeek], [true, null]);
-  const { days, otherDoctors } = await readTimes();
-  assert.deepEqual([days, otherDoctors.length], [[], 3]);
+  const { days, doctors } = await readTimes();
+  assert.deepEqual([days, doctors.length], [[], 4]);
   for (const day of schedule) await insertRow(getPool(), 'schedules', day);
 });
 

@@ -15,17 +15,20 @@ const SIZES = {
   huge: 'min-h-23 rounded-button px-5.5 pt-2 text-large',
 };
 
-const DANGER_LINK = 'min-h-12 font-medium text-danger underline decoration-1 underline-offset-5';
+const LINK = 'min-h-12 font-medium underline decoration-1 underline-offset-5';
+const LINK_COLOURS = { danger: 'text-danger', link: 'text-ink' };
 
 /**
  * A button, or a link that looks like one when `href` is given.
- * `look` is primary, soft, danger, or marked for a second button that needs attention now. `keyHint` only shows a key such as "Enter".
+ * `look` is primary, soft, danger or link for underlined text, or marked for a second button that needs attention now. `keyHint` only shows a key such as "Enter".
  * The page itself must listen for that key.
  */
 export function Button({ look = 'primary', size = 'large', arrow, keyHint, href, children, ...rest }) {
   const Element = href ? Link : 'button';
   const target = href ? { href } : { type: 'button' };
-  const style = look === 'danger' ? DANGER_LINK : `w-full ${LOOKS[look]} ${SIZES[size]}`;
+  const style = LINK_COLOURS[look]
+    ? `${LINK} ${LINK_COLOURS[look]}`
+    : `w-full ${LOOKS[look]} ${SIZES[size]}`;
   const position = arrow || keyHint ? 'justify-between text-left' : 'justify-center text-center';
 
   return (
