@@ -22,8 +22,18 @@ export function printComparison(title, columns, comparison) {
 function describeResult({ average: middle, lowDay, highDay, difference, margin }, isFirst) {
   const days = `${middle.toFixed(1)} (${lowDay.toFixed(0)} to ${highDay.toFixed(0)})`;
   if (isFirst) return days;
-  const sign = difference > 0 ? '+' : '';
-  return `${days}, ${sign}${difference.toFixed(1)} ± ${margin.toFixed(1)}`;
+  return `${days}, ${describeDifference(difference)} ± ${roundUp(margin).toFixed(1)}`;
+}
+
+function describeDifference(difference) {
+  const rounded = Math.round(difference * 10) / 10;
+  if (rounded === 0) return '0.0';
+  return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)}`;
+}
+
+// Rounded up, so that a small margin is never shown as no margin at all.
+function roundUp(margin) {
+  return Math.ceil(margin * 10) / 10;
 }
 
 export const promiseHeadings = [
