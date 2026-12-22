@@ -8,7 +8,7 @@ import { bookingSchema } from '@/lib/validation/booking';
 
 /** The last step of booking. The list refreshes, so a time that someone takes goes away. */
 export function TimeStep({ person, clinic, onBooked, onBack }) {
-  const path = `/api/appointments/times?departmentId=${clinic.id}`;
+  const path = `/api/appointments/times?patientId=${person.id}&departmentId=${clinic.id}`;
   const { data, error, refresh } = useLiveData(path);
 
   return (
