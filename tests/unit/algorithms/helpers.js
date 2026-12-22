@@ -21,6 +21,11 @@ export function makeArrival(id, details) {
   });
 }
 
+/** People waiting whose visits take these many minutes. */
+export function makeLine(...minutes) {
+  return minutes.map((predictedMinutes, index) => makePatient({ id: index + 1, predictedMinutes }));
+}
+
 /** An open station with nobody in it. Give only the parts that matter to the test. */
 export function makeStation(details) {
   return {
