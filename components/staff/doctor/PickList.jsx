@@ -12,9 +12,12 @@ export function PickList({ title, items, chosenIds, onToggle }) {
   const [search, setSearch] = useState('');
   const headingId = useId();
 
+  // A button for one hidden choice would take as much room as the choice itself.
+  const hasMore = items.length > FIRST_ONES + 1;
   const typed = search.trim().toLowerCase();
   const isShown = (item, index) => {
     if (chosenIds.includes(item.id)) return true;
+    if (!hasMore) return true;
     return isOpen ? item.name.toLowerCase().includes(typed) : index < FIRST_ONES;
   };
   const shown = items.filter(isShown);
@@ -47,7 +50,7 @@ export function PickList({ title, items, chosenIds, onToggle }) {
             {name}
           </Chip>
         ))}
-        {items.length > FIRST_ONES && (
+        {hasMore && (
           <Chip aria-expanded={isOpen} onClick={toggleList}>
             {isOpen ? 'Fewer' : 'More'}
           </Chip>

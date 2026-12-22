@@ -1,0 +1,68 @@
+import { ArrowRight } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
+import { useAction } from '@/lib/api/useAction';
+
+/** The whole phone in teal: where to go now. It works for a room, a lab desk and a pharmacy counter. */
+export function TurnScreen({ ticket, error, onComing, refresh }) {
+  const { id, code, patientName, place } = ticket;
+  const { run, isBusy } = useAction({ onError: refresh });
+  const { word, number } = splitName(place.roomName ?? place.stationName);
+
+  function askForMoreTime() {
+    run(`/api/ticket/${id}/more-time`, {}, () => {
+      toast.success('Two people go first. We call you again.');
+      refresh();
+    });
+  }
+
+  return (
+    <div className="min-h-dvh bg-brand text-white">
+      <ConnectionNotice error={error} />
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-8.5 pb-6">
+        <div className="flex items-start justify-between text-subtitle leading-tight font-semibold">
+          <p role="alert">
+            {patientName}, it is
+            <br />
+            your turn
+          </p>
+          <p className="text-title font-extrabold">{code}</p>
+        </div>
+        <div className="my-auto py-6">
+          <p className="text-code font-medium">Go now to</p>
+          <h1 className="font-extrabold">
+            <span className="-ml-1 block text-number">{word}</span>
+            {number && <span className="mt-15 -ml-3 block text-room">{number}</span>}
+          </h1>
+        </div>
+        <div className="flex flex-col gap-3">
+          <p className="font-medium">
+            {place.stationName} will wait {place.minutesToCome} minutes
+          </p>
+          <button
+            type="button"
+            onClick={onComing}
+            className="flex min-h-19 items-center justify-between rounded-button bg-white px-5.5 pt-2 text-code font-semibold text-ink"
+          >
+            I am coming
+            <ArrowRight aria-hidden="true" size={26} className="-mt-2" />
+          </button>
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={askForMoreTime}
+            className="min-h-15 rounded-md border-2 border-white pt-1.5 font-semibold"
+          >
+            I need more time, let 2 people go
+          </button>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/** 'Room 2' gives the word and the big number under it. */
+function splitName(name) {
+  const [, word, number] = name.match(/^(.*?)\s*(\d+)$/) ?? [null, name, null];
+  return { word, number };
+}
