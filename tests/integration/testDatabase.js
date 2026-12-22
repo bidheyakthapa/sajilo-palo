@@ -1,9 +1,9 @@
 import { after, before } from 'node:test';
 import pg from 'pg';
-import { rebuildWithScenario } from '../../db/build.js';
-import { createDatabase } from '../../db/createDatabase.js';
-import { closePool } from '../../lib/db/pool.js';
-import { withTransaction } from '../../lib/db/transaction.js';
+import { rebuildWithScenario } from '@/db/build';
+import { createDatabase } from '@/db/createDatabase';
+import { closePool } from '@/lib/db/pool';
+import { withTransaction } from '@/lib/db/transaction';
 
 /** A Tuesday morning when all three Medicine doctors are at work. */
 export const NOW = new Date('2026-12-22T10:41:00+05:45');

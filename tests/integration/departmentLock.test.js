@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
-import { findByName } from '../../db/seed/rows.js';
-import { callStop } from '../../db/seed/tickets.js';
-import { lockDepartments } from '../../lib/db/lockDepartments.js';
-import { getPool } from '../../lib/db/pool.js';
-import { withTransaction } from '../../lib/db/transaction.js';
-import { findOpenStops, moveStop } from '../../lib/repositories/stops.js';
-import { NOW, setUpTestDatabase } from './testDatabase.js';
+import { findByName } from '@/db/seed/rows';
+import { callStop } from '@/db/seed/tickets';
+import { lockDepartments } from '@/lib/db/lockDepartments';
+import { getPool } from '@/lib/db/pool';
+import { withTransaction } from '@/lib/db/transaction';
+import { findOpenStops, moveStop } from '@/lib/repositories/stops';
+import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 setUpTestDatabase('lock', 'least-work');
 

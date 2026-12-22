@@ -1,6 +1,6 @@
-import { hashPin } from './hashPin.js';
-import { findByName, insertRow } from './rows.js';
-import { testPin } from './testPin.js';
+import { hashPin } from '@/db/seed/hashPin';
+import { findByName, insertRow } from '@/db/seed/rows';
+import { testPin } from '@/db/seed/testPin';
 
 /** Staff who are not doctors. `desk` is where they already sit when the day starts. */
 const STAFF = [

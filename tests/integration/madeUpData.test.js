@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { scryptSync } from 'node:crypto';
 import { test } from 'node:test';
 import pg from 'pg';
-import { rebuildDatabase, rebuildWithScenario } from '../../db/build.js';
-import { createDatabase } from '../../db/createDatabase.js';
-import { getPool } from '../../lib/db/pool.js';
-import { withTransaction } from '../../lib/db/transaction.js';
-import { readDepartmentLine } from '../../lib/repositories/departmentLine.js';
-import { dateInNepal } from '../../lib/time/clock.js';
-import { setUpTestDatabase } from './testDatabase.js';
+import { rebuildDatabase, rebuildWithScenario } from '@/db/build';
+import { createDatabase } from '@/db/createDatabase';
+import { getPool } from '@/lib/db/pool';
+import { withTransaction } from '@/lib/db/transaction';
+import { readDepartmentLine } from '@/lib/repositories/departmentLine';
+import { dateInNepal } from '@/lib/time/clock';
+import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 setUpTestDatabase('data');
 

@@ -1,5 +1,5 @@
-import { fillBusyDay } from './busy-day.js';
-import { fillLeastWork } from './least-work.js';
+import { fillBusyDay } from '@/db/scenarios/busy-day';
+import { fillLeastWork } from '@/db/scenarios/least-work';
 
 /** The names that `npm run db:scenario` accepts. Each function starts from the seeded hospital. */
 export const SCENARIOS = {

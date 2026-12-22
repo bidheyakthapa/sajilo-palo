@@ -1,4 +1,4 @@
-import { insertRow } from './rows.js';
+import { insertRow } from '@/db/seed/rows';
 
 const FAMILIES = [
   {

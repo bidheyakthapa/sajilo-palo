@@ -1,8 +1,8 @@
-import { dateInNepal } from '../../lib/time/clock.js';
-import { minutesBefore } from '../seed/dates.js';
-import { findByName, insertRow } from '../seed/rows.js';
-import { addFinishedVisit, addPayment, addStop, addTicket } from '../seed/tickets.js';
-import { callIfNeeded } from './doctorLine.js';
+import { dateInNepal } from '@/lib/time/clock';
+import { minutesBefore } from '@/db/seed/dates';
+import { findByName, insertRow } from '@/db/seed/rows';
+import { addFinishedVisit, addPayment, addStop, addTicket } from '@/db/seed/tickets';
+import { callIfNeeded } from '@/db/scenarios/doctorLine';
 
 const MINUTES_AT = { payment: 3, lab: 5, pharmacy: 4 };
 

@@ -1,7 +1,7 @@
-import { dateInNepal } from '../../lib/time/clock.js';
-import { addFollowUp } from '../seed/appointments.js';
-import { minutesBefore } from '../seed/dates.js';
-import { addStop, addTicket, callStop } from '../seed/tickets.js';
+import { dateInNepal } from '@/lib/time/clock';
+import { addFollowUp } from '@/db/seed/appointments';
+import { minutesBefore } from '@/db/seed/dates';
+import { addStop, addTicket, callStop } from '@/db/seed/tickets';
 
 /**
  * Puts a walk-in in a doctor's line. `arrived`, `called` and `started` are minutes ago.

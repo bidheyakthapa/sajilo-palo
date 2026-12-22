@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { minutesBefore } from '../../db/seed/dates.js';
-import { findByName, insertRow } from '../../db/seed/rows.js';
-import { addStop, addTicket, callStop } from '../../db/seed/tickets.js';
-import { NOW, setUpTestDatabase, withRollback } from './testDatabase.js';
+import { minutesBefore } from '@/db/seed/dates';
+import { findByName, insertRow } from '@/db/seed/rows';
+import { addStop, addTicket, callStop } from '@/db/seed/tickets';
+import { NOW, setUpTestDatabase, withRollback } from '@/tests/integration/testDatabase';
 
 setUpTestDatabase('rules');
 

@@ -1,11 +1,11 @@
-import { dateInNepal } from '../../lib/time/clock.js';
-import { minutesBefore } from '../seed/dates.js';
-import { addPatient } from '../seed/patients.js';
-import { findByName, insertRow } from '../seed/rows.js';
-import { addStop, addTicket } from '../seed/tickets.js';
-import { addAfterDoctor } from './afterDoctor.js';
-import { MORE_PATIENTS } from './busyDayPatients.js';
-import { addFollowUpInLine, addWalkIn, callIfNeeded } from './doctorLine.js';
+import { dateInNepal } from '@/lib/time/clock';
+import { minutesBefore } from '@/db/seed/dates';
+import { addPatient } from '@/db/seed/patients';
+import { findByName, insertRow } from '@/db/seed/rows';
+import { addStop, addTicket } from '@/db/seed/tickets';
+import { addAfterDoctor } from '@/db/scenarios/afterDoctor';
+import { MORE_PATIENTS } from '@/db/scenarios/busyDayPatients';
+import { addFollowUpInLine, addWalkIn, callIfNeeded } from '@/db/scenarios/doctorLine';
 
 const PARACETAMOL = { name: 'Paracetamol 500 mg' };
 const CETIRIZINE = { name: 'Cetirizine 10 mg', times: 'night', days: 5 };
