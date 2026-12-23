@@ -19,8 +19,8 @@ export function NotesFields({ form }) {
           {...field('privateNotes')}
         />
       </div>
-      <div>
-        <p className="mb-2 text-label font-semibold text-muted">Tap to fill in</p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="text-label font-semibold text-muted">Tap to fill in</p>
         <div className="flex flex-wrap gap-2">
           {QUICK_TEXTS.map(({ label, text }) => (
             <Chip
