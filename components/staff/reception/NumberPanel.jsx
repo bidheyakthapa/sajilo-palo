@@ -14,7 +14,9 @@ export function NumberPanel({ patient, onDone, onReportReady, onForgetPatient })
   }
 
   return (
-    <section className="flex flex-col gap-4 lg:border-l lg:border-line lg:pl-11">
+    // On a low screen the bar with "Print number" lies over the form. The margin makes the browser
+    // scroll a field that gets the focus above that bar.
+    <section className="flex flex-col gap-4 lg:border-l lg:border-line lg:pl-11 lg:[&_:is(input,[aria-pressed])]:scroll-mb-24">
       {patient ? (
         <KnownPatientForm
           key={patient.patientId}
