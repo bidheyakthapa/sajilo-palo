@@ -4,7 +4,7 @@ import pg from 'pg';
 import { rebuildWithScenario } from '@/db/build';
 import { createDatabase } from '@/db/createDatabase';
 import { testPin } from '@/db/seed/testPin';
-import { closePool, getDatabaseUrl } from '@/lib/db/pool';
+import { closePool, getDatabaseUrl, getPool } from '@/lib/db/pool';
 import { withTransaction } from '@/lib/db/transaction';
 import { makeCheckInCode } from '@/lib/qr';
 import { dateInNepal, formatTime } from '@/lib/time/clock';
@@ -24,6 +24,7 @@ const { values: options } = parseArgs({
   },
 });
 const LENGTH_MINUTES = 105;
+const SITA = '9800000001';
 const THIS_COMPUTER = ['localhost', '127.0.0.1', '::1', '[::1]'];
 
 const speed = Number(options.speed);
@@ -69,6 +70,7 @@ async function runDemo() {
   if (!(speed >= 1 && speed <= 60)) throw new DemoError('--speed must be a number from 1 to 60.');
   const database = checkDatabase();
   await checkWebsite();
+  await checkSameDatabase(database);
 
   console.log(`The demo deletes everything in the database "${database}" and starts a new day.`);
   const answer = await ask('Type yes to go on: ');
@@ -103,12 +105,33 @@ function checkDatabase() {
 }
 
 async function checkWebsite() {
+  if (!/^https?:\/\//.test(options.site)) {
+    throw new DemoError('Write the address with http://, such as http://localhost:3100.');
+  }
   if (!THIS_COMPUTER.includes(new URL(options.site).hostname)) {
     throw new DemoError('Refused. The website must run on this computer.');
   }
   if (await website.canMoveClock()) return;
   throw new DemoError(
     'The website does not let the demo move its clock. Put ALLOW_TEST_CLOCK=true in .env, and start it with npm run dev.',
+  );
+}
+
+/**
+ * Before anything is deleted, makes sure that the website uses the very database that we empty.
+ * The website saves a new sign-in code for Sita, and we look whether it arrived here.
+ */
+async function checkSameDatabase(database) {
+  const code = await website.askForCode(SITA).catch((error) => {
+    if (!(error instanceof Refusal)) throw error;
+    throw new DemoError('The website cannot use its database. Run npm run db:setup first.');
+  });
+  const { rows } = await getPool()
+    .query('SELECT code FROM login_codes WHERE phone = $1', [SITA])
+    .catch(() => ({ rows: [] }));
+  if (rows[0]?.code === code) return;
+  throw new DemoError(
+    `Refused. The website uses another database than "${database}". Start it again from this folder.`,
   );
 }
 
@@ -135,7 +158,7 @@ Open these now. Everything here is made up.
 
   Waiting room   ${options.site}/screen/waiting-room   choose Medicine
   Your doctor    ${options.site}/staff/sign-in   Dr. Sharma, number 1002, PIN ${testPin('1002')}
-  Your patient   ${options.site}/patient/sign-in   Sita, phone 9800000001
+  Your patient   ${options.site}/patient/sign-in   Sita, phone ${SITA}
                  Then take a number. Scan the code at reception, or open
                  ${link}`);
 }
