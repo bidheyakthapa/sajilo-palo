@@ -60,7 +60,7 @@ function checkOneDay(dayType, seed, dayNumber, { today, usualDayType = dayType, 
       })),
     );
   };
-  playDay(makeDay(dayType, seed, dayNumber, today), ourMethod, { time, look });
+  playDay(makeDay(dayType, seed, dayNumber, today), ourMethod, [{ time, look }]);
   return guesses.map((guess) => ({ dayNumber, ...compareWithReality(guess) }));
 }
 

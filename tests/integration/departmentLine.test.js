@@ -33,8 +33,8 @@ test('the least-work scenario has the exact minutes from the plan', () =>
   withRollback(async (db) => {
     const { sharma, thapa } = await readMedicine(db);
     const started = (minutes) => minutesBefore(NOW, minutes).getTime();
-    assert.deepEqual(sharma.currentPatient, { startedAt: started(6), predictedMinutes: 10 });
-    assert.deepEqual(thapa.currentPatient, { startedAt: started(3), predictedMinutes: 10 });
+    assert.deepEqual(sharma.currentPatient, { startedAt: started(6), predictedMinutes: 10, mayNeedLab: true });
+    assert.deepEqual(thapa.currentPatient, { startedAt: started(3), predictedMinutes: 10, mayNeedLab: true });
     assert.deepEqual(minutesOf(sharma), [11, 6]);
     assert.deepEqual(minutesOf(thapa), [10, 10, 6]);
   }));
@@ -141,7 +141,10 @@ test('someone with no station is listed apart until a station takes them', () =>
 
     const before = await readMedicine(db);
     assert.deepEqual(before.withoutStation, [
-      { id: stopId, sortTime: NOW.getTime(), dueAt: null, predictedMinutes: 8.5, canMove: true },
+      {
+        id: stopId, sortTime: NOW.getTime(), dueAt: null, predictedMinutes: 8.5, canMove: true,
+        hasMissed: false, mayNeedLab: true,
+      },
     ]);
 
     assert.equal(await moveStop(db, stopId, before.karki.id), true);

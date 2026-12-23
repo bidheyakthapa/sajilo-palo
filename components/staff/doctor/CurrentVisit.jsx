@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import toast from 'react-hot-toast';
 import { NobodyCalled } from '@/components/staff/counter/NobodyCalled';
 import { CalledPatient } from '@/components/staff/doctor/CalledPatient';
+import { DayOver } from '@/components/staff/doctor/DayOver';
 import { PatientCard } from '@/components/staff/doctor/PatientCard';
 import { VisitForm } from '@/components/staff/doctor/VisitForm';
 import { EmptyState } from '@/components/ui/ScreenStates';
@@ -25,6 +26,9 @@ export function CurrentVisit(props) {
         </EmptyState>
       </div>
     );
+  }
+  if (!current && status === 'open' && screen.isDayOver) {
+    return <DayOver screen={screen} isBusy={isBusy} onCallNext={callNext} />;
   }
   if (!current) {
     return status === 'open' ? (
@@ -51,7 +55,12 @@ export function CurrentVisit(props) {
           onError={onError}
         />
       ) : (
-        <CalledPatient patient={current} isOpen={status === 'open'} send={send} isBusy={isBusy} />
+        <CalledPatient
+          patient={current}
+          callsOthers={status === 'open' && !screen.isPastHours}
+          send={send}
+          isBusy={isBusy}
+        />
       )}
     </Fragment>
   );

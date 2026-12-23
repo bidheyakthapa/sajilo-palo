@@ -46,7 +46,8 @@
   --text-title--line-height: 1.02;
   --text-title--letter-spacing: -0.4px;
   --text-welcome: 52px;
-  --text-expected: 53px;
+  /* A range such as '10:00 to 10:40' must fit on one line of a narrow phone. */
+  --text-expected: min(53px, 14.4vw);
   --text-expected--line-height: 1;
   --text-expected--letter-spacing: -1.3px;
   --text-ticket: 64px;
