@@ -118,3 +118,10 @@ test('after success nobody can type until the page unlocks the form', async (t) 
   form.unlock();
   assert.equal(canType(form), true);
 });
+
+test('before the script runs, the button is off and the browser never sends the form', () => {
+  const { isSending, formProps } = openForm(); // drawn as on the server
+  assert.equal(isSending, true);
+  assert.equal(formProps.method, 'dialog');
+  assert.equal(formProps['aria-busy'], false); // but it can be filled in already
+});
