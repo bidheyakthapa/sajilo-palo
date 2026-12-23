@@ -85,6 +85,28 @@ async function countSeeded(db) {
   return rows[0].count;
 }
 
+test('payment and lab times that are far too long do not count', () =>
+  withRollback(async (db) => {
+    for (const date of DAYS) {
+      for (let number = 0; number < 5; number += 1) await addPastVisit(db, date, { isBackFromLab: true });
+    }
+    const usual = await read(db);
+    assert.ok(usual.labMinutes.length === 25 && usual.labMinutes.every((minutes) => minutes === 40));
+    // One clerk forgot to press Paid for two hours, and one report took until the evening.
+    await db.query(
+      `UPDATE stops SET finished_at = joined_at + interval '2 hours'
+       WHERE id = (SELECT min(stops.id) FROM stops JOIN stations ON stations.id = station_id
+         WHERE stations.name = 'Window 1')`,
+    );
+    await db.query(
+      `UPDATE stops SET joined_at = joined_at + interval '6 hours'
+       WHERE id = (SELECT max(stops.id) FROM stops JOIN stations ON stations.id = station_id
+         WHERE stations.name = 'Dr. Sharma')`,
+    );
+    const facts = await read(db);
+    assert.deepEqual([facts.paymentMinutes.length, facts.labMinutes.length], [24, 24]);
+  }));
+
 test('today does not count, because it is not over', () =>
   withRollback(async (db) => {
     const before = await read(db);
