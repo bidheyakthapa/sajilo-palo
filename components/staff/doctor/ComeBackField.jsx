@@ -16,10 +16,10 @@ export function ComeBackField({ today, values, bookedAt, error, returnTime }) {
 
   return (
     <div role="group" aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h2 id={headingId} className="font-bold">
-        Come back in
-      </h2>
       <div className="flex flex-wrap items-center gap-2">
+        <h2 id={headingId} className="mr-2 font-bold">
+          Come back in
+        </h2>
         {bookedAt && (
           <Chip
             chosen={comeBack === BOOKED_ALREADY}
