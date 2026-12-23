@@ -105,6 +105,11 @@ test('another day: the time that was shown is booked with the same doctor', asyn
   assert.deepEqual([visit.name, visit.kind], ['Dr. Sharma', 'follow_up']);
   assert.equal(visit.starts_at.toISOString(), startsAt);
   assert.equal(await readTicketStatus(ticketId), 'cancelled');
+
+  // The page that is still open must not send them to take a new number.
+  assert.equal((await call(readTicket, cookie)).body.bookedFor, startsAt);
+  await query(`UPDATE appointments SET status = 'cancelled' WHERE id = $1`, [visit.id]);
+  assert.equal((await call(readTicket, cookie)).body.bookedFor, null);
 });
 
 test('reception can choose for someone without a phone', async () => {
