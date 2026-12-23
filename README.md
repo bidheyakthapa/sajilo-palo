@@ -69,6 +69,7 @@ Open `/screen/waiting-room` on any computer or TV and choose the department. It 
 | `npm run lint` | Looks for common mistakes in the code |
 | `npm test` | Runs the unit tests, which need nothing else running |
 | `npm run simulate` | Plays thousands of made-up days and compares the queue rules. Takes about a minute and a half. Add `-- --days 10000` for a longer run |
+| `npm run demo` | Deletes everything in your database, then plays a morning in fast motion on the running website. Needs `ALLOW_TEST_CLOCK=true` in `.env` and `npm run dev` |
 | `npm run test:integration` | Runs the tests that need the database. They make their own, so your data is safe |
 | `npm run db:reset` | Deletes everything in your database and puts the made-up data back |
 | `npm run db:scenario busy-day` | Resets, then fills the lines. Also `empty-day` and `least-work` |
