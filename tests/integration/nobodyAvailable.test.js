@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { GET as listClinics } from '@/app/api/clinics/route';
+import { POST as checkInAtReception } from '@/app/api/reception/check-in/route';
 import { callRoute } from '@/tests/integration/callRoute';
 import {
+  idOf,
   putInLine,
   query,
   readLastStop,
@@ -10,7 +12,7 @@ import {
   sendEveryoneHome,
   takeNumber,
 } from '@/tests/integration/hospital';
-import { moveClockTo } from '@/tests/integration/signIn';
+import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
 import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 setUpTestDatabase('nobody_available');
@@ -20,6 +22,7 @@ beforeEach(async () => {
 });
 
 const SITA = '9800000001';
+const NO_EYE_DOCTOR = 'No eye doctor is here today. You can book a time.';
 
 test('near closing time walk-ins are stopped, and the list says so too', async () => {
   const cookie = await scannedCookie(SITA);
@@ -42,12 +45,12 @@ test('near closing time walk-ins are stopped, and the list says so too', async (
   }
 });
 
-test('on a day with no doctor there is no number', async () => {
+test('when the only doctor has left there is no number', async () => {
   const cookie = await scannedCookie(SITA);
   await query(`UPDATE stations SET status = 'closed' WHERE name = 'Dr. Lama'`);
   const { status, body } = await takeNumber(cookie, 'Sita Rai', 'Eye');
   await query(`UPDATE stations SET status = 'open' WHERE name = 'Dr. Lama'`);
-  assert.deepEqual([status, body.error.message], [409, 'No eye doctor is here today.']);
+  assert.deepEqual([status, body.error.message], [409, NO_EYE_DOCTOR]);
 });
 
 test('when no window is open, the patient waits for the next one that opens', async () => {
@@ -57,4 +60,29 @@ test('when no window is open, the patient waits for the next one that opens', as
   assert.equal(body.goTo, 'the payment windows');
   const stop = await readLastStop(body.ticketId);
   assert.deepEqual([stop.station, stop.can_move], [null, true]);
+});
+
+test('on a weekday when no eye doctor works, the list and the check-in say so', async () => {
+  moveClockTo(24 * 60); // Wednesday. Dr. Lama works on Tuesday and Thursday
+  const cookie = await scannedCookie(SITA);
+  const clinics = (await callRoute(listClinics, { cookie })).body;
+  const eye = clinics.find(({ name }) => name === 'Eye');
+  assert.deepEqual([eye.waitMinutes, eye.problem], [null, NO_EYE_DOCTOR]);
+  assert.equal(clinics.find(({ name }) => name === 'Medicine').problem, null);
+
+  const { status, body } = await takeNumber(cookie, 'Sita Rai', 'Eye');
+  assert.deepEqual([status, body.error.message], [409, NO_EYE_DOCTOR]);
+});
+
+test('reception hears what to tell the patient, because it cannot book for them', async () => {
+  moveClockTo(24 * 60);
+  const patientId = await idOf('patients', 'Hari Shrestha');
+  const departmentId = await idOf('departments', 'Eye');
+  const cookie = await staffCookie('2001');
+  const { status, body } = await callRoute(checkInAtReception, {
+    cookie,
+    body: { patientId, departmentId, hasCard: false },
+  });
+  const message = 'No eye doctor is here today. The patient can book a time on a phone.';
+  assert.deepEqual([status, body.error.message], [409, message]);
 });
