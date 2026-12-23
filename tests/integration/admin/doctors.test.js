@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { POST as letDoctorGo } from '@/app/api/admin/doctors/[id]/left/route';
 import { POST as staffSignIn } from '@/app/api/auth/staff-sign-in/route';
 import { callRoute } from '@/tests/integration/callRoute';
 import { idOf, query, sendEveryoneHome, takeNumber, scannedCookie } from '@/tests/integration/hospital';
@@ -115,4 +116,22 @@ test('a doctor with patients cannot change department, and one without can', asy
   assert.equal((await readDoctor(cookie, 'Dr. Rana')).departmentName, 'Skin');
   const [staff] = await query(`SELECT department_id FROM staff WHERE name = 'Dr. Rana'`);
   assert.equal(staff.department_id, skin);
+});
+
+test('saving a doctor and saying that they have left at the same moment never fails', async () => {
+  const department = await idOf('departments', 'Skin');
+  for (let round = 0; round < 8; round += 1) {
+    const name = `Dr. Round ${'abcdefgh'[round]}`;
+    const day = await dayIn('Room 9', 5, '07:00', '08:00');
+    const added = await addDoctor(cookie, await newDoctor({ staffNo: `12${round}0`, name, departmentId: department, days: [day], breaks: [] }));
+    const params = { id: String(added.body.id) };
+    const leave = (body) => callRoute(letDoctorGo, { cookie, params, body });
+    const { question } = (await leave({})).body;
+    const answers = await Promise.all([
+      saveDoctor(cookie, name, { days: [{ ...day, endsAt: '09:00' }] }),
+      leave({ agreedTo: question }),
+    ]);
+    for (const { status } of answers) assert.ok(status === 200 || status === 409, `status ${status}`);
+    assert.equal(answers[1].status, 200);
+  }
 });
