@@ -9,7 +9,8 @@ import { EmptyState } from '@/components/ui/ScreenStates';
 
 /** The left side of the doctor's screen: nobody, a called patient, or a visit. */
 export function CurrentVisit(props) {
-  const { screen, send, isBusy, draft, isSending, onSaved, onError, onOpenHistory } = props;
+  const { screen, send, isBusy, draft, undoCount, isSending } = props;
+  const { onSaved, onError, onOpenHistory } = props;
   const { current, line, status } = screen;
 
   function callNext() {
@@ -47,7 +48,10 @@ export function CurrentVisit(props) {
     <Fragment key={current.stopId}>
       <PatientCard patient={current} onOpenHistory={() => onOpenHistory(current)} />
       {current.hasStarted ? (
+        // After a save the form stays locked. Undo can come before the screen has moved on, and then
+        // the same form would stay, locked for good.
         <VisitForm
+          key={undoCount}
           screen={screen}
           draft={draft?.stopId === current.stopId ? draft : null}
           isSending={isSending}
