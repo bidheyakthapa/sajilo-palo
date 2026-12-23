@@ -7,6 +7,7 @@ import { useAction } from '@/lib/api/useAction';
  * with the text that the admin agreed to.
  * `onSaved(data, answer)` runs when a change is really saved. `onError` is for more than the
  * message.
+ * `question.answer` is the whole answer, for a page that offers more than yes and no.
  * A form calls `handleAnswer(path, data, answer)` in its onSuccess. A button calls `send`.
  */
 export function useQuestion({ onSaved, onError }) {
@@ -15,7 +16,7 @@ export function useQuestion({ onSaved, onError }) {
 
   function handleAnswer(path, data, answer) {
     if (!answer.question) return onSaved(data, answer);
-    setAsked({ path, data, text: answer.question });
+    setAsked({ path, data, answer });
     return undefined;
   }
 
@@ -24,11 +25,16 @@ export function useQuestion({ onSaved, onError }) {
   }
 
   function agree() {
-    const { path, data, text } = asked;
+    const { path, data, answer } = asked;
     setAsked(null);
-    send(path, data, text);
+    send(path, data, answer.question);
   }
 
-  const question = asked && { text: asked.text, onAgree: agree, onClose: () => setAsked(null) };
+  const question = asked && {
+    text: asked.answer.question,
+    answer: asked.answer,
+    onAgree: agree,
+    onClose: () => setAsked(null),
+  };
   return { send, handleAnswer, isBusy, question };
 }
