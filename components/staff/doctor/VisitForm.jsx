@@ -16,9 +16,9 @@ export function VisitForm({ screen, draft, isSending, onSaved, onError }) {
   const { current, tests, medicines, status, today } = screen;
   const form = useVisitForm({ current, draft, onSaved, onError });
   const { values, errors, change, toggleTest, toggleMedicine, changeMedicine } = form;
-  const saveKey = useSaveKey();
   // The second click of a quick pair on Start would tap whatever is under the pointer now.
   const hasJustOpened = useJustChanged(current.stopId);
+  const saveKey = useSaveKey(hasJustOpened);
   const nameOf = (id) => medicines.find((medicine) => medicine.id === id).name;
 
   const nextSteps = describeNextSteps({

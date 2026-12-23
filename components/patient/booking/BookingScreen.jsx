@@ -11,17 +11,23 @@ import { PageHeading } from '@/components/ui/PageHeading';
 import { ErrorState, Loading } from '@/components/ui/ScreenStates';
 import { useLiveData } from '@/lib/api/useLiveData';
 
-/** "Book a time": who, what is the problem, when, and the booking itself. */
-export function BookingScreen() {
+/**
+ * "Book a time": who, what is the problem, when, and the booking itself.
+ * With `chosen` as { patientId, clinic }, it starts at "when".
+ */
+export function BookingScreen({ chosen }) {
   const { data: people, error, refresh } = useLiveData('/api/family');
-  const [step, setStep] = useState('who');
-  const [person, setPerson] = useState(null);
-  const [clinic, setClinic] = useState(null);
+  const [step, setStep] = useState(chosen ? 'time' : 'who');
+  const [personId, setPersonId] = useState(chosen?.patientId);
+  const [clinic, setClinic] = useState(chosen?.clinic);
   const [booking, setBooking] = useState(null);
+
+  // Someone who is not in this family is not found, and then the page asks who it is for.
+  const person = people?.find(({ id }) => id === personId);
 
   if (booking) return <BookedScreen booking={booking} />;
   if (step === 'reception') return <AskReception onBack={() => setStep('problem')} />;
-  if (step === 'time') {
+  if (step === 'time' && person) {
     return (
       <TimeStep
         person={person}
@@ -31,13 +37,13 @@ export function BookingScreen() {
       />
     );
   }
-  if (step === 'problem') {
+  if (step === 'problem' && person) {
     return (
       <ProblemStep
         progress={`For ${person.name}, 1 of 2`}
         isForLater
-        onChoose={(chosen) => {
-          setClinic(chosen);
+        onChoose={(newClinic) => {
+          setClinic(newClinic);
           setStep('time');
         }}
         onNotSure={() => setStep('reception')}
@@ -49,8 +55,8 @@ export function BookingScreen() {
     return (
       <WhoStep
         people={people}
-        onChoose={(chosen) => {
-          setPerson(chosen);
+        onChoose={({ id }) => {
+          setPersonId(id);
           setStep('problem');
         }}
       />

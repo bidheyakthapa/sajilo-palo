@@ -18,7 +18,7 @@ export function NewPatientForm({ onDone }) {
   const { values, errors, field, change, formProps } = form;
 
   return (
-    <form {...formProps} className="flex grow flex-col gap-4">
+    <form {...formProps} className="flex grow flex-col gap-4 [@media(max-height:800px)]:gap-2.5">
       <h2 className="text-subtitle font-bold">New patient</h2>
       <Field label="Full name" autoComplete="off" {...field('name')} />
       <div className="grid grid-cols-[1fr_2fr] gap-3.5">

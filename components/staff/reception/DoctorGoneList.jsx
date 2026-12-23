@@ -2,6 +2,7 @@ import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { useAction } from '@/lib/api/useAction';
 import { useLiveData } from '@/lib/api/useLiveData';
+import { sayDoctorHasGone } from '@/lib/sayDoctorHasGone';
 import { formatDayAndDate, formatTime } from '@/lib/time/clock';
 
 /**
@@ -37,20 +38,22 @@ export function DoctorGoneList() {
             <span className="grow basis-50 leading-tight">
               <span className="block font-semibold">{person.patientName}</span>
               <span className="block text-small text-muted">
-                {person.doctorName}. Ask what they want
+                {sayDoctorHasGone(person)}. Ask what they want
               </span>
             </span>
             <div className="flex flex-wrap gap-2">
-              <div>
-                <Button
-                  look="soft"
-                  size="small"
-                  disabled={isBusy}
-                  onClick={() => seeOtherDoctor(person)}
-                >
-                  Another doctor today
-                </Button>
-              </div>
+              {person.hasOtherDoctor && (
+                <div>
+                  <Button
+                    look="soft"
+                    size="small"
+                    disabled={isBusy}
+                    onClick={() => seeOtherDoctor(person)}
+                  >
+                    Another doctor today
+                  </Button>
+                </div>
+              )}
               {person.nextFreeTime && (
                 <div>
                   <Button

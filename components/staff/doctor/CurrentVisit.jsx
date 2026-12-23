@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import toast from 'react-hot-toast';
 import { NobodyCalled } from '@/components/staff/counter/NobodyCalled';
 import { CalledPatient } from '@/components/staff/doctor/CalledPatient';
@@ -16,6 +17,15 @@ export function CurrentVisit(props) {
     });
   }
 
+  if (!current && screen.isOnLeave) {
+    return (
+      <div className="my-auto">
+        <EmptyState title="You are on leave today">
+          Ask the admin to remove the leave first.
+        </EmptyState>
+      </div>
+    );
+  }
   if (!current) {
     return status === 'open' ? (
       <NobodyCalled waitingCount={line.length} isBusy={isBusy} onCallNext={callNext} />
@@ -28,12 +38,12 @@ export function CurrentVisit(props) {
     );
   }
   return (
-    <>
+    // The key gives each patient fresh buttons and a fresh form. Otherwise the keyboard focus
+    // stays on "Did not come", and the next Enter is for a patient who was only just called.
+    <Fragment key={current.stopId}>
       <PatientCard patient={current} onOpenHistory={() => onOpenHistory(current)} />
       {current.hasStarted ? (
-        // The key gives each patient a fresh form, so nothing is left from the last one.
         <VisitForm
-          key={current.stopId}
           screen={screen}
           draft={draft?.stopId === current.stopId ? draft : null}
           isSending={isSending}
@@ -43,6 +53,6 @@ export function CurrentVisit(props) {
       ) : (
         <CalledPatient patient={current} isOpen={status === 'open'} send={send} isBusy={isBusy} />
       )}
-    </>
+    </Fragment>
   );
 }

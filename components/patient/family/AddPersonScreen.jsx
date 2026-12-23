@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ChoiceChips } from '@/components/ui/ChoiceChips';
 import { Field } from '@/components/ui/Field';
-import { FieldError } from '@/components/ui/FieldError';
 import { PageHeading } from '@/components/ui/PageHeading';
 import { useForm } from '@/lib/api/useForm';
 import { firstName } from '@/lib/firstName';
@@ -48,15 +47,13 @@ export function AddPersonScreen() {
           onChange={(relation) => change('relation', relation)}
         />
         {Number(values.age) >= ADULT_AGE && (
-          <div>
-            <Checkbox
-              checked={values.hasAgreed}
-              onChange={(hasAgreed) => change('hasAgreed', hasAgreed)}
-            >
-              This person agrees that I add them and see their visits.
-            </Checkbox>
-            <FieldError>{errors.hasAgreed}</FieldError>
-          </div>
+          <Checkbox
+            checked={values.hasAgreed}
+            error={errors.hasAgreed}
+            onChange={(hasAgreed) => change('hasAgreed', hasAgreed)}
+          >
+            This person agrees that I add them and see their visits.
+          </Checkbox>
         )}
         <div className="mt-auto pt-6">
           <Button type="submit" arrow disabled={isSending}>
