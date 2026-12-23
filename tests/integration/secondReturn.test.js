@@ -114,3 +114,17 @@ test('a visit that the patient cancelled does not come back with an undo', async
   assert.deepEqual(await readTimes(), []);
   assert.equal((await press(callNext, cookie)).status, 409);
 });
+
+test('after three visits on one day, undo gives the booking back to the visit that made it', async () => {
+  await saveVisit(cookie, stopId, { followUpAt: SECOND, tests: ['Urine'] });
+  const [{ ticket_id: ticketId }] = await query('SELECT ticket_id FROM stops WHERE id = $1', [
+    stopId,
+  ]);
+  await comeBackWithReport(ticketId);
+  moveClockTo(60);
+  const before = await readVisits();
+  const thirdStopId = await startNext(cookie);
+  await saveVisit(cookie, thirdStopId, { followUpAt: '2026-12-29T04:45:00.000Z' });
+  await undoVisit(cookie, thirdStopId);
+  assert.deepEqual(await readVisits(), before);
+});
