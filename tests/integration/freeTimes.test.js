@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { insertRow } from '@/db/seed/rows';
-import { findFirstFreeTime, listFreeDays } from '@/lib/services/booking/freeTimes';
+import { listFreeDays } from '@/lib/services/booking/freeTimes';
 import { formatTime } from '@/lib/time/clock';
 import { idOf } from '@/tests/integration/hospital';
 import { NOW, setUpTestDatabase, withRollback } from '@/tests/integration/testDatabase';
@@ -22,6 +22,11 @@ async function bookTime(db, { patient = 'Hari Shrestha', doctor = 'Dr. Sharma', 
     kind: 'booking',
     status: status ?? 'booked',
   });
+}
+
+async function findFirstFreeTime(db, stationId, fromDate, time) {
+  const [day] = await listFreeDays(db, { stationId, fromDate }, time);
+  return day?.times[0] ?? null;
 }
 
 test('the first free time on a day the doctor works is when they start', async () => {
