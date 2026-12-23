@@ -104,14 +104,14 @@ async function work(demo, person, screenPath, helpPatient) {
 async function takePayment(demo, clerk, { current }) {
   await demo.wait(2);
   const { goTo } = await clerk.send('/api/payment', { stopId: current.stopId, status: 'paid' });
-  demo.say(`${current.code} has paid at ${clerk.name}. Next: ${goTo}`);
+  demo.say(`${describe(current)} has paid at ${clerk.name}. Next: ${goTo}`);
 }
 
 async function takeSample(demo, lab, { current }) {
   await demo.wait(3);
   const tests = current.work.tests.map(({ orderId, usualDay }) => ({ orderId, expectedOn: usualDay }));
   await lab.send('/api/lab/sample', { stopId: current.stopId, tests });
-  demo.say(`${current.code} has given a sample at ${lab.name}`);
+  demo.say(`${describe(current)} has given a sample at ${lab.name}`);
 }
 
 /** The lab sends reports while it takes other samples. Everything that waits now is ready soon. */
@@ -120,9 +120,9 @@ async function sendReports(demo, lab) {
     await demo.attempt('The lab could not send a report', async () => {
       const { reports } = await lab.read('/api/lab/reports');
       await demo.wait(REPORT_MINUTES);
-      for (const { orderId, code, testName } of reports) {
-        await lab.sendForm('/api/lab/reports', { orderId, result: 'Normal' });
-        demo.say(`The ${testName.toLowerCase()} report of ${code} is ready`);
+      for (const report of reports) {
+        await lab.sendForm('/api/lab/reports', { orderId: report.orderId, result: 'Normal' });
+        demo.say(`The ${report.testName.toLowerCase()} report of ${describe(report)} is ready`);
       }
     });
     await demo.wait(1);
@@ -133,28 +133,34 @@ async function giveMedicine(demo, pharmacist, { current }) {
   await demo.wait(2);
   const medicines = current.work.medicines.map(({ id }) => ({ id, isTicked: true }));
   await pharmacist.send('/api/pharmacy', { stopId: current.stopId, medicines });
-  demo.say(`${current.code} has the medicine and goes home`);
+  demo.say(`${describe(current)} has the medicine and goes home`);
 }
 
 async function seePatient(demo, doctor, screen) {
   const { stopId, code, name, hasStarted, reports } = screen.current;
+  const patient = describe({ code, patientName: name });
   // Whoever is not in the list is the patient that you play. You need time to look at the phone.
   const person = PEOPLE.find((each) => each.name === name) ?? { minutes: 10, walkingMinutes: 5 };
   if (person.neverComes) {
-    demo.say(`${doctor.name} calls ${code}, but nobody comes`);
+    demo.say(`${doctor.name} calls ${patient}, but nobody comes`);
     await demo.wait(3);
     await doctor.send('/api/station/did-not-come', { stopId });
     return;
   }
   if (!hasStarted) {
-    demo.say(`${doctor.name} calls ${code}`);
+    demo.say(`${doctor.name} calls ${patient}`);
     await demo.wait(person.walkingMinutes ?? 1);
     await doctor.send('/api/station/start', { stopId });
   }
   const isBack = reports.length > 0;
   await demo.wait(isBack ? 5 : person.minutes);
   const { goTo } = await doctor.send('/api/consult/save', makeVisit(screen, person, isBack));
-  demo.say(`${doctor.name} has seen ${code}. Next: ${goTo}`);
+  demo.say(`${doctor.name} has seen ${patient}. Next: ${goTo}`);
+}
+
+/** The number for the wall, and the name for whoever tells the story. */
+function describe({ code, patientName }) {
+  return `${code} (${patientName})`;
 }
 
 function makeVisit({ current, tests, medicines }, person, isBack) {

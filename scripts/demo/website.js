@@ -48,7 +48,13 @@ export function connectTo(site) {
     return (await send('/api/test/clock', toJson({}))).status === 400;
   }
 
-  return { signIn, setClock, canMoveClock };
+  /** Asks for a sign-in code, as a phone does. The website saves it in its database. */
+  async function askForCode(phone) {
+    const answer = await request('/api/auth/send-code', toJson({ phone }));
+    return (await answer.json()).codeToShow;
+  }
+
+  return { signIn, setClock, canMoveClock, askForCode };
 }
 
 function toJson(data, headers = {}) {
