@@ -88,6 +88,11 @@
   --radius-button: 10px;
 }
 
+/* Only the slip with a number is printed, and its paper is small. */
+@page {
+  margin: 5mm;
+}
+
 @layer base {
   body {
     @apply bg-white font-sans text-body text-ink;
