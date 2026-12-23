@@ -7,7 +7,7 @@ import { ReportsOfVisit } from '@/components/staff/doctor/ReportsOfVisit';
 import { SendToField } from '@/components/staff/doctor/SendToField';
 import { useJustChanged } from '@/components/staff/useJustChanged';
 import { useSaveKey } from '@/components/staff/doctor/useSaveKey';
-import { useVisitForm } from '@/components/staff/doctor/useVisitForm';
+import { NOT_SAVED, useVisitForm } from '@/components/staff/doctor/useVisitForm';
 import { Button } from '@/components/ui/Button';
 import { describeNextSteps } from '@/lib/nextSteps';
 
@@ -32,7 +32,7 @@ export function VisitForm({ screen, draft, isSending, onSaved, onError }) {
       {...form.formProps}
       ref={saveKey}
       inert={hasJustOpened}
-      className="flex grow flex-col gap-4.5"
+      className="flex grow flex-col gap-4.5 laptop:gap-3 low:gap-2"
     >
       <ReportsOfVisit reports={current.reports} />
       <NotesFields form={form} />
@@ -77,13 +77,21 @@ export function VisitForm({ screen, draft, isSending, onSaved, onError }) {
           onChange={form.chooseSendTo}
         />
       )}
-      <div className="sticky bottom-0 mt-auto flex flex-col gap-3 bg-white pb-3.5">
-        <NextStepsLine
-          name={current.name}
-          nextSteps={nextSteps}
-          values={values}
-          isFinding={form.returnTime.isFinding}
-        />
+      {/* What is behind this bar fades out above it, so it looks like more and not cut off. */}
+      <div className="sticky bottom-0 mt-auto flex flex-col gap-3 border-t border-line bg-white pt-3 pb-3.5 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-5 before:bg-linear-to-t before:from-white before:to-transparent laptop:gap-2 laptop:pt-2 laptop:pb-2 md:low:flex-row md:low:items-center md:low:gap-6 md:low:*:flex-1">
+        <div>
+          <NextStepsLine
+            name={current.name}
+            nextSteps={nextSteps}
+            values={values}
+            isFinding={form.returnTime.isFinding}
+          />
+          {form.isNotSaved && (
+            <p role="alert" className="font-semibold text-danger">
+              {NOT_SAVED}
+            </p>
+          )}
+        </div>
         <Button type="submit" keyHint="Ctrl + Enter" disabled={form.isSending}>
           {status === 'open' ? 'Save and call next' : 'Save'}
         </Button>
