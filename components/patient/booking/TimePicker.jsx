@@ -39,7 +39,8 @@ export function TimePicker({ days, value, onChange, errorId }) {
   }
 
   return (
-    <div className="flex flex-col gap-5 low:gap-3">
+    // The margin keeps a button above the bar at the bottom when the keyboard moves to it.
+    <div className="flex flex-col gap-5 low:gap-3 [&_button]:scroll-mb-44">
       <DayChips days={days} chosenDate={day.date} onChoose={(date) => show(setChosenDate, date)} />
       <div className="flex flex-col gap-3 low:gap-2.5">
         {parts.length > 1 && (
