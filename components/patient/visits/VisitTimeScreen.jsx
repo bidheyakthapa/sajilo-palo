@@ -24,7 +24,6 @@ export function VisitTimeScreen({ title, action, timesPath, savePath, backHref }
           timesPath={timesPath}
           savePath={savePath}
           action={action}
-          visitsHref="/patient/visits"
           onSuccess={finish}
         />
       </div>

@@ -12,14 +12,14 @@ import { newTimeSchema } from '@/lib/validation/booking';
 /**
  * The free times of a visit that has its own doctor, for the phone and for reception.
  * `timesPath` lists them, and `savePath` saves the chosen one. Someone whose doctor is away can
- * also choose another doctor. `visitsHref` is where a patient goes when the visit is gone.
+ * also choose another doctor. `isAtReception` leaves out what only helps a patient.
  * `renderTop` draws something above the times and receives them.
  */
-export function VisitTimes({ timesPath, savePath, action, visitsHref, onSuccess, renderTop }) {
+export function VisitTimes({ timesPath, savePath, action, isAtReception, onSuccess, renderTop }) {
   const [doctorId, setDoctorId] = useState(null);
   const search = doctorId === null ? '' : `?doctorId=${doctorId}`;
   const { data, error, refresh } = useLiveData(`${timesPath}${search}`, { keepOldData: true });
-  if (isGone(error)) return <VisitGone message={error.message} href={visitsHref} />;
+  if (isGone(error)) return <VisitGone message={error.message} isAtReception={isAtReception} />;
   if (!data) return error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />;
 
   return (
@@ -42,6 +42,7 @@ export function VisitTimes({ timesPath, savePath, action, visitsHref, onSuccess,
         times={data}
         action={action}
         savePath={savePath}
+        isAtReception={isAtReception}
         onSuccess={onSuccess}
         onRefused={refresh}
       />
@@ -67,11 +68,11 @@ function Introduction({ times }) {
   );
 }
 
-function Times({ times, action, savePath, onSuccess, onRefused }) {
+function Times({ times, action, savePath, isAtReception, onSuccess, onRefused }) {
   if (times.days.length === 0) {
     return (
       <EmptyState title="No free times">
-        There is nothing free in the next 30 days. Please ask at reception.
+        There is nothing free in the next 30 days.{!isAtReception && ' Please ask at reception.'}
       </EmptyState>
     );
   }
