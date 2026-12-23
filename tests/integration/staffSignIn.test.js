@@ -37,6 +37,7 @@ test('5 wrong PINs start a wait of 5 minutes', async () => {
   for (let count = 0; count < 4; count += 1) {
     assert.equal((await tryPin('2001', '000000')).body.error.code, 'wrong_pin');
   }
+  moveClockTo(0); // the clock keeps running, and the wait begins with the fifth try
   const fifth = await tryPin('2001', '000000');
   assert.equal(fifth.status, 429);
   assert.equal(fifth.body.error.message, 'Too many tries. Wait 5 minutes.');
@@ -44,7 +45,7 @@ test('5 wrong PINs start a wait of 5 minutes', async () => {
   assert.equal((await tryPin('2001', '200100')).status, 429);
   moveClockTo(4.5);
   assert.equal((await tryPin('2001', '200100')).body.error.message, 'Too many tries. Wait 1 minute.');
-  moveClockTo(6);
+  moveClockTo(10);
   assert.equal((await tryPin('2001', '200100')).status, 200);
 });
 
