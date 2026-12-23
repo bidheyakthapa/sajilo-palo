@@ -11,7 +11,8 @@ const LUNCH = { label: 'Lunch', starts_at: '13:00', minutes: 30 };
 
 /**
  * `alwaysToday` doctors also work on the day the data is made, whatever day that is.
- * Without it, trying the system on a Wednesday would leave Dr. Sharma at home.
+ * Without it, trying the system on a Wednesday would leave Dr. Sharma at home, and patients of the
+ * busy day would wait for the closed Eye and Skin departments.
  */
 const DOCTORS = [
   {
@@ -51,12 +52,12 @@ const DOCTORS = [
   {
     staffNo: '1008', name: 'Dr. Lama', department: 'Eye', room: 'Room 7',
     days: [TUE, THU], hours: ['10:00', '14:00'], breaks: [TEA],
-    takesBookings: true,
+    takesBookings: true, alwaysToday: true,
   },
   {
     staffNo: '1009', name: 'Dr. Shah', department: 'Skin', room: 'Room 6',
     days: [SUN, TUE, FRI], hours: ['10:00', '14:00'], breaks: [TEA],
-    takesBookings: true,
+    takesBookings: true, alwaysToday: true,
   },
 ];
 
