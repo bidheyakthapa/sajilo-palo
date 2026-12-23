@@ -13,7 +13,7 @@ export function TimeStep({ person, clinic, onBooked, onBack }) {
 
   return (
     <PatientPage>
-      <PageHeading title="When can you come?" onBack={onBack} aside="2 of 2" />
+      <PageHeading title="When can you come?" onBack={onBack} aside="2 of 2" savesSpace />
       {!data && (error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />)}
       {data && <ConnectionNotice error={error} />}
       {data?.days.length === 0 && (
@@ -22,7 +22,7 @@ export function TimeStep({ person, clinic, onBooked, onBack }) {
         </EmptyState>
       )}
       {data?.days.length > 0 && (
-        <div className="mt-6.5 flex grow flex-col">
+        <div className="mt-4 flex grow flex-col low:mt-1">
           <ChooseTimeForm
             days={data.days}
             schema={bookingSchema}

@@ -65,7 +65,10 @@ test('nothing shows during the 10 seconds in which the doctor can undo', async (
   assert.deepEqual([early.advice, early.reports], [null, []]);
   moveClockTo(0);
   const held = (await ticket(ticketId)).body;
-  assert.deepEqual([held.isBeingSaved, held.place, held.afterDoctor], [true, null, null]);
+  assert.deepEqual(
+    [held.status, held.place.isBeingSeen, held.afterDoctor],
+    ['active', true, null],
+  );
 
   moveClockTo(11 / 60);
   assert.equal((await visit(sita, ticketId)).body.advice.title, 'Viral fever');

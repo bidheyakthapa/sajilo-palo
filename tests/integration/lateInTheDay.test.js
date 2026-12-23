@@ -199,10 +199,10 @@ test('a booking just inside the late limit goes to a doctor who is still here', 
   assert.doesNotMatch(await pay((await readLastStop(body.ticketId)).id), /Karki/);
 });
 
-test('when the doctor goes home while the patient pays: a booking moves, a follow-up stays', async () => {
+test('when the doctor goes home while the patient pays: a booking moves, a follow-up is asked', async () => {
   for (const [doctor, kind, expected] of [
     ['Dr. Karki', 'booking', /Thapa|Sharma/],
-    ['Dr. Thapa', 'follow_up', /Dr\. Thapa/],
+    ['Dr. Thapa', 'follow_up', /^reception$/],
   ]) {
     comeAt('10:41');
     await forgetVisits();

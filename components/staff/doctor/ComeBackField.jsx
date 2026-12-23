@@ -1,0 +1,57 @@
+import { useId } from 'react';
+import { Chip } from '@/components/ui/Chip';
+import { FieldError } from '@/components/ui/FieldError';
+import { BOOKED_ALREADY, COME_BACK_CHOICES } from '@/lib/comeBack';
+import { dateInNepal, formatDate } from '@/lib/time/clock';
+import { addDays } from '@/lib/time/dates';
+
+/**
+ * When the patient comes back. The line above the Save button shows the time that it finds.
+ * `returnTime` comes from useReturnTime. `bookedAt` is a return visit from earlier today, or null.
+ */
+export function ComeBackField({ today, values, bookedAt, error, returnTime }) {
+  const { comeBack, followUpAt } = values;
+  const { choose, keepBooked, problem, isErrorOld } = returnTime;
+  const headingId = useId();
+
+  return (
+    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-2">
+      <h2 id={headingId} className="font-bold">
+        Come back in
+      </h2>
+      <div className="flex flex-wrap items-center gap-2">
+        {bookedAt && (
+          <Chip
+            chosen={comeBack === BOOKED_ALREADY}
+            onClick={() => keepBooked(BOOKED_ALREADY, bookedAt)}
+          >
+            Keep {formatDate(bookedAt)}
+          </Chip>
+        )}
+        {COME_BACK_CHOICES.map(({ value, label, days }) => (
+          <Chip
+            key={value}
+            chosen={comeBack === value}
+            onClick={() => choose(value, days && addDays(today, days))}
+          >
+            {label}
+          </Chip>
+        ))}
+        {comeBack === 'date' && (
+          <input
+            type="date"
+            aria-label="Date"
+            min={addDays(today, 1)}
+            defaultValue={followUpAt ? dateInNepal(followUpAt) : ''}
+            onChange={(event) => choose('date', event.target.value)}
+            className="h-12 rounded-md border border-field-edge px-3 pt-1 text-small"
+          />
+        )}
+      </div>
+      {bookedAt && comeBack !== BOOKED_ALREADY && (
+        <p>The visit on {formatDate(bookedAt)} is cancelled when you save.</p>
+      )}
+      <FieldError>{problem ?? (isErrorOld ? null : error)}</FieldError>
+    </div>
+  );
+}

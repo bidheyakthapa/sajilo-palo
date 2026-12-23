@@ -56,6 +56,10 @@ To use another port, put it in front: `PORT=3101 npm run dev`.
 
 If the phone cannot open the page, the firewall of this computer may be blocking the port.
 
+### Put up a waiting room screen
+
+Open `/screen/waiting-room` on any computer or TV and choose the department. It needs no sign-in, because it shows only numbers. The code for check-in has its own screen, at `/screen/check-in`.
+
 ## Other commands
 
 | Command | What it does |
@@ -67,5 +71,5 @@ If the phone cannot open the page, the firewall of this computer may be blocking
 | `npm run simulate` | Plays thousands of made-up days and compares the queue rules. Takes about a minute. Add `-- --days 10000` for a longer run |
 | `npm run test:integration` | Runs the tests that need the database. They make their own, so your data is safe |
 | `npm run db:reset` | Deletes everything in your database and puts the made-up data back |
-| `npm run db:scenario busy-day` | Resets, then fills the lines. Also `empty-day` and `least-work` |
+| `npm run db:scenario busy-day` | Resets, then fills the lines. Also `empty-day` and `least-work`. Doctors keep their usual hours if it is the right time of day, and work longer today if not: after 17:30 until 23:59, which the admin's page shows as 11:59 and does not save |
 | `npm run forest` | Compares our Random Forest with simple averages. Downloads a small public dataset the first time |

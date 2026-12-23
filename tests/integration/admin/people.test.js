@@ -159,8 +159,11 @@ test('a doctor who leaves the hospital is signed out, and patients and bookings 
   assert.equal((await callRoute(letDoctorGo, { cookie, params, body: {} })).status, 409);
 });
 
-test('a doctor on leave who came in anyway leaves no patient behind', async () => {
+test('a doctor who came in on a day off leaves no patient behind', async () => {
   const rana = await staffCookie('1004');
+  const own = `station_id = (SELECT id FROM stations WHERE name = 'Dr. Rana')`;
+  await query(`DELETE FROM leaves WHERE ${own}`);
+  await query(`DELETE FROM schedules WHERE weekday = 2 AND ${own}`);
   const { ticketId } = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma', canMove: true });
   assert.deepEqual((await callRoute(callNext, { cookie: rana, body: {} })).body, { hasCalled: true });
   assert.equal((await readLastStop(ticketId)).station, 'Dr. Rana');

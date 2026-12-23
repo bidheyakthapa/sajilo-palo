@@ -18,8 +18,8 @@ export function VisitTimeScreen({ title, action, timesPath, savePath, backHref }
 
   return (
     <PatientPage>
-      <PageHeading title={title} backHref={backHref} />
-      <div className="mt-4 flex grow flex-col">
+      <PageHeading title={title} backHref={backHref} savesSpace />
+      <div className="mt-4 low:mt-1 flex grow flex-col">
         <VisitTimes
           timesPath={timesPath}
           savePath={savePath}
