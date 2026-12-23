@@ -22,7 +22,7 @@ test('a follow-up is free up to and on the last covered day', () => {
 test('coming back for a slow report is free on any day', () => {
   const visit = makeVisit({ isAfterReport: true, coveredUntil: null });
   assert.equal(feeOn('2027-01-20', visit), 0);
-  assert.equal(describeFee('2027-01-20', visit, 7), 'Free, because your report took days');
+  assert.equal(describeFee('2027-01-20', visit, 7), 'Free, for your report');
 });
 
 test('a free follow-up stays free on a later day when the doctor is away', () => {

@@ -23,8 +23,12 @@ async function addPastVisit(day, status) {
   const visit = { patient: 'Hari Shrestha', department: 'Medicine', visitDate: day, arrivedAt };
   const { id } = await addTicket(getPool(), { ...visit, status });
   const endedAt = new Date(`${day}T11:00:00+05:45`);
-  const seen = { ticketId: id, doctor: 'Dr. Thapa', endedAt, minutes: 10, summary: 'Private' };
-  await addFinishedVisit(getPool(), seen);
+  const seen = { ticketId: id, doctor: 'Dr. Thapa', endedAt, minutes: 10 };
+  const summary = 'Viral fever. Rest at home.';
+  const { id: consultationId } = await addFinishedVisit(getPool(), { ...seen, summary });
+  const notes = `UPDATE consultations SET private_notes = 'Secret' WHERE id = $1`;
+  await query(notes, [consultationId]);
+  return id;
 }
 
 test('past visits are listed newest first, and only for the own account', async () => {
@@ -36,8 +40,19 @@ test('past visits are listed newest first, and only for the own account', async 
     ['2026-12-17', 'waiting_report', 'Dr. Thapa'],
     ['2026-12-10', 'done', 'Dr. Thapa'],
   ]);
-  assert.equal(JSON.stringify(past).includes('Private'), false);
+  assert.equal(past[1].title, 'Viral fever');
+  assert.equal(JSON.stringify(past).includes('Secret'), false);
   assert.deepEqual((await readVisits(SITA)).past, []);
+});
+
+test('a visit shows only when the doctor can no longer take it back', async () => {
+  const id = await addPastVisit('2026-12-22', 'done');
+  const isListed = async () => (await readVisits(HARI)).past.some((visit) => visit.id === id);
+  moveClockTo(19); // 11:00, the moment the doctor saved it
+  assert.equal(await isListed(), false);
+  moveClockTo(20);
+  assert.equal(await isListed(), true);
+  moveClockTo(0);
 });
 
 test('a booked patient keeps the booked time at check-in the next day', async () => {
