@@ -23,5 +23,8 @@ export function useDeskForm({ schema, path, send }) {
     if (error) setErrors(error.fields ?? {});
   }
 
-  return { errors, finish };
+  /** For when something on the screen changes, because the old message may be wrong then. */
+  const clearErrors = () => setErrors({});
+
+  return { errors, finish, clearErrors };
 }
