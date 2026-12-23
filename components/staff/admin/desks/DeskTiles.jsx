@@ -50,7 +50,9 @@ function DeskTile({ desk: { name, staffName }, isBusy, onPress }) {
     <button
       type="button"
       aria-pressed={isOpen}
-      disabled={isBusy}
+      // Not the browser's `disabled`, which loses the keyboard focus. A second press does nothing,
+      // because useAction runs one at a time.
+      aria-disabled={isBusy}
       onClick={onPress}
       className={`min-h-17 rounded-md border-2 px-4.5 pt-3 pb-1.5 text-left leading-tight hover:border-brand ${look}`}
     >
