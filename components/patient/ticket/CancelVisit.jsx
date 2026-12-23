@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAction } from '@/lib/api/useAction';
 
 /** The red link that gives the number back, after asking once. */
-export function CancelVisit({ ticket }) {
+export function CancelVisit({ ticket, label = 'Cancel this visit' }) {
   const router = useRouter();
   const [isAsking, setIsAsking] = useState(false);
   const { run, isBusy } = useAction();
@@ -22,13 +22,13 @@ export function CancelVisit({ ticket }) {
   return (
     <>
       <Button look="danger" disabled={isBusy} onClick={() => setIsAsking(true)}>
-        Cancel this visit
+        {label}
       </Button>
       <ConfirmDialog
         open={isAsking}
         title={`Give ${ticket.code} back?`}
         safeLabel="Keep my number"
-        dangerLabel="Cancel this visit"
+        dangerLabel={label}
         onSafe={() => setIsAsking(false)}
         onDanger={cancel}
       >

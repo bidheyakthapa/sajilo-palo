@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { CallAlert } from '@/components/patient/call/CallAlert';
 import { SignOutButton } from '@/components/auth/SignOutButton';
 import { Button } from '@/components/ui/Button';
 import { PageHeading } from '@/components/ui/PageHeading';
@@ -14,7 +15,8 @@ export async function ProtectedPage({ roles, children }) {
   const { user, signInPath, homePath } = await findPageAccess({ headers: await headers() }, roles);
   if (signInPath) redirect(signInPath);
   if (homePath) return <WrongRole name={user.name} homePath={homePath} />;
-  return children(user);
+  // Wherever they are, a patient must hear that they are called.
+  return user.role === 'patient' ? <CallAlert>{children(user)}</CallAlert> : children(user);
 }
 
 function WrongRole({ name, homePath }) {
