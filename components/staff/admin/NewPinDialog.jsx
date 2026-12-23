@@ -36,7 +36,10 @@ export function NewPinDialog({ person, onSaved, onClose }) {
           autoComplete="off"
           {...field('pin')}
         />
-        <p className="text-label text-muted">Tell it to them yourself. It is not shown again.</p>
+        <p className="text-label text-muted">
+          Tell it to them yourself. It is not shown again. If they are signed in now, they must sign
+          in again.
+        </p>
         <Button type="submit" disabled={isSending}>
           Save the PIN
         </Button>
