@@ -7,7 +7,9 @@ import { isBoxOpen } from '@/components/ui/isBoxOpen';
  */
 export function useEnterKey(action, isOff) {
   const handleKey = useEffectEvent((event) => {
-    const isForUs = event.key === 'Enter' && !event.repeat && event.target === document.body;
+    // With Ctrl it means Save on the doctor's screen, and nothing anywhere else.
+    const isEnter = event.key === 'Enter' && !event.ctrlKey && !event.metaKey;
+    const isForUs = isEnter && !event.repeat && event.target === document.body;
     if (isForUs && !isOff && !isBoxOpen()) action();
   });
 

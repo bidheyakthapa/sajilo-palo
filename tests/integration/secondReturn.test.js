@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { GET as listVisits } from '@/app/api/visits/route';
 import { GET as readFreeTime } from '@/app/api/consult/free-time/route';
 import { POST as callNext } from '@/app/api/station/call-next/route';
 import { minutesBefore } from '@/db/seed/dates';
@@ -14,7 +15,7 @@ import {
   undoVisit,
 } from '@/tests/integration/doctor';
 import { book, putInLine, query } from '@/tests/integration/hospital';
-import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
+import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
 import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 /*
@@ -81,6 +82,18 @@ test('another time replaces it, and undo brings the first one back', async () =>
   assert.deepEqual(await readVisits(), before);
 });
 
+test('the phone shows the new time only when undo is over', async () => {
+  const phone = await patientCookie('9800000002');
+  const readPhone = async () => {
+    const { upcoming } = (await callRoute(listVisits, { cookie: phone })).body;
+    return upcoming.map(({ startsAt }) => startsAt);
+  };
+  await saveVisit(cookie, stopId, { followUpAt: SECOND });
+  assert.deepEqual(await readPhone(), [FIRST]);
+  moveClockTo(30 + 11 / 60);
+  assert.deepEqual(await readPhone(), [SECOND]);
+});
+
 test('the same time stays as it is, also after an undo', async () => {
   const before = await readVisits();
   await saveVisit(cookie, stopId, { followUpAt: FIRST });
@@ -113,4 +126,18 @@ test('a visit that the patient cancelled does not come back with an undo', async
   await undoVisit(cookie, stopId);
   assert.deepEqual(await readTimes(), []);
   assert.equal((await press(callNext, cookie)).status, 409);
+});
+
+test('after three visits on one day, undo gives the booking back to the visit that made it', async () => {
+  await saveVisit(cookie, stopId, { followUpAt: SECOND, tests: ['Urine'] });
+  const [{ ticket_id: ticketId }] = await query('SELECT ticket_id FROM stops WHERE id = $1', [
+    stopId,
+  ]);
+  await comeBackWithReport(ticketId);
+  moveClockTo(60);
+  const before = await readVisits();
+  const thirdStopId = await startNext(cookie);
+  await saveVisit(cookie, thirdStopId, { followUpAt: '2026-12-29T04:45:00.000Z' });
+  await undoVisit(cookie, thirdStopId);
+  assert.deepEqual(await readVisits(), before);
 });

@@ -153,3 +153,25 @@ test('a follow-up who had missed a call gets that place back, and keeps the miss
   await press(back, cookie);
   assert.deepEqual(await readLastStop(ticketId), before);
 });
+
+test('a doctor on leave cannot call, but one who left by themselves can come back', async () => {
+  const cookie = await staffCookie(SHARMA);
+  const { ticketId } = await waiting('Hari Shrestha', 10);
+  await query(
+    `INSERT INTO leaves (station_id, from_date, to_date)
+     SELECT id, '2026-12-22', '2026-12-23' FROM stations WHERE name = 'Dr. Sharma'`,
+  );
+  assert.equal((await readDoctor(cookie)).isOnLeave, true);
+  const { status, body } = await press(callNext, cookie);
+  assert.deepEqual(
+    [status, body.error.message],
+    [409, 'You are on leave today. Ask the admin to remove the leave first.'],
+  );
+  assert.equal((await readLastStop(ticketId)).status, 'waiting');
+
+  await query(`DELETE FROM leaves WHERE from_date = '2026-12-22'`);
+  await press(leave, cookie);
+  await press(back, cookie);
+  await waiting('Gita Basnet', 5);
+  assert.equal((await press(callNext, cookie)).body.hasCalled, true);
+});

@@ -1,10 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BellContext } from '@/components/patient/call/BellContext';
 import { TurnScreen } from '@/components/patient/call/TurnScreen';
 import { useBell } from '@/components/patient/call/useBell';
+import { forgetNotes } from '@/components/staff/doctor/savedNotes';
 import { useLiveData } from '@/lib/api/useLiveData';
 
 // The time of the last call that was answered, for each ticket. Every page has its own
@@ -21,6 +22,11 @@ export function CallAlert({ children }) {
   const [, setLastAnswer] = useState(null); // only to draw again after an answer
   const called = tickets?.find(isRinging);
   const bell = useBell(Boolean(called));
+
+  // A doctor may have used this tab before without signing out.
+  useEffect(() => {
+    forgetNotes();
+  }, []);
 
   function answer() {
     answeredCalls.set(called.id, called.place.calledAt);

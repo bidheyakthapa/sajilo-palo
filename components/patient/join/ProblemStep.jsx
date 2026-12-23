@@ -1,5 +1,6 @@
-import toast from 'react-hot-toast';
+import { useState } from 'react';
 import { PatientPage } from '@/components/patient/PatientPage';
+import { ClosedNotice } from '@/components/patient/join/ClosedNotice';
 import { ProblemTile } from '@/components/patient/join/ProblemTile';
 import { PageHeading } from '@/components/ui/PageHeading';
 import { BuildingPicture } from '@/components/ui/pictures/placePictures';
@@ -26,16 +27,21 @@ const OTHER = { picture: BuildingPicture, detail: 'Ask what they treat' };
 
 /**
  * "What is the problem?". A department that takes no walk-ins now is faded, and a tap says why.
- * With `isForLater` the visit is on another day, so that does not matter.
+ * With `isForLater` the visit is on another day, so that does not matter. Otherwise, `patientId`
+ * is the person who can book a time instead.
  */
-export function ProblemStep({ progress, isBusy, isForLater, onChoose, onNotSure, onBack }) {
+export function ProblemStep(props) {
+  const { patientId, progress, isBusy, isForLater, onChoose, onNotSure, onBack } = props;
   const { data: clinics, error, refresh } = useLiveData('/api/clinics');
+  const [tappedId, setTappedId] = useState(null);
 
   const isClosed = (clinic) => !isForLater && clinic.problem !== null;
+  const closedClinic = clinics?.find((clinic) => clinic.id === tappedId && isClosed(clinic));
 
   function choose(clinic) {
-    if (isClosed(clinic)) toast.error(clinic.problem);
-    else onChoose({ id: clinic.id, name: clinic.name });
+    setTappedId(clinic.id);
+    // The notice at the bottom says why a closed one cannot be chosen, and it stays there.
+    if (!isClosed(clinic)) onChoose({ id: clinic.id, name: clinic.name });
   }
 
   return (
@@ -67,6 +73,7 @@ export function ProblemStep({ progress, isBusy, isForLater, onChoose, onNotSure,
           />
         </div>
       )}
+      {closedClinic && <ClosedNotice clinic={closedClinic} patientId={patientId} />}
     </PatientPage>
   );
 }

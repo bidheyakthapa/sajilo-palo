@@ -96,7 +96,7 @@ test('the list says who must pay and where nobody can go', async () => {
   const byName = Object.fromEntries(body.map((choice) => [choice.name, choice]));
   assert.equal(byName.Medicine, undefined);
   assert.deepEqual([byName.Skin.needsFee, byName.Skin.problem], [true, null]);
-  assert.equal(byName.Eye.problem, 'No eye doctor is here today.');
+  assert.equal(byName.Eye.problem, 'No eye doctor is here any more today.');
   assert.equal(byName.Dental.problem, 'Hari already has number D77 in Dental.');
 
   const refused = await saveVisit(cookie, stopId, { sendToId: byName.Dental.id });
