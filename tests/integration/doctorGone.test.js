@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { GET as listChoices } from '@/app/api/reception/choices/route';
+import { POST as putBack } from '@/app/api/reception/tickets/[id]/put-back/route';
 import { POST as leave } from '@/app/api/station/leave/route';
 import { POST as anotherDay } from '@/app/api/ticket/[id]/another-day/route';
 import { POST as otherDoctor } from '@/app/api/ticket/[id]/other-doctor/route';
@@ -161,4 +162,19 @@ test('another day stays free only if today was free, and no other visit becomes 
     const [fee] = await query('SELECT covers_until FROM payments WHERE ticket_id = $1', [ticketId]);
     assert.equal(fee.covers_until, coversUntil);
   }
+});
+
+test('someone who chose another doctor is not asked again after they are put back', async () => {
+  await call(otherDoctor, await patientCookie(HARI), {});
+  const { station } = await readLastStop(ticketId);
+  await query(`UPDATE stops SET status = 'missed' WHERE ticket_id = $1 AND status = 'waiting'`, [
+    ticketId,
+  ]);
+  await query(`UPDATE tickets SET status = 'missed' WHERE id = $1`, [ticketId]);
+  const { status, body } = await call(putBack, await staffCookie('2001'), {});
+  assert.equal(status, 200);
+  assert.notEqual(body.goTo, null);
+  assert.equal((await readLastStop(ticketId)).status, 'waiting');
+  assert.equal((await call(readTicket, await patientCookie(HARI))).body.choice, null);
+  assert.notEqual(station, 'Dr. Sharma');
 });

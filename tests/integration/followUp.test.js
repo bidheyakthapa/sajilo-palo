@@ -14,6 +14,12 @@ beforeEach(async () => {
   await query(`DELETE FROM appointments WHERE starts_at > $1`, [new Date('2026-12-23')]);
 });
 
+/** The time depends on the patient too, so someone must be with the doctor. */
+async function seeHari(cookie) {
+  const { ticketId } = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma' });
+  return { ticketId, stopId: await startNext(cookie) };
+}
+
 const TUESDAY = '2026-12-29';
 const at = (clock, date = TUESDAY) => new Date(`${date}T${clock}:00+05:45`);
 
@@ -24,6 +30,7 @@ async function findTime(cookie, from) {
 
 test('the time shown is the first free one on that day or the next working day', async () => {
   const cookie = await staffCookie(SHARMA);
+  await seeHari(cookie);
   assert.deepEqual(await findTime(cookie, TUESDAY), at('10:00'));
   await book({ patient: 'Sita Rai', doctor: 'Dr. Sharma', startsAt: at('10:00') });
   assert.deepEqual(await findTime(cookie, TUESDAY), at('10:15'));
@@ -33,9 +40,9 @@ test('the time shown is the first free one on that day or the next working day',
 
 test('the visit is booked at exactly the time that was shown', async () => {
   const cookie = await staffCookie(SHARMA);
-  const { ticketId } = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma' });
+  const { ticketId, stopId } = await seeHari(cookie);
   const followUpAt = (await findTime(cookie, TUESDAY)).toISOString();
-  await saveVisit(cookie, await startNext(cookie), { followUpAt });
+  await saveVisit(cookie, stopId, { followUpAt });
   const [visit] = await query(
     `SELECT appointments.*, follow_up_date FROM appointments
      JOIN consultations ON consultations.id = from_consultation_id WHERE starts_at = $1`,
@@ -85,9 +92,8 @@ test('today, and a time that is not on the list, are refused', async () => {
 test('a doctor with no free time can still save without a return visit', async () => {
   const cookie = await staffCookie(SHARMA);
   await query(`UPDATE departments SET daily_limit = 0 WHERE name = 'Medicine'`);
+  const { stopId } = await seeHari(cookie);
   assert.equal(await findTime(cookie, TUESDAY), null);
-  await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma' });
-  const stopId = await startNext(cookie);
   const refused = await saveVisit(cookie, stopId, { followUpAt: at('10:00').toISOString() });
   assert.match(refused.body.error.message, /no other free time in the next 60 days\.$/);
   assert.equal((await saveVisit(cookie, stopId)).status, 200);
@@ -102,4 +108,34 @@ test('a chosen return without a time is refused by the server too, and nothing i
   assert.equal(status, 400);
   assert.match(body.error.fields.followUpAt, /^There is no time for the next visit yet/);
   assert.equal((await countSaved(ticketId)).consultations, 0);
+});
+
+test('a time when the patient has another visit is skipped, and refused when it is saved', async () => {
+  const cookie = await staffCookie(SHARMA);
+  const { ticketId, stopId } = await seeHari(cookie);
+  await book({ patient: 'Hari Shrestha', doctor: 'Dr. Joshi', startsAt: at('10:00') });
+  assert.deepEqual(await findTime(cookie, TUESDAY), at('10:15'));
+
+  const refused = await saveVisit(cookie, stopId, { followUpAt: at('10:00').toISOString() });
+  assert.equal(refused.status, 409);
+  assert.match(
+    refused.body.error.fields.followUpAt,
+    /^Hari already has a time in Dental, on .* The first free time is now Tuesday 29 December, 10:15\.$/,
+  );
+  assert.equal((await countSaved(ticketId)).consultations, 0);
+});
+
+test('a day when the patient comes to the same department already is skipped too', async () => {
+  const cookie = await staffCookie(SHARMA);
+  await seeHari(cookie);
+  await book({ patient: 'Hari Shrestha', doctor: 'Dr. Karki', startsAt: at('15:00') });
+  assert.deepEqual(await findTime(cookie, TUESDAY), at('10:00', '2026-12-31'));
+});
+
+test('without a patient there is no time to find', async () => {
+  const { status, body } = await callRoute(readFreeTime, {
+    cookie: await staffCookie(SHARMA),
+    search: `from=${TUESDAY}`,
+  });
+  assert.deepEqual([status, body.error.message], [409, 'There is no patient on the screen.']);
 });
