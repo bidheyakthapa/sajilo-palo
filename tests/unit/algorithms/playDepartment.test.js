@@ -91,3 +91,34 @@ test('a new priority patient goes before someone who came a little earlier', () 
   assert.equal(play(department, { walkIns, priorityShare: 0 }).get(5), at('11:41'));
   assert.ok(play(department, { walkIns, priorityShare: 1 }).get(5) > at('12:41'));
 });
+
+test('the wait for a called patient, the head start and the late limit come from the settings', () => {
+  const rules = { headStartMinutes: 0, lateAfterMinutes: 10, placesBackAfterMiss: 2, minutesToCome: 5 };
+  const missed = play({ stations: [makeStation({ waiting: [ram, sita] })], rules }, { missedCallShare: 1 });
+  assert.equal(missed.get(2), at('10:46'));
+
+  // Without a head start, the lab return stays behind someone who came before the report.
+  const atLab = [{ leftDoctorAt: at('10:15'), stationId: 1, predictedMinutes: 6, isPriority: false }];
+  const late = makePatient({ id: 4, sortTime: at('10:39') });
+  const starts = play({ stations: [makeStation({ waiting: [ram, late] })], atLab, rules });
+  assert.equal(starts.get(4), at('10:52'));
+});
+
+test('someone with no doctor yet is in the line of every doctor', () => {
+  const nobodyYet = makePatient({ id: 6, sortTime: at('10:15') });
+  const starts = play({
+    stations: [makeStation({ waiting: [ram, sita] })],
+    waitingWithoutStation: [nobodyYet],
+  });
+  assert.deepEqual([1, 6, 2].map((id) => starts.get(id)), [at('10:41'), at('10:52'), at('11:03')]);
+});
+
+test('a patient from another department gets a doctor after paying', () => {
+  const arrival = { kind: 'transfer', arrivedAt: at('10:38'), appointmentAt: null, isPriority: false };
+  const busy = { startedAt: at('10:40'), predictedMinutes: 10, mayNeedLab: false };
+  const starts = play({
+    stations: [makeStation({ currentPatient: busy, waiting: [sita] })],
+    paying: [{ arrival, stationId: null, predictedMinutes: 10 }],
+  });
+  assert.equal(starts.get(2), at('11:02'));
+});

@@ -1,4 +1,5 @@
 import { checkPromise } from './checkPromise.js';
+import { checkSteady } from './checkSteady.js';
 import { compareMethods } from './compareMethods.js';
 import { DAYS_WITH_BOOKINGS, DAYS_WITHOUT_BOOKINGS } from './hospital.js';
 import { limitCases } from './limitCases.js';
@@ -10,6 +11,8 @@ const [, , BUSY_DAY] = DAYS_WITH_BOOKINGS;
 // Each estimate plays the day 1,000 times, so these parts use fewer days than the comparisons.
 const RANGE_DAYS_SHARE = 1 / 10;
 const LIMITS_DAYS_SHARE = 1 / 20;
+// Here every day has 30 estimates.
+const STEADY_DAYS_SHARE = 1 / 200;
 
 function compareLines(days, seed) {
   const columns = [
@@ -86,6 +89,19 @@ function testLimits(days, seed) {
   printTable('Busy days, when something is wrong', ['Case', ...promiseHeadings], rows);
 }
 
+function watchPhones(days, seed) {
+  const names = { newest: 'Always the newest range', steady: 'Ours: keep it while it is right' };
+  const totals = checkSteady(BUSY_DAY, Math.ceil(days * STEADY_DAYS_SHARE), seed);
+  const rows = Object.entries(totals).map(([way, { looks, changes, jumpsBack, right }]) => [
+    names[way],
+    ((changes / looks) * 60).toFixed(1),
+    ((jumpsBack / looks) * 60).toFixed(1),
+    `${((right / looks) * 100).toFixed(0)}%`,
+  ]);
+  const headings = ['What the phone shows', 'Changes an hour', 'Jumps back an hour', 'Is right'];
+  printTable('Does the range stay still? Busy days', headings, rows);
+}
+
 /** The parts of the simulator, by the name used on the command line. */
 export const parts = {
   lines: compareLines,
@@ -93,4 +109,5 @@ export const parts = {
   sorting: compareSorting,
   range: checkRange,
   limits: testLimits,
+  steady: watchPhones,
 };
