@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { setTimeout as wait } from 'node:timers/promises';
 import { DELETE as takeCardBack, POST as cardSeen } from '@/app/api/reception/card/route';
 import { POST as checkIn } from '@/app/api/reception/check-in/route';
 import { POST as addPatient } from '@/app/api/reception/patients/route';
@@ -18,6 +17,7 @@ import {
   readLastStop,
   readTicketStatus,
   sendEveryoneHome,
+  waitUntilBlocked,
 } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
 import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
@@ -127,7 +127,7 @@ test('two receptionists who add the same phone at once get one patient', async (
   const second = await withTransaction(async (db) => {
     await insertAccount(db, person.phone);
     const answer = send(addPatient, person);
-    await wait(300);
+    await waitUntilBlocked(answer);
     return { answer };
   });
   const { status, body } = await second.answer;
