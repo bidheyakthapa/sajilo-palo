@@ -32,8 +32,8 @@ export function TurnScreen({ ticket, error, onComing, refresh }) {
         <div className="my-auto py-2">
           <p className="text-code font-medium">Go now to</p>
           <h1 className="font-extrabold">
-            <span className={`-ml-1 block ${isLong ? 'text-long-word' : 'text-number'}`}>{word}</span>
-            {number && <span className="-ml-3 block pt-[0.19em] text-room">{number}</span>}
+            <span className={`-ml-1 block ${isLong ? 'text-long-word' : 'text-room-word'}`}>{word}</span>
+            {number && <span className="-ml-[0.036em] block pt-[0.19em] text-room">{number}</span>}
           </h1>
         </div>
         <div className="sticky bottom-0 -mb-6 flex flex-col gap-3 bg-brand pb-6">
