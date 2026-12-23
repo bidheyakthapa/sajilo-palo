@@ -37,7 +37,7 @@ export function BreakFields({ breaks, errors, onChange }) {
           value={each}
           errorOf={(name) => errors[`breaks.${index}.${name}`]}
           onChange={(change) => changeBreak(index, change)}
-          onRemove={() => onChange(breaks.filter((other) => other !== each))}
+          onRemove={() => onChange(breaks.toSpliced(index, 1))}
         />
       ))}
       <p className="border-t border-line pt-2 text-label text-muted">
