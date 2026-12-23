@@ -14,10 +14,13 @@ export function useSaveBar() {
 
   useEffect(() => {
     const page = document.documentElement;
+    // Kept here, because the refs are empty already when the form goes away and is measured once more.
+    const barElement = bar.current;
+    const fieldElement = lastField.current;
     let view;
 
     function measure() {
-      const height = bar.current.offsetHeight;
+      const height = barElement.offsetHeight;
       page.style.scrollPaddingBottom = `${height + FADE}px`;
       view?.disconnect();
       view = new IntersectionObserver(
@@ -26,11 +29,11 @@ export function useSaveBar() {
         },
         { rootMargin: `0px 0px -${height}px 0px`, threshold: [0, 0.25, 0.5, 0.75, 1] },
       );
-      view.observe(lastField.current);
+      view.observe(fieldElement);
     }
 
     const size = new ResizeObserver(measure);
-    size.observe(bar.current);
+    size.observe(barElement);
     return () => {
       size.disconnect();
       view?.disconnect();
