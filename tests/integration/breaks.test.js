@@ -135,3 +135,21 @@ test('a doctor who comes back gets the follow-ups who have not chosen yet', asyn
   const { station, status } = await readLastStop(ticketId);
   assert.deepEqual([station, status], ['Dr. Sharma', 'waiting']);
 });
+
+test('a follow-up who had missed a call gets that place back, and keeps the miss', async () => {
+  const cookie = await staffCookie(SHARMA);
+  const { ticketId, stopId } = await waiting('Suman Magar', 25, {
+    ticket: { kind: 'follow_up' },
+    canMove: false,
+  });
+  await waiting('Hari Shrestha', 20);
+  await press(callNext, cookie);
+  await press(didNotCome, cookie, { stopId });
+  await query(`UPDATE stops SET status = 'done' WHERE status = 'called'`);
+  const before = await readLastStop(ticketId);
+  assert.equal(before.misses, 1);
+
+  await press(leave, cookie);
+  await press(back, cookie);
+  assert.deepEqual(await readLastStop(ticketId), before);
+});
