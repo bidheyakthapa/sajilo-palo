@@ -43,10 +43,16 @@
   --text-ticket: 64px;
   --text-ticket--line-height: 0.92;
   --text-ticket--letter-spacing: -1px;
+  --text-place: 74px;
+  --text-place--line-height: 1;
+  --text-place--letter-spacing: -1.5px;
   --text-number: 92px;
   --text-number--line-height: 0.86;
   --text-number--letter-spacing: -4px;
   --text-poster: 148px;
+  --text-token: 168px;
+  --text-token--line-height: 0.78;
+  --text-token--letter-spacing: -8px;
 
   --radius-button: 10px;
 }
