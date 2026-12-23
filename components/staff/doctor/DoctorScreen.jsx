@@ -49,8 +49,8 @@ export function DoctorScreen() {
         <BreakButtons screen={data} send={send} isBusy={isBusy} />
       </StaffHeader>
       <ConnectionNotice error={error} />
-      <main className="grid grow gap-x-11 gap-y-10 px-6 pt-7.5 pb-8 lg:grid-cols-[1fr_280px] lg:px-10">
-        <section className="flex min-w-0 flex-col gap-4.5">
+      <main className="grid grow gap-x-11 gap-y-10 px-6 pt-7.5 pb-8 laptop:pt-4 laptop:pb-0 low:pt-2 lg:grid-cols-[1fr_280px] lg:px-10">
+        <section className="flex min-w-0 flex-col gap-4.5 laptop:gap-3 low:gap-2">
           <CurrentVisit
             screen={data}
             send={send}

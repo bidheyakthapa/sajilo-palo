@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
 import { useAction } from '@/lib/api/useAction';
@@ -9,6 +10,11 @@ export function TurnScreen({ ticket, error, onComing, refresh }) {
   const { run, isBusy } = useAction({ onError: refresh });
   const { word, number } = splitName(place.roomName ?? place.stationName);
   const isLong = word.length > 5;
+
+  // A message about something else would cover where to go, and nothing is as urgent as this.
+  useEffect(() => {
+    toast.dismiss();
+  }, []);
 
   function askForMoreTime() {
     run(`/api/ticket/${id}/more-time`, {}, () => {
@@ -32,8 +38,8 @@ export function TurnScreen({ ticket, error, onComing, refresh }) {
         <div className="my-auto py-2">
           <p className="text-code font-medium">Go now to</p>
           <h1 className="font-extrabold">
-            <span className={`-ml-1 block ${isLong ? 'text-long-word' : 'text-number'}`}>{word}</span>
-            {number && <span className="-ml-3 block pt-[0.19em] text-room">{number}</span>}
+            <span className={`-ml-1 block ${isLong ? 'text-long-word' : 'text-room-word'}`}>{word}</span>
+            {number && <span className="-ml-[0.036em] block pt-[0.19em] text-room">{number}</span>}
           </h1>
         </div>
         <div className="sticky bottom-0 -mb-6 flex flex-col gap-3 bg-brand pb-6">
