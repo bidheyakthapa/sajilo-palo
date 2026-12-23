@@ -6,6 +6,9 @@ import { EmptyState, ErrorState, Loading } from '@/components/ui/ScreenStates';
 import { sendJson } from '@/lib/api/request';
 import { formatDate } from '@/lib/time/clock';
 
+// It is sent like a change, because the opening is written down. But for the doctor it is reading.
+const NOT_LOADED = 'The earlier visits did not load. Close this and open it again.';
+
 /** What doctors wrote about a patient before. Every opening is written down, so it loads once. */
 export function HistoryDialog({ patient, onClose }) {
   const [visits, setVisits] = useState(null);
@@ -28,7 +31,7 @@ export function HistoryDialog({ patient, onClose }) {
   return (
     <Dialog open size="wide" title={`Earlier visits of ${name}`} onClose={onClose}>
       {!visits && !error && <Loading />}
-      {error && <ErrorState message={error.message} />}
+      {error && <ErrorState message={error.status === 0 ? NOT_LOADED : error.message} />}
       {visits?.length === 0 && <EmptyState title="No earlier visits" />}
       <ul className="mt-3 mb-5 divide-y divide-line">
         {visits?.map((visit) => (
