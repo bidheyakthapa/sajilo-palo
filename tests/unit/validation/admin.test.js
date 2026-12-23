@@ -58,6 +58,19 @@ test('breaks must lie inside a working day and never touch each other', () => {
   });
 });
 
+test('the name of a break loses invisible characters, and must not look empty', () => {
+  const withLabel = (label) => ({ ...DOCTOR, breaks: [{ label, startsAt: '11:30', minutes: 15 }] });
+  const labelOf = (label) => checkInput(addDoctorSchema, withLabel(label)).breaks[0].label;
+  assert.equal(labelOf('Te\u0000a'), 'Tea');
+  assert.equal(labelOf('  Tea \n 2 '), 'Tea 2');
+  assert.equal(labelOf('चिया'), 'चिया');
+  for (const label of ['', '   ', '\u200B', '\u200D', '\u0000', '--', null]) {
+    assert.deepEqual(messagesFor(addDoctorSchema, withLabel(label)), {
+      'breaks.0.label': 'Name the break, such as Tea.',
+    });
+  }
+});
+
 test('leave ends on or after its first day, and the days must exist', () => {
   const leave = (fromDate, toDate) => messagesFor(addLeaveSchema, { id: '1', fromDate, toDate });
   assert.equal(leave('2026-12-29', '2026-12-29'), null);
