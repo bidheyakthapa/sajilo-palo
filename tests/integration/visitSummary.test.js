@@ -10,7 +10,7 @@ import { addAfterDoctor, addMedicine, LAB, sampleNext, TODAY } from '@/tests/int
 import { callRoute } from '@/tests/integration/callRoute';
 import { book, query, sendEveryoneHome } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
-import { setUpTestDatabase } from '@/tests/integration/testDatabase';
+import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 setUpTestDatabase('visit_summary');
 let sita;
@@ -54,13 +54,16 @@ test('the summary has the advice, medicine, report and next visit, and never the
 });
 
 test('nothing shows during the 10 seconds in which the doctor can undo', async () => {
+  // The clock keeps running during a test, so each moment is set just before it is needed.
   const { ticketId, consultationId } = await addAfterDoctor({ ...SITA, tests: ['Urine'], at: 'Lab 1' });
   await query(
     `UPDATE stops SET finished_at = $2 WHERE id = (SELECT stop_id FROM consultations WHERE id = $1)`,
-    [consultationId, now()],
+    [consultationId, NOW],
   );
+  moveClockTo(0);
   const early = (await visit(sita, ticketId)).body;
   assert.deepEqual([early.advice, early.reports], [null, []]);
+  moveClockTo(0);
   const held = (await ticket(ticketId)).body;
   assert.deepEqual([held.isBeingSaved, held.place, held.afterDoctor], [true, null, null]);
 

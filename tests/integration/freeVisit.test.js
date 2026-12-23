@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { POST as takeBack } from '@/app/api/lab/reports/take-back/route';
 import { POST as putBack } from '@/app/api/reception/tickets/[id]/put-back/route';
 import { POST as callNext } from '@/app/api/station/call-next/route';
 import { POST as didNotCome } from '@/app/api/station/did-not-come/route';
@@ -116,12 +117,30 @@ test('a ticket never closes while its report is missing, however late it is', as
   assert.equal(await readTicketStatus(ticketId), 'waiting_report');
 });
 
-test('a ticket stays open for a return visit that is booked after the 30 days', async () => {
+test('a return visit that is booked after the 30 days is still free', async () => {
   const { ticketId, consultationId, orderId } = await sampleGita(TODAY);
   await query(`UPDATE stations SET status = 'closed' WHERE name = 'Dr. Sharma'`);
   await attachReport(await staffCookie(LAB), { orderId, result: 'Clear' });
   await bookReturn(consultationId, '2027-01-26');
-  moveClockTo(32 * DAY);
+  moveClockTo(34 * DAY);
   await openHospital();
+  assert.equal(await readTicketStatus(ticketId), 'waiting_report');
+
+  moveClockTo(35 * DAY + 9);
+  const { body } = await takeNumber(await scannedCookie(GITA), 'Gita Basnet', 'Medicine');
+  assert.equal(body.mustPay, false);
+  assert.equal(await readTicketStatus(ticketId), 'done');
+});
+
+test('a report taken back after booking leaves that day free, and the ticket waiting', async () => {
+  const { ticketId, consultationId, orderId } = await sampleGita('2026-12-27');
+  await reportOnDay(5, orderId);
+  await bookReturn(consultationId, '2026-12-31');
+  const taken = await callRoute(takeBack, { cookie: await staffCookie(LAB), body: { orderId } });
+  assert.equal(taken.status, 200);
+
+  moveClockTo(9 * DAY + 9);
+  const { body } = await takeNumber(await scannedCookie(GITA), 'Gita Basnet', 'Medicine');
+  assert.equal(body.mustPay, false);
   assert.equal(await readTicketStatus(ticketId), 'waiting_report');
 });
