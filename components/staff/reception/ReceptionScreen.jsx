@@ -1,18 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { SignOutButton } from '@/components/auth/SignOutButton';
 import { DoctorAwayDialog } from '@/components/staff/reception/DoctorAwayDialog';
 import { NoticeBar } from '@/components/staff/reception/NoticeBar';
 import { NumberPanel } from '@/components/staff/reception/NumberPanel';
 import { PrintedNumber } from '@/components/staff/reception/PrintedNumber';
 import { ReadyReportList } from '@/components/staff/reception/ReadyReportList';
+import { ReceptionHeader } from '@/components/staff/reception/ReceptionHeader';
+import { ReportReadyDialog } from '@/components/staff/reception/ReportReadyDialog';
 import { ReturnVisitPanel } from '@/components/staff/reception/ReturnVisitPanel';
 import { useReceptionActions } from '@/components/staff/reception/useReceptionActions';
 import { VisitList } from '@/components/staff/reception/VisitList';
-import { StaffHeader } from '@/components/staff/StaffHeader';
 import { useLiveData } from '@/lib/api/useLiveData';
-import { formatDayAndDate, formatTime } from '@/lib/time/clock';
 
 /** The reception desk: today's arrivals on the left, a new number on the right. */
 export function ReceptionScreen() {
@@ -20,7 +19,7 @@ export function ReceptionScreen() {
   const path = `/api/reception/visits?search=${encodeURIComponent(search.trim())}`;
   const { data, error, refresh } = useLiveData(path, { keepOldData: true });
   const actions = useReceptionActions(refresh);
-  const { notice, printed, isBusy } = actions;
+  const { notice, printed, isBusy, offer } = actions;
 
   const [patient, setPatient] = useState(null); // someone we know, who gets a number on the right
   const [report, setReport] = useState(null); // someone who comes back with a report
@@ -43,23 +42,25 @@ export function ReceptionScreen() {
 
   function checkInWithOtherDoctor() {
     setAskingFor(null);
-    actions.checkIn(askingFor, true);
+    actions.checkIn({ ...askingFor, acceptsOtherDoctor: true });
+  }
+
+  function pickTimeInstead(readyReport) {
+    actions.offerReport(null);
+    setPatient(null);
+    setReport(readyReport);
+  }
+
+  function giveNormalNumber() {
+    actions.offerReport(null);
+    setPatient(null);
+    actions.checkIn({ ...offer, acceptsFee: true });
   }
 
   return (
     <>
       <div className="flex min-h-dvh flex-col print:hidden">
-        <StaffHeader title="Reception">
-          <a
-            href="/screen/check-in"
-            target="_blank"
-            className="font-medium underline underline-offset-5"
-          >
-            Check-in code
-          </a>
-          <SignOutButton />
-          {data && `${formatDayAndDate(data.now)}, ${formatTime(data.now)}`}
-        </StaffHeader>
+        <ReceptionHeader now={data?.now} />
         <main className="grid grow gap-x-11 gap-y-10 px-6 pt-7.5 pb-8 lg:grid-cols-[1fr_424px] lg:px-10">
           <section className="flex min-w-0 flex-col gap-4">
             <VisitList
@@ -96,6 +97,7 @@ export function ReceptionScreen() {
             <NumberPanel
               patient={patient}
               onDone={actions.showNumber}
+              onReportReady={actions.offerReport}
               onForgetPatient={() => setPatient(null)}
             />
           )}
@@ -105,6 +107,14 @@ export function ReceptionScreen() {
             visit={askingFor}
             onOtherDoctor={checkInWithOtherDoctor}
             onClose={() => setAskingFor(null)}
+          />
+        )}
+        {offer && (
+          <ReportReadyDialog
+            visit={offer}
+            onPickTime={pickTimeInstead}
+            onNormalNumber={giveNormalNumber}
+            onClose={() => actions.offerReport(null)}
           />
         )}
       </div>

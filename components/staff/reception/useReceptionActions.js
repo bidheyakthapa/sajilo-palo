@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
+import toast from 'react-hot-toast';
 import { useAction } from '@/lib/api/useAction';
 import { firstName } from '@/lib/firstName';
 import { formatShortDate, formatTime } from '@/lib/time/clock';
@@ -7,12 +8,13 @@ import { formatShortDate, formatTime } from '@/lib/time/clock';
 /**
  * Everything the buttons of reception do. `refresh` loads the list again.
  * `notice` is the message about the last action: { text, undo, isPrinted }. `printed` is the
- * number on the paper.
+ * number on the paper. `offer` is a visit that would cost a fee although a free one waits.
  */
 export function useReceptionActions(refresh) {
   const { run, isBusy } = useAction({ onError: refresh });
   const [notice, setNotice] = useState(null);
   const [printed, setPrinted] = useState(null);
+  const [offer, offerReport] = useState(null);
 
   function showNumber(number, note = '') {
     const { ticketId, code, patientName, goTo } = number;
@@ -40,9 +42,12 @@ export function useReceptionActions(refresh) {
     refresh();
   }
 
-  function checkIn({ patientId, departmentId }, acceptsOtherDoctor = false) {
-    const data = { patientId, departmentId, hasCard: false, acceptsOtherDoctor };
-    run('/api/reception/check-in', data, showNumber);
+  async function checkIn({ patientId, departmentId, acceptsOtherDoctor, acceptsFee }) {
+    const visit = { patientId, departmentId, acceptsOtherDoctor, acceptsFee };
+    const error = await run('/api/reception/check-in', { ...visit, hasCard: false }, showNumber);
+    if (error?.code !== 'report_ready') return;
+    toast.dismiss(); // a question and not a failure, so a dialog asks it
+    offerReport(visit);
   }
 
   function markCardSeen({ patientId, name }) {
@@ -71,5 +76,6 @@ export function useReceptionActions(refresh) {
     run(path, data, finish, method);
   }
 
-  return { notice, printed, isBusy, showNumber, showReturn, showBooking, checkIn, markCardSeen, putBack, undo };
+  const actions = { showNumber, showReturn, showBooking, checkIn, markCardSeen, putBack, undo };
+  return { ...actions, notice, printed, isBusy, offer, offerReport };
 }

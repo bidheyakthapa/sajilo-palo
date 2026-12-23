@@ -1,9 +1,11 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import toast from 'react-hot-toast';
 import { AskReception } from '@/components/patient/join/AskReception';
 import { DoctorAwayStep } from '@/components/patient/join/DoctorAwayStep';
 import { ProblemStep } from '@/components/patient/join/ProblemStep';
 import { forgetChoice, readChoice, saveChoice } from '@/components/patient/join/savedChoice';
+import { ReportReadyStep } from '@/components/patient/join/ReportReadyStep';
 import { ScanStep } from '@/components/patient/join/ScanStep';
 import { WhoStep } from '@/components/patient/join/WhoStep';
 import { YourNumber } from '@/components/patient/join/YourNumber';
@@ -21,6 +23,11 @@ export function JoinSteps({ people, hasScanned }) {
     // The scan can run out while they choose. Then the choice must wait for the next one.
     if (error.code === 'scan_first') return setStep('scan');
     forgetChoice();
+    // This is a question and not a failure, so the next step asks it.
+    if (error.code === 'report_ready') {
+      toast.dismiss();
+      return setStep('reportReady');
+    }
     // The home page shows the number they already have.
     if (error.code === 'already_has_number') router.push('/patient');
     // The doctor went away after this page was loaded. The list knows it soon, and then asks.
@@ -41,8 +48,9 @@ export function JoinSteps({ people, hasScanned }) {
     else setStep('scan');
   }
 
-  function takeNumber({ person, clinic, acceptsOtherDoctor = false }) {
-    const data = { patientId: person.id, departmentId: clinic.id, acceptsOtherDoctor };
+  function takeNumber({ person, clinic, acceptsOtherDoctor = false, acceptsFee = false }) {
+    const visit = { patientId: person.id, departmentId: clinic.id };
+    const data = { ...visit, acceptsOtherDoctor, acceptsFee };
     run('/api/check-in', data, (answer) => {
       forgetChoice();
       setNumber(answer);
@@ -59,6 +67,16 @@ export function JoinSteps({ people, hasScanned }) {
         person={person}
         isBusy={isBusy}
         onOtherDoctor={() => finishChoice(newChoice)}
+        onBack={() => setStep('who')}
+      />
+    );
+  }
+  if (step === 'reportReady') {
+    return (
+      <ReportReadyStep
+        choice={choice}
+        isBusy={isBusy}
+        onNormalNumber={() => finishChoice({ ...choice, acceptsFee: true })}
         onBack={() => setStep('who')}
       />
     );
