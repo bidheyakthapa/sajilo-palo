@@ -24,6 +24,10 @@ export function AddPersonScreen() {
       toast.success(`${firstName(name.trim())} is added.`);
       router.push('/patient/family');
     },
+    onError(error) {
+      // The form goes to the wrong field, with these words under it. A pop-up covers the choices.
+      if (error.code === 'invalid_input') toast.remove();
+    },
   });
 
   return (
