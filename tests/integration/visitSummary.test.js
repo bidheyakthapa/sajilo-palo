@@ -91,9 +91,13 @@ test('kept medicine that the doctor saved again is listed once', async () => {
 test('nobody can read the visit of another family, or one that is not there', async () => {
   const { ticketId } = await addAfterDoctor(SITA);
   const hari = await patientCookie('9800000002');
-  for (const id of [ticketId, 999_999]) {
+  for (const [id, expected] of [
+    [ticketId, 404],
+    [999_999, 404],
+    ['old-link', 400],
+  ]) {
     const { status, body } = await visit(hari, id);
-    assert.deepEqual([status, body.error.message], [404, 'We could not find this visit.']);
+    assert.deepEqual([status, body.error.message], [expected, 'We could not find this visit.']);
   }
   assert.equal((await visit(await staffCookie('1002'), ticketId)).status, 403);
 });
