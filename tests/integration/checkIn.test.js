@@ -58,9 +58,9 @@ test('without a scan there is no number', async () => {
 
 test('a scan is remembered for 15 minutes', async () => {
   const cookie = await scannedCookie(SITA);
-  moveClockTo(14);
+  moveClockTo(10);
   assert.equal((await callRoute(prepare, { cookie })).body.hasScanned, true);
-  moveClockTo(16);
+  moveClockTo(30); // qr.test.js checks the exact minute
   assert.equal((await callRoute(prepare, { cookie })).body.hasScanned, false);
 });
 
