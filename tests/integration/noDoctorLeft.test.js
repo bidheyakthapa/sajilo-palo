@@ -40,8 +40,8 @@ const read = async () =>
   (await callRoute(readCounter, { cookie: await staffCookie(WINDOW_1) })).body.current;
 
 async function assertSays(sentence) {
-  const { code, noDoctorLeft } = await read();
-  assert.equal(noDoctorLeft, sentence(code));
+  const { code, work, noDoctorLeft } = await read();
+  assert.deepEqual([noDoctorLeft, work.then], [sentence(code), 'Then to reception']);
 }
 
 async function goHome(...staffNumbers) {
@@ -80,7 +80,7 @@ test('nothing is said while a doctor is here', async () => {
   await goHome(SHARMA, THAPA);
   await callHari();
   const { work, noDoctorLeft } = await read();
-  assert.deepEqual([work.amount, noDoctorLeft], [500, null]);
+  assert.deepEqual([work.amount, work.then, noDoctorLeft], [500, 'Then to the doctor', null]);
   assert.match(await pay(), /Dr\. Karki/);
 });
 
