@@ -14,6 +14,7 @@ export function PayScreen({ ticket }) {
       <p className="-ml-0.75 text-place font-extrabold">
         {place.hasStation ? place.name : 'Please wait'}
       </p>
+      {place.location && <p className="mt-1.5 font-semibold">{place.location}</p>}
       <dl className="mt-6.5 border-t border-line">
         <Row label="Ticket">
           <span className="text-heading">Rs {amount}</span>
