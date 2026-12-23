@@ -5,6 +5,7 @@ import { DELETE as removeLeave } from '@/app/api/admin/doctors/[id]/leave/[leave
 import { POST as letDoctorGo } from '@/app/api/admin/doctors/[id]/left/route';
 import { POST as staffSignIn } from '@/app/api/auth/staff-sign-in/route';
 import { POST as callNext } from '@/app/api/station/call-next/route';
+import { callNextAtStation } from '@/lib/services/queue/stationButtons';
 import { callRoute } from '@/tests/integration/callRoute';
 import { idOf, putInLine, query, readLastStop, sendEveryoneHome } from '@/tests/integration/hospital';
 import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
@@ -149,4 +150,26 @@ test('a doctor who leaves the hospital is signed out, and patients and bookings 
   const days = [await dayIn('Room 6', TUE)];
   assert.match((await saveDoctor(cookie, 'Dr. Shah', { days, breaks: [] })).body.error.message, /has left/);
   assert.equal((await callRoute(letDoctorGo, { cookie, params, body: {} })).status, 409);
+});
+
+test('a doctor on leave who came in anyway leaves no patient behind', async () => {
+  const rana = await staffCookie('1004');
+  const { ticketId } = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma', canMove: true });
+  assert.deepEqual((await callRoute(callNext, { cookie: rana, body: {} })).body, { hasCalled: true });
+  assert.equal((await readLastStop(ticketId)).station, 'Dr. Rana');
+
+  const params = { id: String(await idOf('stations', 'Dr. Rana')) };
+  const { question } = await agree((more) => callRoute(letDoctorGo, { cookie, params, body: more }));
+  assert.match(question, /1 patient is with Dr\. Rana now\. Most move to another doctor\./);
+  const stop = await readLastStop(ticketId);
+  assert.equal(stop.status, 'waiting');
+  assert.notEqual(stop.station, 'Dr. Rana');
+});
+
+test('a press that was on its way when the doctor left calls nobody', async () => {
+  const [{ id: staffId }] = await query(`SELECT id FROM staff WHERE staff_no = '1004'`);
+  const user = { role: 'doctor', staffId, stationId: await idOf('stations', 'Dr. Rana') };
+  const { ticketId } = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma', canMove: true });
+  await assert.rejects(callNextAtStation(user), { status: 401 });
+  assert.equal((await readLastStop(ticketId)).status, 'waiting');
 });
