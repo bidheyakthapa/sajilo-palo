@@ -47,7 +47,11 @@ test('the summary has the advice, medicine, report and next visit, and never the
     ['Paracetamol 500 mg', true, false, true, '1 tablet after food, for 3 days', false],
   );
   assert.deepEqual([body.reports[0].name, body.reports[0].result], ['Blood count', 'Normal']);
-  assert.deepEqual(body.nextVisit, { doctorName: 'Dr. Sharma', startsAt: startsAt.toISOString() });
+  assert.deepEqual(body.nextVisit, {
+    doctorName: 'Dr. Sharma',
+    startsAt: startsAt.toISOString(),
+    isOtherDoctor: false,
+  });
 
   const everything = JSON.stringify([body, (await ticket(ticketId)).body]);
   assert.doesNotMatch(everything, /chest|private/i);

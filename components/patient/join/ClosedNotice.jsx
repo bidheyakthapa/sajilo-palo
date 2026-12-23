@@ -5,11 +5,7 @@ import { Button } from '@/components/ui/Button';
  * It stays at the bottom of the screen, so it is visible wherever the patient has scrolled to.
  */
 export function ClosedNotice({ clinic, patientId }) {
-  const query = new URLSearchParams({
-    patientId,
-    departmentId: clinic.id,
-    departmentName: clinic.name,
-  });
+  const query = new URLSearchParams({ patientId, departmentId: clinic.id });
 
   return (
     <div

@@ -38,7 +38,10 @@ export function DoctorGoneList() {
             <span className="grow basis-50 leading-tight">
               <span className="block font-semibold">{person.patientName}</span>
               <span className="block text-small text-muted">
-                {sayDoctorHasGone(person)}. Ask what they want
+                {sayDoctorHasGone(person)}.{' '}
+                {person.isWaiting
+                  ? 'Ask if they want another day, or to wait in case a doctor comes'
+                  : 'Ask what they want'}
               </span>
             </span>
             <div className="flex flex-wrap gap-2">
@@ -62,6 +65,7 @@ export function DoctorGoneList() {
                     disabled={isBusy}
                     onClick={() => comeAnotherDay(person)}
                   >
+                    {person.nextDoctorName && `${person.nextDoctorName}, `}
                     {describeTime(person.nextFreeTime)}
                   </Button>
                 </div>
