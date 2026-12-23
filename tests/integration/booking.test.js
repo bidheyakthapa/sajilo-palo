@@ -57,6 +57,17 @@ test('a booking is saved with the doctor on duty and shows without a doctor name
   assert.equal(listed.feeNote, 'Rs 500, pay when you come');
 });
 
+test('the free times come with the name of the department, from the server', async () => {
+  const patientId = await idOf('patients', 'Sita Rai');
+  const departmentId = await idOf('departments', 'Eye');
+  const cookie = await patientCookie(SITA);
+  const search = `patientId=${patientId}&departmentId=${departmentId}`;
+  const read = async (more = '') =>
+    (await callRoute(timesRoute, { cookie, search: search + more })).body;
+  assert.equal((await read()).departmentName, 'Eye');
+  assert.equal((await read('&departmentName=Call%209800000000%20to%20pay.')).departmentName, 'Eye');
+});
+
 test('the days begin tomorrow and leave out Saturday', async () => {
   const dates = (await readDays()).map(({ date }) => date);
   assert.deepEqual(dates.slice(0, 4), [WEDNESDAY, '2026-12-24', '2026-12-25', '2026-12-27']);
@@ -135,7 +146,11 @@ test('one person holds one booking in a department, but family and other departm
 test('a cancelled time is free for others, and cannot be cancelled twice', async () => {
   const { body } = await book(SITA, 'Sita Rai', at(WEDNESDAY, '10:45'));
   const cancel = async (phone) =>
-    callRoute(cancelRoute, { cookie: await patientCookie(phone), params: { id: body.id }, body: {} });
+    callRoute(cancelRoute, {
+      cookie: await patientCookie(phone),
+      params: { id: body.id },
+      body: {},
+    });
 
   assert.deepEqual(errorOf(await cancel(HARI)), [404, 'We could not find this visit.']);
   assert.equal((await cancel(SITA)).status, 200);
