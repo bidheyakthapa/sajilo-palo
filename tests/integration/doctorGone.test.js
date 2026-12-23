@@ -23,8 +23,10 @@ setUpTestDatabase('doctor_gone');
 const HARI = '9800000002';
 let ticketId;
 
+beforeEach(setUpHari);
+
 /** Hari has a follow-up with Dr. Sharma at 10:30, is in the line, and Dr. Sharma leaves. */
-beforeEach(async () => {
+async function setUpHari() {
   await startFresh();
   await query(`UPDATE appointments SET status = 'cancelled'`);
   const dueAt = minutesBefore(NOW, 11);
@@ -43,7 +45,7 @@ beforeEach(async () => {
     ticket: { kind: 'follow_up', appointment_id: id, arrivedAt: minutesBefore(NOW, 15) },
   }));
   await press(leave, await staffCookie(SHARMA));
-});
+}
 
 const call = (route, cookie, body) => callRoute(route, { cookie, body, params: { id: ticketId } });
 const readNewVisit = () =>
@@ -101,6 +103,8 @@ test('a patient with a report keeps a free visit when they choose another day', 
   const startsAt = (await call(readTicket, cookie)).body.choice.nextFreeTime;
   assert.equal((await call(anotherDay, cookie, { startsAt })).status, 200);
   assert.equal(await readTicketStatus(ticketId), 'waiting_report');
+  const [fee] = await query('SELECT covers_until FROM payments WHERE ticket_id = $1', [ticketId]);
+  assert.equal(fee.covers_until, '2026-12-29');
   assert.ok((await readNewVisit())[0].from_consultation_id > 0);
 });
 
@@ -111,4 +115,21 @@ test('nobody chooses for another family, or a time that is not free', async () =
   });
   assert.deepEqual([taken.status, taken.body.error.code], [409, 'time_taken']);
   assert.equal(await readTicketStatus(ticketId), 'active');
+});
+
+test('another day extends a fee that covers today, but not one that has run out', async () => {
+  const cookie = await patientCookie(HARI);
+  const startsAt = '2027-01-05T04:15:00.000Z';
+  const readCover = async () =>
+    (await query('SELECT covers_until FROM payments WHERE ticket_id = $1', [ticketId]))[0]
+      .covers_until;
+  // This visit was free for another reason, such as a report that took days.
+  await query(`UPDATE payments SET covers_until = '2026-12-21'`);
+  assert.equal((await call(anotherDay, cookie, { startsAt })).status, 200);
+  assert.equal(await readCover(), '2026-12-21');
+
+  await setUpHari();
+  await query(`UPDATE payments SET covers_until = '2026-12-22' WHERE ticket_id = $1`, [ticketId]);
+  assert.equal((await call(anotherDay, cookie, { startsAt })).status, 200);
+  assert.equal(await readCover(), '2027-01-05');
 });
