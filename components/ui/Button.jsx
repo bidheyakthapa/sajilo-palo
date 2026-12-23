@@ -4,6 +4,7 @@ import Link from 'next/link';
 const LOOKS = {
   primary: 'bg-brand font-semibold text-white hover:bg-brand-dark',
   soft: 'bg-brand-soft font-semibold text-brand-dark hover:bg-line',
+  outline: 'border-2 border-ink bg-white font-semibold text-ink hover:bg-brand-soft',
   marked: 'border-2 border-ink bg-brand-soft font-semibold text-ink hover:bg-line',
 };
 
@@ -21,7 +22,8 @@ const DANGER_LINK = 'min-h-12 font-medium text-danger underline decoration-1 und
 
 /**
  * A button, or a link that looks like one when `href` is given.
- * `look` is primary, soft, danger, or marked for a second button that needs attention now.
+ * `look` is primary, soft, outline, danger, or marked for a second button that needs attention
+ * now.
  * `keyHint` only shows a key such as "Enter". The page itself must listen for that key.
  * A `disabled` button ignores a press but keeps the keyboard focus. The browser's own way loses
  * the focus, and then the next Enter would press something else on the page.
