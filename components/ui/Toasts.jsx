@@ -18,6 +18,7 @@ export function Toasts() {
   return (
     <Toaster
       {...choosePlace(usePathname())}
+      containerClassName="print:hidden"
       toastOptions={{
         duration: 5000,
         className: 'font-sans text-body text-ink',

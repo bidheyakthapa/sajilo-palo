@@ -53,13 +53,23 @@ test('every place to go to today says how to get there', () => {
 });
 
 test('a day that the patient chose shows no way there, because they do not go today', () => {
-  const report = { ...REPORT, isReady: true, comesBackAt: '2026-12-29T11:00:00+05:45' };
+  const comesBackAt = '2026-12-29T11:00:00+05:45';
+  const nextVisit = { doctorName: 'Dr. Sharma', isOtherDoctor: false };
+  const report = { ...REPORT, isReady: true, comesBackAt, nextVisit };
   const answer = describe({ place: WINDOW, report, mustPayFor: ['pharmacy'] });
   assert.deepEqual(answer.steps.at(-1), {
     kind: 'doctor',
     title: 'Back to Dr. Sharma',
     detail: 'Tuesday 29 December, 11:00',
   });
+});
+
+test('a day with another doctor names that one, and does not say "back"', () => {
+  const comesBackAt = '2026-12-23T10:15:00+05:45';
+  const nextVisit = { doctorName: 'Dr. Karki', isOtherDoctor: true };
+  const report = { ...REPORT, isReady: true, comesBackAt, nextVisit };
+  const answer = describe({ place: WINDOW, report, mustPayFor: ['pharmacy'] });
+  assert.equal(answer.steps.at(-1).title, 'See Dr. Karki');
 });
 
 test('a slow test and medicine means: pay for both, lab, pharmacy, and the doctor another day', () => {

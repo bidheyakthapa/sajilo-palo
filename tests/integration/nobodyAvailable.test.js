@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { GET as listClinics } from '@/app/api/clinics/route';
 import { POST as checkInAtReception } from '@/app/api/reception/check-in/route';
+import { POST as addPatient } from '@/app/api/reception/patients/route';
 import { callRoute } from '@/tests/integration/callRoute';
 import {
   idOf,
@@ -77,13 +78,18 @@ test('on a weekday when no eye doctor works, the list and the check-in say so', 
 
 test('reception hears what to tell the patient, because it cannot book for them', async () => {
   moveClockTo(24 * 60);
-  const patientId = await idOf('patients', 'Hari Shrestha');
-  const departmentId = await idOf('departments', 'Eye');
   const cookie = await staffCookie('2001');
-  const { status, body } = await callRoute(checkInAtReception, {
-    cookie,
-    body: { patientId, departmentId, hasCard: false },
-  });
-  const message = 'No eye doctor is here today. The patient can book a time on a phone.';
-  assert.deepEqual([status, body.error.message], [409, message]);
+  const departmentId = await idOf('departments', 'Eye');
+  const patientId = await idOf('patients', 'Hari Shrestha');
+  const known = { patientId, departmentId, hasCard: false };
+  const { status, body } = await callRoute(checkInAtReception, { cookie, body: known });
+  const reason = 'No eye doctor is here today.';
+  assert.equal(status, 409);
+  assert.equal(body.error.message, `${reason} The patient can book a time on a phone.`);
+
+  const person = { name: 'Kamala Rai', age: '55', sex: 'female', hasCard: false, departmentId };
+  const messageFor = async (phone) =>
+    (await callRoute(addPatient, { cookie, body: { ...person, phone } })).body.error.message;
+  assert.equal(await messageFor(''), `${reason} The patient can come on another day.`);
+  assert.equal(await messageFor('9812121212'), `${reason} The patient can book a time on a phone.`);
 });

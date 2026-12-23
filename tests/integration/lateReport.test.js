@@ -110,6 +110,10 @@ test('the summary of the check-up and of the first visit both show the next visi
   const phone = await patientCookie(GITA);
   for (const id of [checkUpId, visit.ticketId]) {
     const { body } = await callRoute(readVisit, { cookie: phone, params: { id } });
-    assert.deepEqual(body.nextVisit, { startsAt: FIRST, doctorName: 'Dr. Sharma' });
+    assert.deepEqual(body.nextVisit, {
+      startsAt: FIRST,
+      doctorName: 'Dr. Sharma',
+      isOtherDoctor: false,
+    });
   }
 });

@@ -15,10 +15,15 @@ export function TimeStep({ person, clinic, onBooked, onBack }) {
     <PatientPage>
       <PageHeading title="When can you come?" onBack={onBack} aside="2 of 2" savesSpace />
       {!data && (error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />)}
+      {data && (
+        <p className="mt-1 text-small text-muted">
+          {data.departmentName}, for {person.name}
+        </p>
+      )}
       {data && <ConnectionNotice error={error} />}
       {data?.days.length === 0 && (
         <EmptyState title="No free times">
-          {clinic.name} has nothing free in the next 30 days. Please ask at reception.
+          {data.departmentName} has nothing free in the next 30 days. Please ask at reception.
         </EmptyState>
       )}
       {data?.days.length > 0 && (
