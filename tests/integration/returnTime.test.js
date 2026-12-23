@@ -148,6 +148,8 @@ test('checking in at once skips a time when the patient has another visit', asyn
   await bookVisit({ patient: 'Gita Basnet', doctor: 'Dr. Joshi', startsAt: at(TODAY, '10:45') });
   const { body } = await callRoute(checkInRoute, on(await reception(), { body: {} }));
   assert.deepEqual((await readLastStop(body.ticketId)).due_at, at(TODAY, '11:00'));
+  // The screen compares this with the time on its button, and tells the clerk.
+  assert.equal(body.startsAt, at(TODAY, '11:00').toISOString());
 });
 
 test('someone who has a number in the clinic today is told so', async () => {

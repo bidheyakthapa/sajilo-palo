@@ -20,8 +20,9 @@ export function ReturnVisitPanel({ report, onCheckedIn, onBooked, onCancel }) {
     panel.current.scrollIntoView({ block: 'nearest' });
   }, []);
 
-  function checkIn({ doctorId }) {
-    run(`/api/reception/return-visits/${report.ticketId}/check-in`, { doctorId }, onCheckedIn);
+  function checkIn({ doctorId, firstTimeToday }) {
+    const checkInPath = `/api/reception/return-visits/${report.ticketId}/check-in`;
+    run(checkInPath, { doctorId }, (number) => onCheckedIn(number, firstTimeToday));
   }
 
   return (
@@ -42,6 +43,7 @@ export function ReturnVisitPanel({ report, onCheckedIn, onBooked, onCancel }) {
         timesPath={`${path}/times`}
         savePath={path}
         action="Book"
+        isAtReception
         onSuccess={(answer, { startsAt }) => onBooked(report, startsAt)}
         renderTop={(times) => (
           <CheckInNow times={times} isBusy={isBusy} onCheckIn={() => checkIn(times)} />

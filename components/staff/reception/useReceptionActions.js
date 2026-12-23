@@ -14,9 +14,9 @@ export function useReceptionActions(refresh) {
   const [notice, setNotice] = useState(null);
   const [printed, setPrinted] = useState(null);
 
-  function showNumber(number) {
+  function showNumber(number, note = '') {
     const { ticketId, code, patientName, goTo } = number;
-    const text = `${code} printed. Send ${firstName(patientName)} to ${goTo}.`;
+    const text = `${note}${code} printed. Send ${firstName(patientName)} to ${goTo}.`;
     const undo = { path: `/api/reception/tickets/${ticketId}/undo` };
     // The browser prints what is on the page now, so React must draw the number first.
     flushSync(() => {
@@ -25,6 +25,13 @@ export function useReceptionActions(refresh) {
     });
     window.print();
     refresh();
+  }
+
+  /** Someone who came for their report. The time on the button may have gone to someone else. */
+  function showReturn(number, expectedTime) {
+    const isLater = number.startsAt !== expectedTime;
+    const [taken, given] = [expectedTime, number.startsAt].map(formatTime);
+    showNumber(number, isLater ? `${taken} was just taken. The time is now ${given}. ` : '');
   }
 
   function showBooking({ name }, startsAt) {
@@ -64,5 +71,5 @@ export function useReceptionActions(refresh) {
     run(path, data, finish, method);
   }
 
-  return { notice, printed, isBusy, showNumber, showBooking, checkIn, markCardSeen, putBack, undo };
+  return { notice, printed, isBusy, showNumber, showReturn, showBooking, checkIn, markCardSeen, putBack, undo };
 }
