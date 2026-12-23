@@ -21,6 +21,12 @@ test('a doctor is at work from the first minute until just before the last', () 
   assert.equal(isAtWork(onLeave(works(1)), { date: TUESDAY, clock: '11:00' }), false);
 });
 
+test('a doctor who has gone home is not at work for the rest of that day only', () => {
+  const doctor = { ...works(1), wentHomeOn: TUESDAY };
+  assert.equal(isAtWork(doctor, { date: TUESDAY, clock: '11:00' }), false);
+  assert.equal(isAtWork(doctor, { date: '2027-01-05', clock: '11:00' }), true);
+});
+
 test('a follow-up needs its own doctor, and a booking takes anyone at work', () => {
   const [before, after] = [[works(1), works(2)], [onLeave(works(1)), works(2)]];
   assert.deepEqual(countChangedVisits([visit('follow_up')], before, after), { ...NONE, lost: 1 });
