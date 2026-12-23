@@ -5,6 +5,7 @@ import { POST as callNext } from '@/app/api/station/call-next/route';
 import { POST as cancel } from '@/app/api/ticket/[id]/cancel/route';
 import { POST as moreTime } from '@/app/api/ticket/[id]/more-time/route';
 import { GET as readTicketRoute } from '@/app/api/ticket/[id]/route';
+import { GET as listTickets } from '@/app/api/ticket/route';
 import { minutesBefore } from '@/db/seed/dates';
 import { callRoute } from '@/tests/integration/callRoute';
 import {
@@ -131,4 +132,18 @@ test('leaving the line closes the ticket, and only its owner can do it', async (
   );
   assert.equal((await onTicket(cancel, await patientCookie(SITA), ticketId, {})).status, 200);
   assert.equal(await readTicketStatus(ticketId), 'cancelled');
+});
+
+test('the home page keeps a visit that ended at home for the same 10 seconds', async () => {
+  const doctor = await staffCookie(SHARMA);
+  const { ticketId } = await waiting('Sita Rai', 10);
+  const cookie = await patientCookie(SITA);
+  await saveVisit(doctor, await startNext(doctor));
+  const [ticket] = (await callRoute(listTickets, { cookie })).body;
+  assert.deepEqual(
+    [ticket.id, ticket.status, ticket.place.isBeingSeen],
+    [ticketId, 'active', true],
+  );
+  moveClockTo(11 * SECOND);
+  assert.deepEqual((await callRoute(listTickets, { cookie })).body, []);
 });
