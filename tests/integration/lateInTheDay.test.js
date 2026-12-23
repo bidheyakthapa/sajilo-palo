@@ -21,9 +21,7 @@ let schedules;
 
 beforeEach(async () => {
   comeAt('10:41');
-  await sendEveryoneHome();
-  await query('UPDATE tickets SET appointment_id = NULL');
-  await query('DELETE FROM appointments');
+  await forgetVisits();
   await query('DELETE FROM leaves');
   await query(`UPDATE stations SET status = 'open' WHERE name LIKE 'Dr.%'`);
   schedules ??= await query('SELECT station_id, weekday, ends_at FROM schedules');
@@ -31,6 +29,14 @@ beforeEach(async () => {
     await query('UPDATE schedules SET ends_at = $3 WHERE station_id = $1 AND weekday = $2', [id, weekday, endsAt]);
   }
 });
+
+/** The payments too, because a fee that is paid covers the next visit. */
+async function forgetVisits() {
+  await sendEveryoneHome();
+  await query('UPDATE tickets SET appointment_id = NULL');
+  await query('DELETE FROM appointments');
+  await query('DELETE FROM payments');
+}
 
 function comeAt(clock) {
   const start = timeInNepal('2026-12-22', '10:41');
@@ -146,6 +152,58 @@ test('"another doctor" does not help when nobody else is here', async () => {
   await endEarlier('Dr. Lama', '12:30');
   comeAt('12:45');
   await assertRefused('Eye', EYE_AWAY, { acceptsOtherDoctor: true });
+});
+
+/** Hari pays at Window 1. Returns where the clerk is told to send this patient. */
+async function pay(stopId) {
+  const clerk = await staffCookie('3001');
+  await query(`UPDATE stops SET station_id = $2 WHERE id = $1`, [stopId, await idOf('stations', 'Window 1')]);
+  await callRoute(callNext, { cookie: clerk, body: {} });
+  return (await callRoute(settle, { cookie: clerk, body: { stopId, status: 'paid' } })).body.goTo;
+}
+
+test('a follow-up who comes late joins the line of a doctor who still has patients', async () => {
+  await bookHari('Dr. Sharma', '12:00', 'follow_up');
+  await endEarlier('Dr. Sharma', '12:30');
+  comeAt('12:45');
+  for (const patient of ['Gita Basnet', 'Ram Thapa', 'Maya Tamang']) {
+    await putInLine({ patient, at: 'Dr. Sharma' });
+  }
+  const { body } = await checkInOnPhone('Medicine');
+  assert.equal(await pay((await readLastStop(body.ticketId)).id), 'Room 2, Dr. Sharma');
+});
+
+test('a follow-up after the usual end of the day must choose too', async () => {
+  await bookHari('Dr. Sharma', '13:50', 'follow_up');
+  comeAt('14:05');
+  await assertRefused('Medicine', 'Dr. Sharma is away today. Choose another doctor or another day.');
+  const { body } = await checkInOnPhone('Medicine', { acceptsOtherDoctor: true });
+  const goTo = await pay((await readLastStop(body.ticketId)).id);
+  assert.doesNotMatch(goTo, /Sharma/, 'the choice still counts after paying');
+});
+
+test('a booking just inside the late limit goes to a doctor who is still here', async () => {
+  await bookHari('Dr. Karki', '12:25');
+  await endEarlier('Dr. Karki', '12:30');
+  comeAt('12:33');
+  const { body } = await checkInOnPhone('Medicine');
+  assert.doesNotMatch(await pay((await readLastStop(body.ticketId)).id), /Karki/);
+});
+
+test('when the doctor goes home while the patient pays: a booking moves, a follow-up stays', async () => {
+  for (const [doctor, kind, expected] of [
+    ['Dr. Karki', 'booking', /Thapa|Sharma/],
+    ['Dr. Thapa', 'follow_up', /Dr\. Thapa/],
+  ]) {
+    comeAt('10:41');
+    await forgetVisits();
+    await bookHari(doctor, '12:25', kind);
+    await endEarlier(doctor, '12:30');
+    comeAt('12:27');
+    const { body } = await checkInOnPhone('Medicine');
+    comeAt('12:32');
+    assert.match(await pay((await readLastStop(body.ticketId)).id), expected);
+  }
 });
 
 test('a walk-in who pays late gets a doctor who is still here', async () => {
