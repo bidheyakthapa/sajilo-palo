@@ -50,7 +50,8 @@ test('when the only doctor has left there is no number', async () => {
   await query(`UPDATE stations SET status = 'closed' WHERE name = 'Dr. Lama'`);
   const { status, body } = await takeNumber(cookie, 'Sita Rai', 'Eye');
   await query(`UPDATE stations SET status = 'open' WHERE name = 'Dr. Lama'`);
-  assert.deepEqual([status, body.error.message], [409, NO_EYE_DOCTOR]);
+  const message = 'No eye doctor is here any more today. You can book a time.';
+  assert.deepEqual([status, body.error.message], [409, message]);
 });
 
 test('when no window is open, the patient waits for the next one that opens', async () => {

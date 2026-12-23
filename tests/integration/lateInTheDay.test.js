@@ -256,3 +256,20 @@ test('a line that moves late in the day goes to a doctor who is still here', asy
   await giveLeaveToday('Dr. Karki');
   assert.equal((await readLastStop(ticketId)).station, 'Dr. Thapa');
 });
+
+test('nobody gets a number when the only doctor has gone home, not even at reception', async () => {
+  comeAt('14:30');
+  const reason = 'No eye doctor is here any more today.';
+  const phone = await checkInOnPhone('Eye');
+  assert.deepEqual([phone.status, phone.body.error.message], [409, `${reason} You can book a time.`]);
+  const desk = await checkInAtReception('Eye');
+  const message = `${reason} The patient can book a time on a phone.`;
+  assert.deepEqual([desk.status, desk.body.error.message], [409, message]);
+  assert.equal((await query('SELECT 1 FROM payments')).length, 0);
+});
+
+test('reception may add someone late while a doctor is still here', async () => {
+  comeAt('13:55');
+  assert.equal((await checkInOnPhone('Eye')).body.error.code, 'walk_ins_stopped');
+  assert.equal((await checkInAtReception('Eye')).status, 200);
+});
