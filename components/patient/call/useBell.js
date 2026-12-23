@@ -3,15 +3,22 @@ import { useEffect, useState } from 'react';
 const RING_EVERY = 4000;
 const TONES = [880, 660, 880]; // how high each beep is
 
-// One for the whole page. A browser lets it make sound only after the person taps something.
+// One for all pages. A browser lets it make sound only after the person taps something.
 let audio = null;
 
 /**
  * The sound for "It is your turn". It rings again and again while `isRinging` is true.
- * `turnOn` must run on a tap, and plays the sound once so that the person knows it.
+ * Any tap on the page turns the sound on. `play` lets the person hear it once.
  */
 export function useBell(isRinging) {
   const [isOn, setIsOn] = useState(() => audio?.state === 'running');
+
+  useEffect(() => {
+    if (isOn) return undefined;
+    const turnOn = () => wakeUp().then(setIsOn);
+    document.addEventListener('click', turnOn);
+    return () => document.removeEventListener('click', turnOn);
+  }, [isOn]);
 
   useEffect(() => {
     if (!isRinging) return undefined;
@@ -20,14 +27,19 @@ export function useBell(isRinging) {
     return () => clearInterval(timer);
   }, [isRinging]);
 
-  async function turnOn() {
-    audio ??= new AudioContext();
-    await audio.resume();
+  async function play() {
+    setIsOn(await wakeUp());
     ring();
-    setIsOn(true);
   }
 
-  return { isOn, turnOn };
+  return { isOn, play };
+}
+
+/** Says whether there will be sound. It must run on a tap. */
+async function wakeUp() {
+  audio ??= new AudioContext();
+  await audio.resume();
+  return audio.state === 'running';
 }
 
 function ring() {

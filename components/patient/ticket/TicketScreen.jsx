@@ -1,13 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import { DoctorGoneScreen } from '@/components/patient/ticket/DoctorGoneScreen';
 import { NextPlaceScreen } from '@/components/patient/ticket/NextPlaceScreen';
 import { PayScreen } from '@/components/patient/ticket/PayScreen';
 import { TicketClosed } from '@/components/patient/ticket/TicketClosed';
 import { TicketHeader } from '@/components/patient/ticket/TicketHeader';
-import { TurnScreen } from '@/components/patient/ticket/TurnScreen';
-import { useBell } from '@/components/patient/ticket/useBell';
 import { WaitingScreen } from '@/components/patient/ticket/WaitingScreen';
 import { Button } from '@/components/ui/Button';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
@@ -23,23 +20,18 @@ const SCREENS = {
   nextPlace: NextPlaceScreen,
 };
 
-/** One ticket. It refreshes by itself, so the screen changes when the patient is sent on. */
+/**
+ * One ticket. It refreshes by itself, so the screen changes when the patient is sent on.
+ * CallAlert shows "It is your turn" in front of it.
+ */
 export function TicketScreen({ id }) {
   const { data: ticket, error, refresh } = useLiveData(`/api/ticket/${id}`);
-  const [answeredCall, setAnsweredCall] = useState(null); // the time of the call they answered
-  const isTurn = isCalledNow(ticket?.place, answeredCall);
-  const bell = useBell(isTurn);
-
   if (!ticket) {
     return (
       <main className="mx-auto max-w-md px-6">
         {error ? <TicketError error={error} onRetry={refresh} /> : <Loading />}
       </main>
     );
-  }
-  if (isTurn) {
-    const answer = () => setAnsweredCall(ticket.place.calledAt);
-    return <TurnScreen ticket={ticket} error={error} onComing={answer} refresh={refresh} />;
   }
 
   const Screen = SCREENS[findScreenName(ticket)];
@@ -48,15 +40,10 @@ export function TicketScreen({ id }) {
       <TicketHeader ticket={ticket} />
       <ConnectionNotice error={error} />
       <div className="flex grow flex-col px-6 pt-6 pb-5">
-        <Screen ticket={ticket} bell={bell} refresh={refresh} />
+        <Screen ticket={ticket} refresh={refresh} />
       </div>
     </main>
   );
-}
-
-/** A second call has a new time, so the big page shows again. At a window they stand there already. */
-function isCalledNow(place, answeredCall) {
-  return Boolean(place?.isCalled) && place.kind !== 'payment' && place.calledAt !== answeredCall;
 }
 
 function findScreenName({ status, place, choice }) {

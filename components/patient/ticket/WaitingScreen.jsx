@@ -1,12 +1,11 @@
-import { Bell, BellRing } from 'lucide-react';
+import { BellButton } from '@/components/patient/call/BellButton';
 import { CancelVisit } from '@/components/patient/ticket/CancelVisit';
 import { VisitSteps } from '@/components/patient/ticket/VisitSteps';
-import { Button } from '@/components/ui/Button';
 import { PeopleInLinePicture } from '@/components/ui/pictures/PeopleInLinePicture';
 import { formatTime } from '@/lib/time/clock';
 
 /** Waiting for a doctor: when, where, and how many people are before you. */
-export function WaitingScreen({ ticket, bell }) {
+export function WaitingScreen({ ticket }) {
   const { place } = ticket;
   return (
     <>
@@ -16,17 +15,7 @@ export function WaitingScreen({ ticket, bell }) {
         You can sit down. Keep this page open and stay close. Your turn can come a little sooner.
       </p>
       <div className="mt-5">
-        {bell.isOn ? (
-          <p className="flex min-h-12 items-center gap-3 font-semibold">
-            <BellRing aria-hidden="true" size={24} />
-            Your phone will ring
-          </p>
-        ) : (
-          <Button look="soft" size="medium" onClick={bell.turnOn}>
-            <Bell aria-hidden="true" size={24} className="-mt-1.5" />
-            Tap to turn on the sound
-          </Button>
-        )}
+        <BellButton />
       </div>
       <div className="mt-auto pt-6">
         <CancelVisit ticket={ticket} label="Leave the line" />
