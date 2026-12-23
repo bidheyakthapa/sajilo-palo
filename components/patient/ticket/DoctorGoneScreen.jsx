@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { BellButton } from '@/components/patient/call/BellButton';
 import { Button } from '@/components/ui/Button';
 import { useAction } from '@/lib/api/useAction';
+import { useLiveData } from '@/lib/api/useLiveData';
 import { sayDoctorHasGone } from '@/lib/sayDoctorHasGone';
 import { formatDayAndDate, formatTime } from '@/lib/time/clock';
 
@@ -10,6 +11,8 @@ import { formatDayAndDate, formatTime } from '@/lib/time/clock';
 export function DoctorGoneScreen({ ticket, refresh }) {
   const router = useRouter();
   const { run, isBusy } = useAction({ onError: refresh });
+  // The home page shows this list. Without a refresh it would still ask them to choose.
+  const { refresh: refreshHome } = useLiveData('/api/ticket');
   const { nextFreeTime, hasOtherDoctor, isReportReady, isWaiting } = ticket.choice;
   const day = nextFreeTime && `${formatDayAndDate(nextFreeTime)}, ${formatTime(nextFreeTime)}`;
 
@@ -18,17 +21,16 @@ export function DoctorGoneScreen({ ticket, refresh }) {
   }
 
   function comeAnotherDay() {
-    run(`/api/ticket/${ticket.id}/another-day`, { startsAt: nextFreeTime }, ({ goTo }) => {
+    run(`/api/ticket/${ticket.id}/another-day`, { startsAt: nextFreeTime }, async ({ goTo }) => {
+      await refreshHome();
       if (!goTo) {
         toast.success(`Booked for ${day}.`);
         router.push('/patient');
-        return null;
+        return;
       }
       // Their medicine waited for the doctor. This page shows where to pay for it.
-      toast.success(`Booked for ${day}. Now go to ${goTo} for your medicine.`, {
-        duration: 10_000,
-      });
-      return refresh();
+      toast.success(`Booked for ${day}. Now go to ${goTo} for your medicine.`);
+      await refresh();
     });
   }
 
