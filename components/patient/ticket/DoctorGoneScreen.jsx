@@ -1,5 +1,6 @@
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
+import { BellButton } from '@/components/patient/call/BellButton';
 import { Button } from '@/components/ui/Button';
 import { useAction } from '@/lib/api/useAction';
 import { sayDoctorHasGone } from '@/lib/sayDoctorHasGone';
@@ -9,7 +10,7 @@ import { formatDayAndDate, formatTime } from '@/lib/time/clock';
 export function DoctorGoneScreen({ ticket, refresh }) {
   const router = useRouter();
   const { run, isBusy } = useAction({ onError: refresh });
-  const { doctorName, isReportReady, wasInLine, hasOtherDoctor, nextFreeTime } = ticket.choice;
+  const { nextFreeTime, hasOtherDoctor, isReportReady, isWaiting } = ticket.choice;
   const day = nextFreeTime && `${formatDayAndDate(nextFreeTime)}, ${formatTime(nextFreeTime)}`;
 
   function seeOtherDoctor() {
@@ -35,14 +36,13 @@ export function DoctorGoneScreen({ ticket, refresh }) {
     <>
       {isReportReady && <p className="mt-4 text-heading font-bold">Your report is ready.</p>}
       <p className="mt-4 text-title font-bold text-balance">{sayDoctorHasGone(ticket.choice)}</p>
-      <p className="mt-3">
-        {!isReportReady && 'You are not in a line now. '}
-        {hasOtherDoctor && 'You can see another doctor today'}
-        {hasOtherDoctor && (wasInLine ? ' and keep your place, or come ' : ', or come ')}
-        {!hasOtherDoctor && 'Please come '}
-        {doctorName && `back to ${doctorName} `}on another day. That visit is free.
-      </p>
+      <p className="mt-3">{describeChoice(ticket.choice, day)}</p>
       {!day && !hasOtherDoctor && <p className="mt-3">Please ask at reception.</p>}
+      {isWaiting && (
+        <div className="mt-5">
+          <BellButton />
+        </div>
+      )}
       <div className="mt-auto flex flex-col gap-3.5 pt-8">
         {hasOtherDoctor && (
           <Button arrow disabled={isBusy} onClick={seeOtherDoctor}>
@@ -62,4 +62,17 @@ export function DoctorGoneScreen({ ticket, refresh }) {
       </div>
     </>
   );
+}
+
+/** What they can do now. Only someone who was in a line has a place to keep. */
+function describeChoice({ doctorName, hasOtherDoctor, isReportReady, isWaiting, wasInLine }, day) {
+  if (isWaiting) {
+    const wait = 'wait in case a doctor comes. You keep your place.';
+    return day ? `You can come on another day, free, or ${wait}` : `You can ${wait}`;
+  }
+  const intro = isReportReady ? '' : 'You are not in a line now. ';
+  const where = doctorName ? `back to ${doctorName} on another day` : 'on another day';
+  if (!hasOtherDoctor) return `${intro}Please come ${where}. That visit is free.`;
+  const place = wasInLine ? ' and keep your place' : '';
+  return `${intro}You can see another doctor today${place}, or come ${where}. That visit is free.`;
 }
