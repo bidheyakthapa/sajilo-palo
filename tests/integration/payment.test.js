@@ -134,11 +134,12 @@ test('the screen lists who is next and says when someone is slow to come', async
   const cookie = await staffCookie(WINDOW_2);
   await putInLine({ patient: 'Hari Shrestha', at: 'Window 2', fee: 'due', ticket: { number: 81 } });
   await putInLine({ patient: 'Sita Rai', at: 'Window 2', fee: 'due', ticket: { number: 82 } });
-  // The clock keeps running during a test, so each moment is set just before it is needed.
-  moveClockTo(0);
   await callRoute(callNext, { cookie, body: {} });
+  // The limit is 2 minutes. The clock keeps running during a test, so the moment of the call is
+  // set here, and each look comes right after the clock is moved.
+  await query(`UPDATE stops SET called_at = $1 WHERE status = 'called'`, [NOW]);
 
-  moveClockTo(1);
+  moveClockTo(1.6);
   const { stationName, current, next } = (await callRoute(readCounter, { cookie })).body;
   assert.equal(stationName, 'Window 2');
   assert.ok(next.every((person) => !('patientName' in person)));
@@ -156,7 +157,7 @@ test('the screen lists who is next and says when someone is slow to come', async
     next.map(({ code, work }) => [code, work.short]),
     [['M82', 'Ticket']],
   );
-  moveClockTo(10);
+  moveClockTo(2.1);
   assert.equal((await callRoute(readCounter, { cookie })).body.current.isSlowToCome, true);
 });
 
