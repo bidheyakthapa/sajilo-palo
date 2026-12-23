@@ -14,9 +14,10 @@ const CHOICES = [
 
 /**
  * When the patient comes back. It asks the server for the first free time and shows it, so the
- * doctor sees what will be booked before saving. `value` is that time, or null.
+ * doctor sees what will be booked before saving. `value` is that time, or null. `bookedAt` is a
+ * return visit from earlier today, which this one replaces.
  */
-export function ComeBackField({ today, value, error, onChange }) {
+export function ComeBackField({ today, value, bookedAt, error, onChange }) {
   const [choice, setChoice] = useState(value ? 'kept' : 'none');
   const [problem, setProblem] = useState(null);
   const headingId = useId();
@@ -73,10 +74,15 @@ export function ComeBackField({ today, value, error, onChange }) {
       </div>
       {value && (
         <p role="status">
-          Books <strong>{`${formatDayAndDate(value)}, ${formatTime(value)}`}</strong>
+          {value === bookedAt ? 'Booked already for' : 'Books'} <strong>{describe(value)}</strong>
         </p>
       )}
+      {bookedAt && value !== bookedAt && <p>Cancels the visit on {describe(bookedAt)}</p>}
       <FieldError>{error ?? problem}</FieldError>
     </div>
   );
+}
+
+function describe(time) {
+  return `${formatDayAndDate(time)}, ${formatTime(time)}`;
 }

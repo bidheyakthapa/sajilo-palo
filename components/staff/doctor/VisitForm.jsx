@@ -65,6 +65,7 @@ export function VisitForm({ screen, draft, isSending, onSaved, onError }) {
       <ComeBackField
         today={today}
         value={values.followUpAt}
+        bookedAt={current.returnAt}
         error={errors.followUpAt}
         onChange={(startsAt) => change('followUpAt', startsAt)}
       />
