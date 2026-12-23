@@ -40,6 +40,7 @@ function PlaceInLine({ place }) {
           {peopleBefore === 0 ? 'You are next' : `${peopleBefore} before you`}
         </span>
       </div>
+      {place.location && <p className="mt-1">{place.location}</p>}
       {statusText && (
         <p role="status" className="mt-4 border-l-4 border-ink pl-3.5 font-semibold">
           {stationName} is {statusText}.
@@ -63,6 +64,7 @@ function NoDoctorYet({ place }) {
       <p className="mt-3">
         Please wait near {place.name}. The next free doctor takes you, and this page shows the room.
       </p>
+      {place.location && <p className="mt-3 font-semibold">{place.location}</p>}
     </>
   );
 }

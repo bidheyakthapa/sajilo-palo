@@ -60,7 +60,8 @@ test('the doctor sees the report before and after Start', async () => {
   await press(callNext, cookie);
   const { current } = await readDoctor(cookie);
   assert.deepEqual(describe(current), BACK);
-  assert.equal(current.reports[0].result, 'Clear');
+  const { result, visitDate } = current.reports[0];
+  assert.deepEqual([result, visitDate, current.testCount], ['Clear', '2026-12-22', 1]);
   await press(start, cookie, { stopId: current.stopId });
   assert.deepEqual(describe((await readDoctor(cookie)).current), BACK);
 });
