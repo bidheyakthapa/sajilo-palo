@@ -7,6 +7,7 @@ import {
   calculateSortTime,
   canMoveToAnotherDoctor,
   hasHeadStart,
+  startAgain,
   isTooLate,
   takeBackHeadStart,
 } from '../../../lib/algorithms/sortTime.js';
@@ -114,4 +115,25 @@ test('the numbers that the admin saved are used', () => {
 test('a clock that shows 10:55 is on time for 10:45, and 10:56 is late', () => {
   assert.equal(isTooLate(at('10:45'), at('10:55') + 59_999), false);
   assert.equal(isTooLate(at('10:45'), at('10:56')), true);
+});
+
+test('after "Put back", every patient counts from that moment and has no appointment', () => {
+  const kindAfter = {
+    walk_in: 'walk_in',
+    booking: 'booking',
+    follow_up: 'follow_up',
+    lab_return: 'follow_up',
+    transfer: 'walk_in',
+  };
+  for (const [kind, expected] of Object.entries(kindAfter)) {
+    const patient = startAgain(arrive({ kind, appointmentAt: at('11:00') }), at('10:50'));
+    assert.equal(patient.kind, expected);
+    assert.equal(calculateSortTime(patient), at('10:50'));
+    assert.equal(calculateDueAt(patient), null);
+  }
+});
+
+test('after "Put back", a card still gives its head start', () => {
+  const senior = startAgain(arrive({ kind: 'lab_return', isPriority: true }), at('10:50'));
+  assert.equal(calculateSortTime(senior), at('10:30'));
 });
