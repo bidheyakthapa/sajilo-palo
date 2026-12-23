@@ -21,7 +21,7 @@ export function CancelVisit({ ticket, label = 'Cancel this visit' }) {
 
   return (
     <>
-      <Button look="danger" disabled={isBusy} onClick={() => setIsAsking(true)}>
+      <Button look="danger" size="medium" disabled={isBusy} onClick={() => setIsAsking(true)}>
         {label}
       </Button>
       <ConfirmDialog

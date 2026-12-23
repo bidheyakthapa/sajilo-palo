@@ -18,7 +18,7 @@ const SIZES = {
 
 const OFF = 'aria-disabled:cursor-not-allowed aria-disabled:opacity-60';
 
-const LINK = 'min-h-12 font-medium underline decoration-1 underline-offset-5';
+const LINK = 'font-medium underline decoration-1 underline-offset-5';
 const LINK_COLOURS = { danger: 'text-danger', link: 'text-ink' };
 
 /**
@@ -43,7 +43,7 @@ export function Button({
   const Element = href ? Link : 'button';
   const target = href ? { href } : { type: 'button', 'aria-disabled': Boolean(disabled) };
   const style = LINK_COLOURS[look]
-    ? `${LINK} ${LINK_COLOURS[look]}`
+    ? `${LINK} ${LINK_COLOURS[look]} ${size === 'medium' ? 'min-h-15' : 'min-h-12'}`
     : `w-full ${LOOKS[look]} ${SIZES[size]}`;
   const position = arrow || keyHint ? 'justify-between text-left' : 'justify-center text-center';
 
