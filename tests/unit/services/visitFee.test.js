@@ -2,10 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { describeFee, feeOn } from '@/lib/services/booking/visitFee';
 
+/** A fee that a doctor's visit has used, so it covers follow-ups. */
+const makeFee = (details) => ({
+  id: 1,
+  ticketId: 10,
+  coversUntil: '2026-12-29',
+  seenOn: '2026-12-22',
+  isKept: false,
+  ...details,
+});
+
 const makeVisit = (details) => ({
   kind: 'follow_up',
   ticketFee: 500,
-  coveredUntil: '2026-12-29',
+  fees: [makeFee()],
   isAfterReport: false,
   isDoctorAway: false,
   staysFree: false,
@@ -16,24 +26,24 @@ const makeVisit = (details) => ({
 test('a follow-up is free up to and on the last covered day', () => {
   assert.equal(feeOn('2026-12-29', makeVisit()), 0);
   assert.equal(feeOn('2026-12-30', makeVisit()), 500);
-  assert.equal(feeOn('2026-12-24', makeVisit({ coveredUntil: null })), 500);
+  assert.equal(feeOn('2026-12-24', makeVisit({ fees: [] })), 500);
 });
 
 test('coming back for a slow report is free on any day', () => {
-  const visit = makeVisit({ isAfterReport: true, coveredUntil: null });
+  const visit = makeVisit({ isAfterReport: true, fees: [] });
   assert.equal(feeOn('2027-01-20', visit), 0);
   assert.equal(describeFee('2027-01-20', visit, 7), 'Free, for your report');
 });
 
 test('a free follow-up stays free on a later day when the doctor is away', () => {
   assert.equal(feeOn('2027-01-10', makeVisit({ isDoctorAway: true })), 0);
-  const paid = makeVisit({ isDoctorAway: true, coveredUntil: '2026-12-27' });
+  const paid = makeVisit({ isDoctorAway: true, fees: [makeFee({ coversUntil: '2026-12-27' })] });
   assert.equal(feeOn('2027-01-10', paid), 500);
   assert.equal(feeOn('2027-01-10', makeVisit({ isDoctorAway: true, kind: 'booking' })), 500);
 });
 
 test('a visit with the promise to stay free costs nothing on any day', () => {
-  const visit = makeVisit({ staysFree: true, coveredUntil: '2026-12-01' });
+  const visit = makeVisit({ staysFree: true, fees: [makeFee({ coversUntil: '2026-12-01' })] });
   assert.equal(feeOn('2027-02-02', visit), 0);
 });
 

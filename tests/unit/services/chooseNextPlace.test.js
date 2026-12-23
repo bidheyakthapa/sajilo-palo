@@ -49,7 +49,8 @@ test('without tests, the visit is over', () => {
 });
 
 test('the staff can tell the patient what comes next', () => {
-  const say = (place, report, goTo) => describeNextPlace({ place, code: 'M4', goTo, report });
+  const say = (place, report, goTo, nextVisit) =>
+    describeNextPlace({ place, code: 'M4', goTo, report, nextVisit });
   assert.equal(say('pharmacy', DUE_LATER, 'Pharmacy 1'), 'Send M4 to Pharmacy 1.');
   assert.equal(say('home', null), 'M4 is finished and can go home.');
   assert.equal(
@@ -58,7 +59,11 @@ test('the staff can tell the patient what comes next', () => {
   );
   assert.equal(
     say('home_until_return', READY),
-    'M4 can go home, and comes back to Dr. Sharma for free.',
+    'M4 can go home, and comes back to see Dr. Sharma for free.',
+  );
+  assert.equal(
+    say('home_until_return', READY, null, { doctorName: 'Dr. Karki' }),
+    'M4 can go home, and comes back to see Dr. Karki for free.',
   );
   assert.equal(
     say('choose', READY),

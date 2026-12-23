@@ -34,8 +34,9 @@ export function TimePicker({ days, value, onChange, errorId }) {
   }
 
   function chooseTime(time) {
-    if (day.clashes[time]) toast.error(day.clashes[time]);
-    else onChange(time);
+    if (day.clashes[time]) return toast.error(day.clashes[time]);
+    setWantedPart(part.name); // if someone takes this time, the others of this part stay open
+    onChange(time);
   }
 
   return (
