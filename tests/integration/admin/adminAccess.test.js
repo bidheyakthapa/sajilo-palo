@@ -16,7 +16,9 @@ const routes = [];
 before(async () => {
   for (const file of globSync('app/api/admin/**/route.js')) {
     const handlers = await import(pathToFileURL(resolve(file)).href);
-    for (const method of METHODS) if (handlers[method]) routes.push({ file, method, route: handlers[method] });
+    for (const method of METHODS.filter((each) => handlers[each])) {
+      routes.push({ file, method, route: handlers[method] });
+    }
   }
 });
 
