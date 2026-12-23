@@ -15,7 +15,7 @@ export function DoctorAwayStep({ person, isBusy, onOtherDoctor, onBack }) {
     return (
       <PatientPage>
         <PageHeading title={sayDoctorsAreAway(bookedDepartmentName)} onBack={onBack} />
-        <p className="mt-5">You have not paid anything. Please pick another day.</p>
+        <p className="mt-5">No number was taken. Please pick another day.</p>
         <div className="mt-auto pt-8">
           <Button arrow href={changePath}>
             Pick another day
