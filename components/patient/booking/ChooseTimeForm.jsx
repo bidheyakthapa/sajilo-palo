@@ -8,7 +8,8 @@ import { formatShortDay, formatTime } from '@/lib/time/clock';
 
 /**
  * Chooses a free time and saves it at `path`. `action` is the first word of the button, such as
- * 'Book', and `note` is a line above it. `onRefused` must load the free times again, because someone else was quicker.
+ * 'Book', and `note` is a line above it. `onRefused` must load the free times again, because
+ * someone else was quicker.
  */
 export function ChooseTimeForm({ days, schema, path, values, action, note, onSuccess, onRefused }) {
   const form = useForm({
@@ -19,6 +20,7 @@ export function ChooseTimeForm({ days, schema, path, values, action, note, onSuc
     onError: handleError,
   });
   const { startsAt } = form.values;
+  const problem = startsAt ? undefined : form.errors.startsAt;
 
   const isTaken = startsAt !== undefined && !form.isSending && !canTake(days, startsAt);
 
@@ -37,17 +39,19 @@ export function ChooseTimeForm({ days, schema, path, values, action, note, onSuc
   }
 
   return (
-    <form {...form.formProps} className="flex grow flex-col">
+    <form {...form.formProps} className="flex grow flex-col gap-5">
       <TimePicker
         days={days}
         value={startsAt}
         onChange={(time) => form.change('startsAt', time)}
       />
-      <div className="sticky bottom-0 mt-auto bg-white pt-3 pb-2">
-        <div className="mb-3">
-          {note && <p className="text-small">{note}</p>}
-          <FieldError>{form.errors.startsAt}</FieldError>
-        </div>
+      <div className="sticky bottom-0 mt-auto border-t border-line bg-white pt-3 pb-2 low:pt-2">
+        {(note || problem) && (
+          <div className="mb-3 low:mb-1.5">
+            {note && <p className="text-small">{note}</p>}
+            <FieldError>{problem}</FieldError>
+          </div>
+        )}
         <Button type="submit" arrow disabled={form.isSending}>
           {startsAt ? `${action} ${formatShortDay(startsAt)}, ${formatTime(startsAt)}` : 'Choose a time'}
         </Button>
