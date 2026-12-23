@@ -80,6 +80,16 @@ test('each doctor has a wait and a status, and nobody has a name of a patient', 
   assert.doesNotMatch(JSON.stringify({ doctors, rest }), /Hari|Shrestha/);
 });
 
+test('after the hours, a doctor has gone home only when no patient is left', async () => {
+  const waiting = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma' });
+  moveClockTo(200); // 14:01, and Dr. Sharma works until 2:00
+  const find = async () => (await today()).doctors.find(({ name }) => name === 'Dr. Sharma');
+  assert.deepEqual([(await find()).status, (await find()).waitMinutes], ['Open', 10]);
+
+  await query(`UPDATE stops SET status = 'done' WHERE ticket_id = $1`, [waiting.ticketId]);
+  assert.deepEqual([(await find()).status, (await find()).waitMinutes], ['Gone home', null]);
+});
+
 test('a slow lab is a problem, and opening the second desk sends new patients there', async () => {
   for (const patient of ['Hari Shrestha', 'Gita Basnet', 'Ram Thapa', 'Maya Tamang']) {
     await putInLine({ patient, at: 'Lab 1', minutes: 5 });
