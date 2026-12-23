@@ -12,8 +12,8 @@ export function WaitingScreen({ ticket }) {
       <VisitSteps now="Doctor" />
       {place.hasStation ? <PlaceInLine place={place} /> : <NoDoctorYet place={place} />}
       <p className="mt-5.5 text-muted">
-        Please stay close. Your turn can come a little sooner. You can sit down, but keep this page
-        open.
+        Please stay close. {place.expected && 'Your turn can come a little sooner. '}
+        You can sit down, but keep this page open.
       </p>
       <div className="mt-5">
         <BellButton />
@@ -48,7 +48,7 @@ function PlaceInLine({ place }) {
   );
 }
 
-/** Nothing when nobody can call them, because then nobody knows the time. */
+/** Nothing while nobody can call them, or while a break runs over. Then nobody knows the time. */
 function ExpectedTime({ expected }) {
   if (!expected) return null;
   return (
