@@ -1,14 +1,19 @@
+import { ActionRow } from '@/components/patient/ActionRow';
 import { formatDate } from '@/lib/time/clock';
 
-/** One visit in the past. */
+const REPORTS = { ready: 'report ready', missing: 'waiting for a report' };
+
+/** One visit in the past. A tap opens its summary, or its ticket while a report is on the way. */
 export function PastVisitRow({ visit }) {
-  const { departmentName, visitDate, patientName, doctorName, status } = visit;
-  const detail = [patientName, doctorName, status === 'waiting_report' && 'waiting for a report'];
+  const { id, departmentName, visitDate, patientName, doctorName, title, report } = visit;
+  const detail = [patientName, doctorName, report ? REPORTS[report] : title];
 
   return (
-    <li className="min-h-19 border-t border-line pt-3 pb-2 leading-tight">
-      <p className="text-button font-bold">{`${departmentName}, ${formatDate(visitDate)}`}</p>
-      <p className="mt-0.5 text-small text-muted">{detail.filter(Boolean).join(', ')}</p>
-    </li>
+    <ActionRow
+      size="small"
+      title={`${departmentName}, ${formatDate(visitDate)}`}
+      detail={detail.filter((part) => part !== null).join(', ')}
+      href={report ? `/patient/ticket/${id}` : `/patient/visits/${id}`}
+    />
   );
 }

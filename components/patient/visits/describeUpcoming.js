@@ -8,9 +8,10 @@ export function titleOf({ patientName, startsAt, isToday }) {
 
 /** The small text of a row, such as 'Eye, 24 December, Room 7'. */
 export function detailOf(appointment) {
-  const { departmentName, doctorName, roomName, startsAt, isDoctorAway } = appointment;
+  const { departmentName, doctorName, roomName, startsAt, isDoctorAway, isReportMissing } = appointment;
   if (isDoctorAway) return sayWhoIsAway(appointment);
-  const parts = [doctorName ?? departmentName, formatDate(startsAt), roomName];
+  const note = isReportMissing ? 'report not ready' : null;
+  const parts = [doctorName ?? departmentName, formatDate(startsAt), roomName, note];
   return parts.filter((part) => part !== null).join(', ');
 }
 

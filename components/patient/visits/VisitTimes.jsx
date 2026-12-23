@@ -1,0 +1,90 @@
+import { useState } from 'react';
+import { ChooseTimeForm } from '@/components/patient/booking/ChooseTimeForm';
+import { VisitGone } from '@/components/patient/visits/VisitGone';
+import { ChoiceChips } from '@/components/ui/ChoiceChips';
+import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
+import { EmptyState, ErrorState, Loading } from '@/components/ui/ScreenStates';
+import { isGone } from '@/lib/api/isGone';
+import { useLiveData } from '@/lib/api/useLiveData';
+import { formatShortDate, formatTime } from '@/lib/time/clock';
+import { newTimeSchema } from '@/lib/validation/booking';
+
+/**
+ * The free times of a visit that has its own doctor, for the phone and for reception.
+ * `timesPath` lists them, and `savePath` saves the chosen one. Someone whose doctor is away can
+ * also choose another doctor. `isAtReception` leaves out what only helps a patient.
+ * `renderTop` draws something above the times and receives them.
+ */
+export function VisitTimes({ timesPath, savePath, action, isAtReception, onSuccess, renderTop }) {
+  const [doctorId, setDoctorId] = useState(null);
+  const search = doctorId === null ? '' : `?doctorId=${doctorId}`;
+  const { data, error, refresh } = useLiveData(`${timesPath}${search}`, { keepOldData: true });
+  if (isGone(error)) return <VisitGone message={error.message} isAtReception={isAtReception} />;
+  if (!data) return error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />;
+
+  return (
+    <div className="flex grow flex-col gap-6.5">
+      <ConnectionNotice error={error} />
+      {renderTop?.(data)}
+      <Introduction times={data} />
+      {data.doctors.length > 1 && (
+        <ChoiceChips
+          label="Doctor"
+          columns={2}
+          options={data.doctors.map(({ id, name }) => ({ value: id, label: name }))}
+          value={doctorId ?? data.doctorId}
+          onChange={setDoctorId}
+        />
+      )}
+      <Times
+        // Another doctor has other times, so the form starts again.
+        key={data.doctorId}
+        times={data}
+        action={action}
+        savePath={savePath}
+        isAtReception={isAtReception}
+        onSuccess={onSuccess}
+        onRefused={refresh}
+      />
+    </div>
+  );
+}
+
+function Introduction({ times }) {
+  const { patientName, startsAt, awayDoctorName, doctorName, departmentName } = times;
+  return (
+    <div>
+      <p>
+        For {patientName}
+        {startsAt && `, now ${formatShortDate(startsAt)}, ${formatTime(startsAt)}`}.
+      </p>
+      {awayDoctorName && (
+        <p className="font-semibold text-danger">
+          {awayDoctorName} is away. Pick another day, or another doctor.
+        </p>
+      )}
+      <p className="mt-1 font-bold">Free times {doctorName ? `with ${doctorName}` : `in ${departmentName}`}</p>
+    </div>
+  );
+}
+
+function Times({ times, action, savePath, isAtReception, onSuccess, onRefused }) {
+  if (times.days.length === 0) {
+    return (
+      <EmptyState title="No free times">
+        There is nothing free in the next 30 days.{!isAtReception && ' Please ask at reception.'}
+      </EmptyState>
+    );
+  }
+  return (
+    <ChooseTimeForm
+      days={times.days}
+      schema={newTimeSchema}
+      path={savePath}
+      values={{ doctorId: times.doctorId }}
+      action={action}
+      onSuccess={onSuccess}
+      onRefused={onRefused}
+    />
+  );
+}

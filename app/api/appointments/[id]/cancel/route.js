@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route';
 import { cancelAppointment } from '@/lib/services/booking/ownAppointment';
-import { visitSchema } from '@/lib/validation/booking';
+import { visitSchema } from '@/lib/validation/visit';
 
 export const POST = apiRoute({
   roles: ['patient'],

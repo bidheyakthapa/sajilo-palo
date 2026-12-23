@@ -25,32 +25,19 @@ export function VisitsScreen() {
         <>
           <ConnectionNotice error={error} />
           <NextVisit appointment={data.upcoming[0]} onCancelled={refresh} />
-          <div className="mt-2">
+          <div className="mt-2 mb-6">
             {data.upcoming.slice(1).map((appointment) => (
               <UpcomingRow key={appointment.id} appointment={appointment} />
             ))}
+            {data.past.map((visit) => (
+              <PastVisitRow key={visit.id} visit={visit} />
+            ))}
           </div>
-          {data.past.length > 0 && <PastVisits visits={data.past} />}
         </>
       )}
       <div className="mt-auto" />
       <PatientTabs />
     </PatientPage>
-  );
-}
-
-function PastVisits({ visits }) {
-  return (
-    <>
-      <ul>
-        {visits.map((visit) => (
-          <PastVisitRow key={visit.id} visit={visit} />
-        ))}
-      </ul>
-      <p className="mt-2 mb-6 text-small text-muted">
-        You cannot open a past visit or its report here yet. Please ask at reception.
-      </p>
-    </>
   );
 }
 
