@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { GET as listVisits } from '@/app/api/visits/route';
 import { GET as readFreeTime } from '@/app/api/consult/free-time/route';
 import { POST as callNext } from '@/app/api/station/call-next/route';
 import { minutesBefore } from '@/db/seed/dates';
@@ -14,7 +15,7 @@ import {
   undoVisit,
 } from '@/tests/integration/doctor';
 import { book, putInLine, query } from '@/tests/integration/hospital';
-import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
+import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
 import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 /*
@@ -79,6 +80,18 @@ test('another time replaces it, and undo brings the first one back', async () =>
   assert.deepEqual(await readTimes(), [SECOND]);
   assert.equal((await undoVisit(cookie, stopId)).status, 200);
   assert.deepEqual(await readVisits(), before);
+});
+
+test('the phone shows the new time only when undo is over', async () => {
+  const phone = await patientCookie('9800000002');
+  const readPhone = async () => {
+    const { upcoming } = (await callRoute(listVisits, { cookie: phone })).body;
+    return upcoming.map(({ startsAt }) => startsAt);
+  };
+  await saveVisit(cookie, stopId, { followUpAt: SECOND });
+  assert.deepEqual(await readPhone(), [FIRST]);
+  moveClockTo(30 + 11 / 60);
+  assert.deepEqual(await readPhone(), [SECOND]);
 });
 
 test('the same time stays as it is, also after an undo', async () => {
