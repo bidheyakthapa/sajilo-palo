@@ -30,6 +30,6 @@ export function TicketClosed({ ticket }) {
 function describeBooked({ bookedFor }) {
   return {
     title: `You are booked for ${formatDayAndDate(bookedFor)}, ${formatTime(bookedFor)}`,
-    text: 'Take a new number when you come that day. You do not need one before.',
+    text: 'Today’s number is cancelled. Take a new one when you come that day.',
   };
 }
