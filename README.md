@@ -8,7 +8,7 @@ The hospital, staff and patients are all made up.
 
 ## Install and run
 
-You need [Node.js](https://nodejs.org) 22.15 or newer, and [Docker](https://docs.docker.com/get-docker/) for the database.
+You need [Node.js](https://nodejs.org) 22.15 or newer, and [Docker](https://docs.docker.com/get-docker/) for the database. On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install), because the commands below are for Linux and Mac.
 
 1. Get the code and open its folder.
 
@@ -23,13 +23,11 @@ You need [Node.js](https://nodejs.org) 22.15 or newer, and [Docker](https://docs
    npm install
    ```
 
-3. Make your own settings file. The settings in it are fine to start with.
+3. Make your own settings file. You can leave it as it is to try the system.
 
    ```bash
    cp .env.example .env
    ```
-
-   For anything but a demo on your own computer, change `CHECK_IN_SECRET` to a long text that only you know. Everyone can read the one in the example, and with it they could make the QR code at home.
 
 4. Start the database and fill it with the made-up hospital.
 
@@ -38,27 +36,67 @@ You need [Node.js](https://nodejs.org) 22.15 or newer, and [Docker](https://docs
    npm run db:setup
    ```
 
+   The hospital has no patients in line yet. To see it full of people, run this too:
+
+   ```bash
+   npm run db:scenario busy-day
+   ```
+
 5. Start the website, then open http://localhost:3100.
 
    ```bash
    npm run dev
    ```
 
-To use another port, put it in front: `PORT=3101 npm run dev`.
+### Sign in
 
-### Try the QR code with a real phone
+All of these people are made up. The PIN is the staff number and then `00`.
 
-1. Connect the phone and this computer to the same Wi-Fi.
-2. Find this computer's address on the Wi-Fi. `ip address` shows it on Linux, `ipconfig` on Windows and `ifconfig` on a Mac.
-3. In `.env`, set `APP_URL` to that address with the port, such as `http://192.168.1.20:3100`. Then stop the website and start it again.
-4. Sign in as reception (the staff numbers are in `db/seed/desks.js`), and open **Check-in code**.
-5. Point the phone's camera at the code and tap the link.
+| Who | Number | PIN |
+|---|---|---|
+| Reception | 2001 | 200100 |
+| Dr. Sharma | 1002 | 100200 |
+| Payment window | 3001 or 3002 | 300100 or 300200 |
+| Lab | 4001 | 400100 |
+| Pharmacy | 5001 | 500100 |
+| Admin | 9001 | 900100 |
+| A patient, Sita | Phone 9800000001 | None. A code appears on the screen |
 
-If the phone cannot open the page, the firewall of this computer may be blocking the port.
+**One browser holds one sign-in.** To be two people at once, use a private window or another browser for each person.
 
-### Put up a waiting room screen
+### The next time
 
-Open `/screen/waiting-room` on any computer or TV and choose the department. It needs no sign-in, because it shows only numbers. The code for check-in has its own screen, at `/screen/check-in`.
+```bash
+docker compose up -d --wait
+npm run db:scenario busy-day
+npm run dev
+```
+
+- **`db:scenario` deletes everything in your database** and makes it again. Leave it out to keep what you did.
+- **Load the busy day on the day you need it,** best between 7:00 and 17:30. The next morning all lines are empty.
+- **After you get newer code,** run `npm install` first, and do not leave out `db:scenario`. With an old database you can still sign in, but then some pages say "Something went wrong".
+
+### Use a phone, or another computer or TV
+
+They cannot open `localhost`, so the website needs its address on your Wi-Fi.
+
+1. Connect everything to the same Wi-Fi.
+2. Look at what `npm run dev` prints beside **Network:**, such as `http://192.168.1.20:3100`.
+3. Put that address in `.env` as `APP_URL`. Then stop the website with Ctrl + C and start it again.
+
+**To check in with a phone:** sign in as reception on your computer and open **Check-in code**. Point the phone's camera at the code and tap the link.
+
+**To put up a waiting room screen:** on the other computer or TV, open that address with `/screen/waiting-room` at the end, and choose the department. It needs no sign-in, because it shows only numbers.
+
+If a page does not open, the firewall of your computer may be blocking it. If it opens but stays on "Loading", `APP_URL` is not the address that you opened, or the website was not started again.
+
+### Use another port
+
+Put the port in front, as in `PORT=3101 npm run dev`, and change it in `APP_URL` too.
+
+### Before real use
+
+Change `CHECK_IN_SECRET` in `.env` to a long text that only you know. Everyone can read the one in the example, and could make the QR code at home with it.
 
 ## Other commands
 
