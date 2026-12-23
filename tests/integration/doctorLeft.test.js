@@ -130,8 +130,8 @@ test('another day is free, even when it is after the 7 days', async () => {
   const startsAt = '2027-01-05T04:15:00.000Z';
   const phone = await patientCookie(HARI);
   assert.equal((await onTicket(anotherDay, phone, ticketId, { startsAt })).status, 200);
-  const [{ covers_until: coversUntil }] = await query('SELECT covers_until FROM payments');
-  assert.equal(coversUntil, '2027-01-05');
+  const [visit] = await query(`SELECT stays_free FROM appointments WHERE status = 'booked'`);
+  assert.equal(visit.stays_free, true);
 
   moveClockTo(14 * 24 * 60 - 45);
   const nextTicketId = await checkInHari();

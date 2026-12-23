@@ -24,6 +24,8 @@ setUpTestDatabase('appointment_check_in');
 beforeEach(async () => {
   moveClockTo(0); // Tuesday 22 December, 10:41
   await sendEveryoneHome();
+  // A report that is still ready would make check-in offer the free visit.
+  await query(`UPDATE tickets SET status = 'done' WHERE status = 'waiting_report'`);
   await query('DELETE FROM payments');
   await query('UPDATE tickets SET appointment_id = NULL');
   await query('DELETE FROM appointments');
@@ -97,6 +99,7 @@ test('for 10:31, all of 10:41 is on time, and one minute more is late', async ()
     doctor: 'Dr. Karki',
     startsAt: timeInNepal(TODAY, '10:31'),
   });
+  moveClockTo(0); // the clock keeps running, and only this one minute is on time
   const onTime = (await takeNumber(cookie, 'Hari Shrestha', 'Medicine')).body;
   assert.equal(onTime.lateNote, null);
   await callRoute(cancel, { cookie, params: { id: onTime.ticketId }, body: {} });

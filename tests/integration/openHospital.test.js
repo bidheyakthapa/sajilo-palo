@@ -108,29 +108,35 @@ test('a ticket that waited 30 days for its patient is closed', async () => {
 });
 
 test('12 people who sign in or out at once do not freeze the site', async () => {
-  moveClockTo(40 * DAY);
   const staffNos = ['2001', '3001', '3002', '3003', '4001', '4002', '5001', '5002', '9001'];
   staffNos.push('1001', '1002', '1003');
-  const cookies = await Promise.all(staffNos.map(staffCookie));
-  moveClockTo(41 * DAY - 8 * 60); // the next morning, while their sessions still count
+  moveClockTo(40 * DAY + 8 * 60); // in the evening
+  const oldCookies = await Promise.all(staffNos.map(staffCookie));
 
-  const signInAgain = staffNos.map((staffNo, index) => {
-    const body = { staffNo, pin: testPin(staffNo) };
-    return () => callRoute(staffSignIn, { cookie: cookies[index], body });
-  });
-  const leave = cookies.map((cookie) => () => callRoute(signOut, { cookie, body: {} }));
-  for (const actions of [signInAgain, leave]) {
-    const answers = await Promise.all(actions.map((action) => action()));
-    assert.deepEqual(new Set(answers.map(({ status }) => status)), new Set([200]));
-  }
+  moveClockTo(41 * DAY - 8 * 60); // the next morning, 8 hours into their 12-hour sessions
+  const signIns = await Promise.all(
+    staffNos.map((staffNo, index) => {
+      const body = { staffNo, pin: testPin(staffNo) };
+      return callRoute(staffSignIn, { cookie: oldCookies[index], body });
+    }),
+  );
+  assert.ok(signIns.every(({ status }) => status === 200));
+
+  const signOuts = await Promise.all(
+    signIns.map(({ cookie }) => callRoute(signOut, { cookie, body: {} })),
+  );
+  assert.ok(signOuts.every(({ status }) => status === 200));
 });
 
 test('when every connection is busy, a request fails and does not wait for ever', async () => {
   const pool = getPool();
-  assert.ok(pool.options.connectionTimeoutMillis > 0);
-  pool.options.connectionTimeoutMillis = 200; // the real limit is too long for a test
+  const realLimit = pool.options.connectionTimeoutMillis;
+  assert.ok(realLimit > 0);
   const busy = await Promise.all(Array.from({ length: 10 }, () => pool.connect()));
+
+  pool.options.connectionTimeoutMillis = 200; // the real limit is too long for a test
   await assert.rejects(openHospital(), /timeout/);
+  pool.options.connectionTimeoutMillis = realLimit;
   busy.forEach((connection) => connection.release());
   await openHospital();
 });
