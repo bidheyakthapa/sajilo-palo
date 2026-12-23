@@ -7,6 +7,7 @@ import { POST as moreTime } from '@/app/api/ticket/[id]/more-time/route';
 import { GET as readTicketRoute } from '@/app/api/ticket/[id]/route';
 import { GET as listTickets } from '@/app/api/ticket/route';
 import { minutesBefore } from '@/db/seed/dates';
+import { canTryAgain } from '@/lib/api/canTryAgain';
 import { callRoute } from '@/tests/integration/callRoute';
 import {
   press,
@@ -147,4 +148,14 @@ test('the home page keeps a visit that ended at home for the same 10 seconds', a
   );
   moveClockTo(11 * SECOND);
   assert.deepEqual((await callRoute(listTickets, { cookie })).body, []);
+});
+
+test('an old link or the ticket of someone else offers no "Try again"', async () => {
+  const { ticketId } = await waiting('Sita Rai', 10);
+  const hari = await patientCookie('9800000002');
+  for (const id of [ticketId, 999_999, 'abc']) {
+    const { status, body } = await onTicket(readTicketRoute, hari, id);
+    assert.equal(body.error.message, 'We could not find this ticket.');
+    assert.equal(canTryAgain({ status }), false);
+  }
 });

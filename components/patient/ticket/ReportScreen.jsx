@@ -35,11 +35,12 @@ export function ReportScreen({ ticket }) {
   );
 }
 
-function describeReport({ isReady, isLate, isDayOfVisit, doctorName }) {
+function describeReport({ isReady, isLate, isDayOfVisit, doctorName, nextVisit }) {
   if (isReady) {
+    const who = nextVisit?.isOtherDoctor ? nextVisit.doctorName : `${doctorName} again`;
     return {
       title: 'Your report is ready',
-      text: `See ${doctorName} again about it. That visit is free, even after 7 days.`,
+      text: `See ${who} about it. That visit is free, even after 7 days.`,
     };
   }
   if (isLate) {

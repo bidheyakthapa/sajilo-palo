@@ -59,12 +59,16 @@
   --text-number--line-height: 0.86;
   --text-number--letter-spacing: -4px;
   --text-poster: 148px;
-  /* The room on the page "It is your turn". On a short phone it leaves room for the buttons. */
-  --text-room: max(72px, min(330px, 100vh - 514px));
+  /* The room on the page "It is your turn". On a short phone both the word and the number are
+     smaller, to leave room for the buttons. The number is always the bigger one. */
+  --text-room: max(92px, min(330px, 100vh - 514px));
   --text-room--line-height: 0.68;
   --text-room--letter-spacing: -0.036em;
+  --text-room-word: clamp(64px, 100vh - 548px, 92px);
+  --text-room-word--line-height: 0.86;
+  --text-room-word--letter-spacing: -0.04em;
   /* A long word such as Pharmacy, on one line of any phone. */
-  --text-long-word: min(92px, 20vw);
+  --text-long-word: min(var(--text-room-word), 20vw);
   --text-long-word--line-height: 0.86;
   --text-long-word--letter-spacing: -0.04em;
   /* The waiting room screen. Each size follows the width of its room (cqw) and the height of the
@@ -85,6 +89,11 @@
   --text-token--letter-spacing: -8px;
 
   --radius-button: 10px;
+}
+
+/* Only the slip with a number is printed, and its paper is small. */
+@page {
+  margin: 5mm;
 }
 
 @layer base {
