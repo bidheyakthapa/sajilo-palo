@@ -1,5 +1,6 @@
 import { ComeBackField } from '@/components/staff/doctor/ComeBackField';
 import { MedicineRow } from '@/components/staff/doctor/MedicineRow';
+import { NextStepsLine } from '@/components/staff/doctor/NextStepsLine';
 import { NotesFields } from '@/components/staff/doctor/NotesFields';
 import { PickList } from '@/components/staff/doctor/PickList';
 import { ReportsOfVisit } from '@/components/staff/doctor/ReportsOfVisit';
@@ -8,7 +9,6 @@ import { useJustChanged } from '@/components/staff/useJustChanged';
 import { useSaveKey } from '@/components/staff/doctor/useSaveKey';
 import { useVisitForm } from '@/components/staff/doctor/useVisitForm';
 import { Button } from '@/components/ui/Button';
-import { firstName } from '@/lib/firstName';
 import { describeNextSteps } from '@/lib/nextSteps';
 
 /** Everything the doctor writes and taps about one visit, saved with one button. */
@@ -64,10 +64,10 @@ export function VisitForm({ screen, draft, isSending, onSaved, onError }) {
       ))}
       <ComeBackField
         today={today}
-        value={values.followUpAt}
+        values={values}
         bookedAt={current.returnAt}
         error={errors.followUpAt}
-        onChange={(startsAt) => change('followUpAt', startsAt)}
+        returnTime={form.returnTime}
       />
       {(isSending || values.sendTo) && (
         <SendToField
@@ -78,9 +78,12 @@ export function VisitForm({ screen, draft, isSending, onSaved, onError }) {
         />
       )}
       <div className="sticky bottom-0 mt-auto flex flex-col gap-3 bg-white pb-3.5">
-        <p className="border-t border-line pt-3">
-          {firstName(current.name)} goes to <strong className="ml-1.5">{nextSteps}</strong>
-        </p>
+        <NextStepsLine
+          name={current.name}
+          nextSteps={nextSteps}
+          values={values}
+          isFinding={form.returnTime.isFinding}
+        />
         <Button type="submit" keyHint="Ctrl + Enter" disabled={form.isSending}>
           {status === 'open' ? 'Save and call next' : 'Save'}
         </Button>

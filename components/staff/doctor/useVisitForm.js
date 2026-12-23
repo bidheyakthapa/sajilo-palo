@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useReturnTime } from '@/components/staff/doctor/useReturnTime';
 import { keepNotes, readNotes } from '@/components/staff/doctor/savedNotes';
-import { getJson } from '@/lib/api/request';
 import { useForm } from '@/lib/api/useForm';
-import { dateInNepal } from '@/lib/time/clock';
+import { BOOKED_ALREADY } from '@/lib/comeBack';
 import { visitSchema } from '@/lib/validation/consultation';
 
 const USUAL_DOSE = { morning: true, day: true, night: true, days: 3 };
@@ -21,23 +21,16 @@ export function useVisitForm({ current, draft, onSaved, onError }) {
     startValues,
     onSuccess: onSaved,
     onError: (error) => {
-      if (error.code === 'time_taken') showNewTime();
+      returnTime.handleSaveError(error);
       onError(error);
     },
   });
   const { values, change } = form;
+  const returnTime = useReturnTime({ values, change });
 
   useEffect(() => {
     keepNotes(values);
   }, [values]);
-
-  /** The message says that the time was taken, and the form then shows the new one to save. */
-  async function showNewTime() {
-    const fromDate = dateInNepal(values.followUpAt);
-    const path = `/api/consult/free-time?from=${fromDate}`;
-    const { startsAt } = await getJson(path).catch(() => ({ startsAt: null }));
-    change('followUpAt', startsAt);
-  }
 
   function toggleTest(id) {
     const { testIds } = values;
@@ -64,7 +57,7 @@ export function useVisitForm({ current, draft, onSaved, onError }) {
     change('sendToId', department?.id ?? null);
   }
 
-  return { ...form, toggleTest, toggleMedicine, changeMedicine, chooseSendTo };
+  return { ...form, returnTime, toggleTest, toggleMedicine, changeMedicine, chooseSendTo };
 }
 
 function newVisit({ stopId, keptMedicines, returnAt }) {
@@ -74,6 +67,7 @@ function newVisit({ stopId, keptMedicines, returnAt }) {
     privateNotes: '',
     testIds: [],
     medicines: keptMedicines,
+    comeBack: returnAt ? BOOKED_ALREADY : 'none',
     followUpAt: returnAt,
     sendToId: null,
     sendTo: null,
