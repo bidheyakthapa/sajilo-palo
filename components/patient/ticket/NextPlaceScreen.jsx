@@ -12,6 +12,9 @@ export function NextPlaceScreen({ ticket }) {
       {place.kind === 'clinic' && <VisitSteps now="Doctor" />}
       <p className="mt-9 text-button font-medium">{intro}</p>
       <p className="mt-1 text-title font-extrabold text-balance">{place.name}</p>
+      {!place.isBeingSeen && place.location && (
+        <p className="mt-3 text-button font-semibold">{place.location}</p>
+      )}
       <p className="mt-6 text-muted">{text}</p>
     </>
   );

@@ -57,9 +57,13 @@
   --text-number--letter-spacing: -4px;
   --text-poster: 148px;
   /* The room on the page "It is your turn". On a short phone it leaves room for the buttons. */
-  --text-room: max(100px, min(330px, 100vh - 514px));
+  --text-room: max(72px, min(330px, 100vh - 514px));
   --text-room--line-height: 0.68;
   --text-room--letter-spacing: -0.036em;
+  /* A long word such as Pharmacy, on one line of any phone. */
+  --text-long-word: min(92px, 20vw);
+  --text-long-word--line-height: 0.86;
+  --text-long-word--letter-spacing: -0.04em;
   /* The waiting room screen. Each size follows the width of its room (cqw) and the height of the
      screen, so it fits any screen. With more than four rooms there are two rows. */
   --text-wall-title: clamp(28px, 11.5cqw, 64px);
