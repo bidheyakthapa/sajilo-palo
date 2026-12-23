@@ -18,7 +18,7 @@ export function AppointmentScreen({ id }) {
   return (
     <PatientPage>
       <PageHeading title="Your visit" backHref="/patient/visits" />
-      {isGone(error) && <VisitGone message={error.message} href="/patient/visits" />}
+      {isGone(error) && <VisitGone message={error.message} />}
       {!isGone(error) && !appointment && (
         error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />
       )}
