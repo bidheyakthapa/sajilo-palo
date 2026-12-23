@@ -6,6 +6,7 @@ import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/ScreenStates';
 import { isGone } from '@/lib/api/isGone';
 import { useLiveData } from '@/lib/api/useLiveData';
+import { timesOfChosenDoctor } from '@/lib/shownTimes';
 import { formatShortDate, formatTime } from '@/lib/time/clock';
 import { newTimeSchema } from '@/lib/validation/booking';
 
@@ -13,7 +14,7 @@ import { newTimeSchema } from '@/lib/validation/booking';
  * The free times of a visit that has its own doctor, for the phone and for reception.
  * `timesPath` lists them, and `savePath` saves the chosen one. Someone whose doctor is away can
  * also choose another doctor. `isAtReception` leaves out what only helps a patient.
- * `renderTop` draws something above the times and receives them.
+ * `renderTop` draws something above the times and receives them, or null while they load.
  */
 export function VisitTimes({ timesPath, savePath, action, isAtReception, onSuccess, renderTop }) {
   const [doctorId, setDoctorId] = useState(null);
@@ -22,10 +23,13 @@ export function VisitTimes({ timesPath, savePath, action, isAtReception, onSucce
   if (isGone(error)) return <VisitGone message={error.message} isAtReception={isAtReception} />;
   if (!data) return error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />;
 
+  // On a slow connection, the times of the doctor before are still here for a while.
+  const times = timesOfChosenDoctor(data, doctorId);
+
   return (
     <div className="flex grow flex-col gap-5 low:gap-1.5">
       <ConnectionNotice error={error} />
-      {renderTop?.(data)}
+      {renderTop?.(times)}
       <Introduction times={data} />
       {data.doctors.length > 1 && (
         <ChoiceChips
@@ -36,16 +40,20 @@ export function VisitTimes({ timesPath, savePath, action, isAtReception, onSucce
           onChange={setDoctorId}
         />
       )}
-      <Times
-        // Another doctor has other times, so the form starts again.
-        key={data.doctorId}
-        times={data}
-        action={action}
-        savePath={savePath}
-        isAtReception={isAtReception}
-        onSuccess={onSuccess}
-        onRefused={refresh}
-      />
+      {times ? (
+        <Times
+          // Another doctor has other times, so the form starts again.
+          key={times.doctorId}
+          times={times}
+          action={action}
+          savePath={savePath}
+          isAtReception={isAtReception}
+          onSuccess={onSuccess}
+          onRefused={refresh}
+        />
+      ) : (
+        <Loading />
+      )}
     </div>
   );
 }
