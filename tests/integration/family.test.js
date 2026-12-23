@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
+import { setTimeout } from 'node:timers/promises';
 import { GET as familyRoute, POST as addRoute } from '@/app/api/family/route';
 import { GET as hospitalRoute } from '@/app/api/hospital/route';
+import { withTransaction } from '@/lib/db/transaction';
 import { callRoute } from '@/tests/integration/callRoute';
 import { putInLine, query } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie } from '@/tests/integration/signIn';
@@ -55,10 +57,24 @@ test('an adult is added only after agreeing, and the moment is saved', async () 
   assert.ok(row.agreed_at >= NOW);
 });
 
+/** Lets two requests check the names, but nobody can be added until both of them wait. */
+async function sendBothBeforeAnyIsSaved(cookie, details) {
+  let answers;
+  await withTransaction(async (db) => {
+    await db.query('LOCK TABLE patients IN SHARE MODE');
+    answers = [send(cookie, details), send(cookie, details)];
+    // Asked outside this transaction, which would see the same old answer every time.
+    const findWaiting = `SELECT 1 FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+    while ((await query(findWaiting)).length < 2) await setTimeout(20);
+  });
+  return Promise.all(answers);
+}
+
 test('the same person is added once, even twice at the same moment', async () => {
   const child = { name: 'Rita Shrestha', age: '9' };
   const cookie = await patientCookie(HARI);
-  const answers = await Promise.all([send(cookie, child), send(cookie, child)]);
+  const answers = await sendBothBeforeAnyIsSaved(cookie, child);
   assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
 
   const { status, body } = await add(HARI, { ...child, name: ' rita   SHRESTHA ' });
