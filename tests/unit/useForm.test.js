@@ -89,3 +89,32 @@ test('Enter that is held down does not send the form', (t) => {
   assert.equal(isStopped({ key: 'a' }), false);
   assert.equal(isStopped({ target: { tagName: 'TEXTAREA' } }), false);
 });
+
+/** Whether a field of the form hears of a letter that is typed now. */
+function canType(form) {
+  let isHeard = true;
+  form.formProps.onChangeCapture({ stopPropagation: () => (isHeard = false) });
+  return isHeard;
+}
+
+test('nobody can type from the press until the answer, and after an error it works again', async (t) => {
+  let answer;
+  t.mock.method(globalThis, 'fetch', () => new Promise((resolve) => (answer = resolve)));
+  const form = openForm();
+  assert.equal(canType(form), true);
+
+  const sending = form.formProps.onSubmit(event);
+  assert.equal(canType(form), false);
+  answer(bad());
+  await sending;
+  assert.equal(canType(form), true);
+});
+
+test('after success nobody can type until the page unlocks the form', async (t) => {
+  answerWith(t, good());
+  const form = openForm();
+  await form.formProps.onSubmit(event);
+  assert.equal(canType(form), false);
+  form.unlock();
+  assert.equal(canType(form), true);
+});
