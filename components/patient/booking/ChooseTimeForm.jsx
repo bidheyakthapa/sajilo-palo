@@ -33,6 +33,8 @@ export function ChooseTimeForm({ days, schema, path, values, action, note, onSuc
   });
 
   function handleError(error) {
+    // "Choose a time" stands above the button. A pop-up would cover the times.
+    if (error.code === 'invalid_input') toast.remove();
     // After a lost connection the choice is still good, and only has to be sent again.
     if (error.status !== 409) return;
     form.change('startsAt', undefined);
