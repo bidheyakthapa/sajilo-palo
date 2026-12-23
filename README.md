@@ -111,4 +111,3 @@ Change `CHECK_IN_SECRET` in `.env` to a long text that only you know. Everyone c
 | `npm run test:integration` | Runs the tests that need the database. They make their own, so your data is safe |
 | `npm run db:reset` | Deletes everything in your database and puts the made-up data back |
 | `npm run db:scenario busy-day` | Resets, then fills the lines. Also `empty-day` and `least-work`. Doctors keep their usual hours if it is the right time of day, and work longer today if not: after 17:30 until 23:59, which the admin's page shows as 11:59 and does not save |
-| `npm run forest` | Compares our Random Forest with simple averages. Downloads a small public dataset the first time |

@@ -1,9 +1,6 @@
 # private planning documents
 docs/
 
-# downloaded data, never committed
-/data/
-
 # files that the lab attached to reports
 /private/
 
