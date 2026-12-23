@@ -9,7 +9,7 @@ import { GET as readTicket } from '@/app/api/ticket/[id]/route';
 import { GET as listTickets } from '@/app/api/ticket/route';
 import { callRoute } from '@/tests/integration/callRoute';
 import { press, saveVisit, SHARMA, startNext } from '@/tests/integration/doctor';
-import { idOf, putInLine, query } from '@/tests/integration/hospital';
+import { idOf, putInLine, query, sendEveryoneHome } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
 import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
@@ -66,4 +66,19 @@ test('a doctor cannot open someone they never saw, and that is not logged', asyn
   for (const staffNo of ['2001', '3001', '4001', '5001', '9001']) {
     assert.equal((await press(openHistory, await staffCookie(staffNo), { patientId })).status, 403);
   }
+});
+
+test('having been in the line is not enough: the doctor must have seen them', async () => {
+  await sendEveryoneHome();
+  const cookie = await staffCookie('1003');
+  const patientId = await idOf('patients', 'Sita Rai');
+  const { stopId } = await putInLine({ patient: 'Sita Rai', at: 'Dr. Thapa' });
+  const open = async (status) => {
+    await query('UPDATE stops SET status = $2 WHERE id = $1', [stopId, status]);
+    return (await press(openHistory, cookie, { patientId })).status;
+  };
+  for (const status of ['waiting', 'called', 'serving', 'done']) {
+    assert.equal(await open(status), 200, status);
+  }
+  for (const status of ['cancelled', 'missed']) assert.equal(await open(status), 404, status);
 });
