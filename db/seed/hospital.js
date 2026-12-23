@@ -41,7 +41,6 @@ const SETTINGS = {
   free_follow_up_days: '7',
   wait_for_called_minutes: STARTING_RULES.minutesToCome,
   places_back_after_miss: STARTING_RULES.placesBackAfterMiss,
-  predictor: 'average',
 };
 
 /** Adds the departments, rooms, tests, medicines and rules. */
