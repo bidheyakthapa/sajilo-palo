@@ -8,7 +8,7 @@ import { formatDate } from '@/lib/time/clock';
  */
 export function ReadyReportList({ search, chosenId, onChoose }) {
   const path = `/api/reception/ready-reports?search=${encodeURIComponent(search.trim())}`;
-  const { data: reports, error } = useLiveData(path, { keepOldData: true });
+  const { data: reports, error } = useLiveData(path);
   if (error && !reports) return <p className="text-small text-danger">{error.message}</p>;
   if (!reports?.length) return null;
 

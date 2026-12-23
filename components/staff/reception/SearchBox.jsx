@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import { LONGEST_SEARCH } from '@/lib/validation/reception';
 
 export function SearchBox({ value, onChange }) {
   return (
@@ -8,7 +9,7 @@ export function SearchBox({ value, onChange }) {
         type="search"
         aria-label="Search patients"
         placeholder="Name, phone or number"
-        maxLength={80}
+        maxLength={LONGEST_SEARCH}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="h-16 w-full rounded-md border border-ink bg-white pt-1 pr-3.5 pl-15 font-medium placeholder:text-muted"

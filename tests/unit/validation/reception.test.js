@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkInput } from '@/lib/validation/checkInput';
 import { ticketSchema } from '@/lib/validation/checkIn';
-import { addPatientSchema } from '@/lib/validation/reception';
+import { addPatientSchema, searchSchema } from '@/lib/validation/reception';
 
 const KAMALA = {
   name: 'Kamala Rai',
@@ -44,4 +44,11 @@ test('an id in the address becomes a number, and one that no row can have is ref
   for (const id of ['x', '0', '-1', '1.5', '99999999999']) {
     assert.deepEqual(messagesFor(ticketSchema, { id }), { id: 'We could not find this ticket.' });
   }
+});
+
+test('a search is cleaned, and an empty one is allowed', () => {
+  const search = (text) => checkInput(searchSchema, { search: text }).search;
+  assert.equal(search(' Hari\u0000  Shrestha\u200B '), 'Hari Shrestha');
+  assert.equal(search('\u0000'), '');
+  assert.equal(search(undefined), '');
 });
