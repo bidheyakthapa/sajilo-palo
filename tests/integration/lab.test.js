@@ -55,6 +55,15 @@ test('a report on the same day brings the patient back to the same doctor, 20 mi
   assert.deepEqual(stop.sort_time, minutesBefore(stop.joined_at, 20));
 });
 
+test('a result with a character that the database refuses is cleaned and saved', async () => {
+  const { orderIds } = await addAfterDoctor({ ...GITA, tests: ['Blood count'] });
+  await sampleNext(lab, [TODAY]);
+  const attached = await attachReport(lab, { orderId: orderIds[0], result: 'Nor\u0000mal' });
+  assert.equal(attached.status, 200);
+  const [{ result }] = await query('SELECT result FROM lab_orders');
+  assert.equal(result, 'Normal');
+});
+
 test('with one quick and one slow test, the patient goes home until both are ready', async () => {
   const tests = ['Blood count', 'Blood culture'];
   const { ticketId, orderIds } = await addAfterDoctor({ ...GITA, tests });
