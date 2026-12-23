@@ -81,7 +81,9 @@ test('two reports that arrive at the same moment bring the patient back once', a
   }
 });
 
-test('when the doctor has left, the patient is not lost and comes back another day', async () => {
+test('when no doctor is left, the patient is not lost and comes back another day', async () => {
+  const others = `WHERE name IN ('Dr. Karki', 'Dr. Thapa')`;
+  await query(`UPDATE stations SET status = 'closed' ${others}`);
   const dayIsOver = `UPDATE schedules SET ends_at = '11:00' WHERE weekday = 2 AND station_id =
     (SELECT id FROM stations WHERE name = 'Dr. Sharma')`;
   const goneHome = `UPDATE stations SET status = 'closed' WHERE name = 'Dr. Sharma'`;
@@ -93,11 +95,12 @@ test('when the doctor has left, the patient is not lost and comes back another d
     await query(leave);
     moveClockTo(30);
     const { body } = await attachReport(lab, { orderId: orderIds[0], result: 'Normal' });
-    assert.match(body.message, /Dr. Sharma has left. M\d+ can go home and come back for free/);
+    assert.match(body.message, /^M\d+ can go home, and comes back to Dr. Sharma for free/);
     assert.equal(await readTicketStatus(ticketId), 'waiting_report');
     await query(`UPDATE stations SET status = 'open' WHERE name = 'Dr. Sharma'`);
   }
   await query(`UPDATE schedules SET ends_at = '14:00' WHERE weekday = 2 AND ends_at = '11:00'`);
+  await query(`UPDATE stations SET status = 'open' ${others}`);
 });
 
 test('a report can move to another day, and then the patient who waits may go home', async () => {
