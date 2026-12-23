@@ -1,6 +1,7 @@
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { BellButton } from '@/components/patient/call/BellButton';
+import { CancelVisit } from '@/components/patient/ticket/CancelVisit';
 import { Button } from '@/components/ui/Button';
 import { useAction } from '@/lib/api/useAction';
 import { useLiveData } from '@/lib/api/useLiveData';
@@ -61,6 +62,7 @@ export function DoctorGoneScreen({ ticket, refresh }) {
             Come on {day}
           </Button>
         )}
+        {isWaiting && <CancelVisit ticket={ticket} label="Leave the line" />}
       </div>
     </>
   );
