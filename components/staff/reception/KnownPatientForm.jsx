@@ -14,7 +14,10 @@ export function KnownPatientForm({ patient, onDone, onCancel }) {
 
   // On a small screen the form is far below the list. Where it is visible, nothing moves.
   const formElement = useRef(null);
-  useEffect(() => formElement.current.scrollIntoView({ block: 'nearest' }), []);
+  useEffect(() => {
+    // The braces matter. New browsers return a promise here, and React would call it as a clean-up.
+    formElement.current.scrollIntoView({ block: 'nearest' });
+  }, []);
 
   return (
     <form {...form.formProps} ref={formElement} className="flex grow flex-col gap-4">
