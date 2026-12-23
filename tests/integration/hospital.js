@@ -1,3 +1,4 @@
+import { setTimeout as wait } from 'node:timers/promises';
 import { POST as takeNumberRoute } from '@/app/api/check-in/route';
 import { dateInNepal, now } from '@/lib/time/clock';
 import { findByName, insertRow } from '@/db/seed/rows';
@@ -89,4 +90,17 @@ export async function book({ patient, doctor, startsAt, kind = 'booking', consul
     kind,
     from_consultation_id: consultationId,
   });
+}
+
+/**
+ * Waits until a request stands still, because it needs something that the test has not saved
+ * yet. If the request gets its `answer` without that, there is nothing to wait for.
+ */
+export async function waitUntilBlocked(answer) {
+  let isAnswered = false;
+  answer.finally(() => (isAnswered = true));
+  const findBlocked = () =>
+    query(`SELECT 1 FROM pg_stat_activity
+           WHERE datname = current_database() AND wait_event_type = 'Lock'`);
+  while (!isAnswered && (await findBlocked()).length === 0) await wait(20);
 }

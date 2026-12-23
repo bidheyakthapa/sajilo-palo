@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { ActionRow } from '@/components/patient/ActionRow';
 import { PatientPage } from '@/components/patient/PatientPage';
 import { PageHeading } from '@/components/ui/PageHeading';
+import { describeRelation } from '@/lib/describeRelation';
 import { firstName } from '@/lib/firstName';
 import { formatTime } from '@/lib/time/clock';
 
@@ -29,6 +30,5 @@ export function WhoStep({ people, progress, isBusy, onChoose }) {
 
 function describePerson({ relation, age, bookedAt, bookedDepartmentName }) {
   if (bookedAt) return `Booked for ${formatTime(bookedAt)}, ${bookedDepartmentName}`;
-  const who = relation === 'self' ? 'You' : `Your ${relation}`;
-  return `${who}, ${age} years`;
+  return `${describeRelation(relation)}, ${age} years`;
 }
