@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { ProtectedPage } from '@/components/auth/ProtectedPage';
-import { SignOutButton } from '@/components/auth/SignOutButton';
-import { PageHeading } from '@/components/ui/PageHeading';
+import { NotBuiltYet } from '@/components/staff/NotBuiltYet';
 import { PLACES } from '@/lib/auth/places';
 
 /**
@@ -13,17 +12,5 @@ export default async function StaffPlacePage({ params }) {
   const roles = PLACES.filter((place) => place.path === path).map((place) => place.role);
   if (roles.length === 0) notFound();
 
-  return (
-    <ProtectedPage roles={roles}>
-      {(user) => (
-        <main className="mx-auto max-w-md px-6 py-10">
-          <PageHeading title={user.stationName ?? user.name} />
-          <p className="mt-3 mb-6 text-muted">
-            {user.name}, you are signed in. This screen is not built yet.
-          </p>
-          <SignOutButton />
-        </main>
-      )}
-    </ProtectedPage>
-  );
+  return <ProtectedPage roles={roles}>{(user) => <NotBuiltYet user={user} />}</ProtectedPage>;
 }
