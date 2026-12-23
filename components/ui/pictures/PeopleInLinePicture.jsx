@@ -13,7 +13,7 @@ export function PeopleInLinePicture({ door, ahead }) {
   const people = PEOPLE_AHEAD.slice(0, ahead);
 
   return (
-    <svg aria-hidden="true" viewBox="0 0 342 150" className="block w-full">
+    <svg aria-hidden="true" viewBox="0 0 342 150" className="block w-full low:h-26">
       <path d="M0 150V22h58v128z" className="fill-ink" />
       <circle cx="47" cy="90" r="4" className="fill-white" />
       <text x="29" y="66" textAnchor="middle" fontSize="38" className="fill-white font-extrabold">
