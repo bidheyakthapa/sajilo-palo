@@ -12,8 +12,7 @@ export function DoctorAwayDialog({ visit, onOtherDoctor, onClose }) {
     return (
       <Dialog open title={sayDoctorsAreAway(visit.departmentName)} onClose={onClose}>
         <p className="mt-2 mb-6">
-          Do not check in {firstName(visit.name)}. They can pick another day on the phone, under
-          Visits.
+          Do not check in {firstName(visit.name)}. Ask them to come on another day.
         </p>
         <Button onClick={onClose}>Go back</Button>
       </Dialog>
