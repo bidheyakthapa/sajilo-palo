@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { POST as addLeave } from '@/app/api/admin/doctors/[id]/leave/route';
+import { GET as readToday } from '@/app/api/admin/today/route';
 import { GET as prepare, POST as takeNumberRoute } from '@/app/api/check-in/route';
 import { POST as settle } from '@/app/api/payment/route';
 import { POST as checkInRoute } from '@/app/api/reception/check-in/route';
@@ -49,6 +50,14 @@ async function endEarlier(doctor, endsAt) {
   const { days } = await readDoctor(cookie, doctor);
   const shorter = days.map((day) => (day.weekday === 2 ? { ...day, endsAt } : day));
   return agree((more) => saveDoctor(cookie, doctor, { days: shorter, ...more }));
+}
+
+/** Leave that begins now. Returns what the admin was asked. */
+async function giveLeaveToday(doctor) {
+  const params = { id: String(await idOf('stations', doctor)) };
+  const body = { fromDate: '2026-12-22', toDate: '2026-12-22' };
+  const cookie = await staffCookie('9001');
+  return agree((more) => callRoute(addLeave, { cookie, params, body: { ...body, ...more } }));
 }
 
 const bookHari = (doctor, clock, kind) =>
@@ -218,13 +227,32 @@ test('a walk-in who pays late gets a doctor who is still here', async () => {
   assert.equal((await readLastStop(ticketId)).station, 'Dr. Thapa');
 });
 
+test('when everyone else has gone home, the admin reads so, and the line waits for the next doctor', async () => {
+  comeAt('16:30');
+  const names = ['Hari Shrestha', 'Gita Basnet', 'Ram Thapa'];
+  const visits = [];
+  for (const patient of names) visits.push(await putInLine({ patient, at: 'Dr. Karki', canMove: true }));
+
+  const { question } = await giveLeaveToday('Dr. Karki');
+  const others = 'No other doctor is at work, so most wait until one comes.';
+  assert.match(question, new RegExp(`^3 patients are in the line of Dr. Karki now\\. ${others}`));
+  for (const { ticketId } of visits) {
+    const stop = await readLastStop(ticketId);
+    assert.deepEqual([stop.station, stop.status, stop.can_move], [null, 'waiting', true]);
+  }
+  const { problems } = (await callRoute(readToday, { cookie: await staffCookie('9001') })).body;
+  assert.equal(problems[0].title, 'No Medicine doctor is at work.');
+
+  const thapa = await staffCookie('1003');
+  assert.deepEqual((await callRoute(callNext, { cookie: thapa, body: {} })).body, { hasCalled: true });
+  const first = await readLastStop(visits[0].ticketId);
+  assert.deepEqual([first.station, first.status], ['Dr. Thapa', 'called']);
+});
+
 test('a line that moves late in the day goes to a doctor who is still here', async () => {
   comeAt('15:51');
   await putInLine({ patient: 'Gita Basnet', at: 'Dr. Thapa' });
   const { ticketId } = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Karki', canMove: true });
-  const params = { id: String(await idOf('stations', 'Dr. Karki')) };
-  const body = { fromDate: '2026-12-22', toDate: '2026-12-22' };
-  const cookie = await staffCookie('9001');
-  await agree((more) => callRoute(addLeave, { cookie, params, body: { ...body, ...more } }));
+  await giveLeaveToday('Dr. Karki');
   assert.equal((await readLastStop(ticketId)).station, 'Dr. Thapa');
 });
