@@ -9,8 +9,8 @@ const READY = { missingCount: 0, readyOn: null, doctorName: 'Dr. Sharma' };
 const PAID = [{ isPaid: true }];
 const KEPT = [{ isPaid: false }];
 
-function choose(report, medicines = [], isDoctorHere = true) {
-  return chooseNextPlace({ report, medicines, isDoctorHere, today: TODAY });
+function choose(report, medicines = [], isDoctorHere = true, isOtherDoctorHere = false) {
+  return chooseNextPlace({ report, medicines, isDoctorHere, isOtherDoctorHere, today: TODAY });
 }
 
 test('a report today keeps the patient in the hospital, and a later one sends them home', () => {
@@ -21,6 +21,14 @@ test('a report today keeps the patient in the hospital, and a later one sends th
 test('a report that is ready leads to the doctor, or home when the doctor has left', () => {
   assert.equal(choose(READY), 'doctor');
   assert.equal(choose(READY, [], false), 'home_until_return');
+});
+
+test('when only another doctor is here, a patient with a report chooses', () => {
+  assert.equal(choose(READY, [], false, true), 'choose');
+  assert.equal(choose(READY, KEPT, false, true), 'choose');
+  assert.equal(choose(READY, PAID, false, true), 'pharmacy');
+  assert.equal(choose(READY, [], true, true), 'doctor');
+  assert.equal(choose(DUE_TODAY, [], false, true), 'wait_here');
 });
 
 test('paid medicine is fetched while waiting or before going home', () => {
@@ -50,6 +58,10 @@ test('the staff can tell the patient what comes next', () => {
   );
   assert.equal(
     say('home_until_return', READY),
-    'Dr. Sharma has left. M4 can go home and come back for free.',
+    'M4 can go home, and comes back to Dr. Sharma for free.',
+  );
+  assert.equal(
+    say('choose', READY),
+    'Dr. Sharma has left. Send M4 to reception to choose a doctor or a day.',
   );
 });
