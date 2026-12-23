@@ -1,9 +1,30 @@
 import { PatientPage } from '@/components/patient/PatientPage';
 import { Button } from '@/components/ui/Button';
 import { PageHeading } from '@/components/ui/PageHeading';
+import { sayDoctorsAreAway } from '@/lib/sayDoctorsAreAway';
 
-/** For a follow-up whose doctor is away. The patient decides, never the system. */
+/**
+ * For a visit today whose doctor is away. The patient decides, never the system. Another doctor is
+ * offered only to a follow-up, and only while someone else is here.
+ */
 export function DoctorAwayStep({ person, isBusy, onOtherDoctor, onBack }) {
+  const { bookedId, bookedDepartmentName, hasOtherDoctor } = person;
+  const changePath = `/patient/appointments/${bookedId}/change`;
+
+  if (!hasOtherDoctor) {
+    return (
+      <PatientPage>
+        <PageHeading title={sayDoctorsAreAway(bookedDepartmentName)} onBack={onBack} />
+        <p className="mt-5">No number was taken. Please pick another day.</p>
+        <div className="mt-auto pt-8">
+          <Button arrow href={changePath}>
+            Pick another day
+          </Button>
+        </div>
+      </PatientPage>
+    );
+  }
+
   return (
     <PatientPage>
       <PageHeading title={`${person.bookedDoctorName} is away today`} onBack={onBack} />
@@ -15,7 +36,7 @@ export function DoctorAwayStep({ person, isBusy, onOtherDoctor, onBack }) {
         <Button arrow disabled={isBusy} onClick={onOtherDoctor}>
           See another doctor today
         </Button>
-        <Button look="soft" arrow href={`/patient/appointments/${person.bookedId}/change`}>
+        <Button look="soft" arrow href={changePath}>
           Pick another day
         </Button>
       </div>

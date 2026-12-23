@@ -1,3 +1,4 @@
+import { sayDoctorsAreAway } from '@/lib/sayDoctorsAreAway';
 import { formatDate, formatTime, formatWeekday } from '@/lib/time/clock';
 
 /** The title of a row, such as 'Mohan, Thursday at 10:30'. */
@@ -17,6 +18,6 @@ export function detailOf(appointment) {
 
 /** Says that a doctor is away, but never why. */
 export function sayWhoIsAway({ doctorName, departmentName }) {
-  const who = doctorName ? `${doctorName} is` : `The ${departmentName} doctors are`;
-  return `${who} away that day. Please pick another time.`;
+  const away = doctorName ? `${doctorName} is away at that time` : sayDoctorsAreAway(departmentName);
+  return `${away}. Please pick another time.`;
 }

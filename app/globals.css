@@ -3,6 +3,9 @@
 @source './';
 @source '../components';
 
+/* A phone with a low screen, such as 360 by 640. Pages with a long list save space on it. */
+@custom-variant low (@media (max-height: 700px));
+
 @theme {
   /* Remove Tailwind's own colours and text sizes, so only the approved ones can be used. */
   --color-*: initial;

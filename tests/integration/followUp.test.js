@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { GET as readSetup, POST as saveSetup } from '@/app/api/admin/setup/route';
 import { GET as readFreeTime } from '@/app/api/consult/free-time/route';
 import { minutesBefore } from '@/db/seed/dates';
 import { callRoute } from '@/tests/integration/callRoute';
-import { countSaved, saveVisit, SHARMA, startFresh, startNext } from '@/tests/integration/doctor';
+import {
+  countSaved,
+  press,
+  readDoctor,
+  saveVisit,
+  SHARMA,
+  startFresh,
+  startNext,
+} from '@/tests/integration/doctor';
 import { book, putInLine, query } from '@/tests/integration/hospital';
 import { staffCookie } from '@/tests/integration/signIn';
 import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
@@ -138,4 +147,21 @@ test('without a patient there is no time to find', async () => {
     search: `from=${TUESDAY}`,
   });
   assert.deepEqual([status, body.error.message], [409, 'There is no patient on the screen.']);
+});
+
+// The last one, because the settings stay changed.
+test('the bookings a day and the pause that the admin sets count here too', async () => {
+  const cookie = await staffCookie(SHARMA);
+  await seeHari(cookie);
+  await book({ patient: 'Sita Rai', doctor: 'Dr. Sharma', startsAt: at('10:00') });
+  const admin = await staffCookie('9001');
+  const setup = (await callRoute(readSetup, { cookie: admin })).body;
+  setup.departments.find(({ name }) => name === 'Medicine').dailyLimit = 1;
+  setup.rules.pause_minutes = 10;
+  assert.equal((await press(saveSetup, admin, setup)).status, 200);
+
+  assert.equal((await readDoctor(cookie)).pauseMinutes, 10);
+  const next = await findTime(cookie, TUESDAY);
+  assert.ok(next > at('23:59'), 'Tuesday has its one booking');
+  await query(`UPDATE departments SET daily_limit = 30 WHERE name = 'Medicine'`);
 });
