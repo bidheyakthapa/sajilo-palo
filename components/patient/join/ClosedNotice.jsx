@@ -1,4 +1,3 @@
-import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 
 /**
@@ -18,7 +17,7 @@ export function ClosedNotice({ clinic, patientId }) {
       className="sticky bottom-0 -mx-6 mt-auto -mb-6 border-t-3 border-ink bg-white px-6 pt-4 pb-5"
     >
       <p className="mb-3 leading-tight font-semibold">{clinic.problem}</p>
-      <Button href={`/patient/booking?${query}`} arrow onClick={() => toast.dismiss()}>
+      <Button href={`/patient/booking?${query}`} arrow>
         Book a time
       </Button>
     </div>
