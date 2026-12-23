@@ -6,11 +6,12 @@ import { useEnterKey } from '@/components/staff/useEnterKey';
 /**
  * The buttons at the bottom of every desk. `finishLabel` and `onFinish` are for the big one.
  * `moreButtons` is a list of { label, onClick } for a desk that needs others.
- * All of them are off for a second after a new patient appears.
+ * All of them are off for a second after a new patient appears, and when the warning at a payment
+ * window comes or goes. That moves the buttons, so a press could hit the wrong one.
  */
 export function CallButtons({ current, send, isBusy, finishLabel, onFinish, moreButtons = [] }) {
-  const { stopId, isSlowToCome } = current;
-  const isOff = useJustChanged(stopId) || isBusy;
+  const { stopId, isSlowToCome, noDoctorLeft } = current;
+  const isOff = useJustChanged(`${stopId} ${noDoctorLeft}`) || isBusy;
   useEnterKey(onFinish, isOff);
 
   function didNotCome() {
