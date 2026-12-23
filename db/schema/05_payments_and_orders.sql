@@ -7,9 +7,10 @@ CREATE TABLE payments (
   -- The clinic that a ticket fee is for. Someone sent to a second clinic may pay twice.
   department_id integer REFERENCES departments,
   -- The last free day, filled in when the fee is paid or marked free. Any visit to that clinic is
-  -- free until a doctor there has seen the patient. From the next day on, only follow-ups are.
+  -- free, but from the day after a doctor there has seen the patient, only follow-ups are.
   covers_until date,
-  -- An unused fee that waits for one free visit on another day, because the doctor was away.
+  -- The one visit that an unused fee waits for, because the doctor was away. While it waits, the
+  -- fee pays for nothing else.
   kept_for_id integer REFERENCES appointments ON DELETE SET NULL,
   amount integer CHECK (amount >= 0),
   marked_by integer REFERENCES staff,
