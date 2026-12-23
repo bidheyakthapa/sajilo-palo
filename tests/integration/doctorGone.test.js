@@ -179,3 +179,10 @@ test('someone who chose another doctor is not asked again after they are put bac
   assert.equal((await call(readTicket, await patientCookie(HARI))).body.choice, null);
   assert.notEqual(station, 'Dr. Sharma');
 });
+
+test('a request that skips the page cannot book a visit 100 years ahead', async () => {
+  const startsAt = '2126-01-08T04:15:00.000Z'; // a Tuesday, 10:00, when Dr. Sharma works
+  const { status, body } = await call(anotherDay, await patientCookie(HARI), { startsAt });
+  assert.deepEqual([status, body.error.message], [400, 'Pick a day within one year.']);
+  assert.deepEqual(await readNewVisit(), []);
+});

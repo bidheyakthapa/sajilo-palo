@@ -51,6 +51,7 @@ test('the summary has the advice, medicine, report and next visit, and never the
     doctorName: 'Dr. Sharma',
     startsAt: startsAt.toISOString(),
     isOtherDoctor: false,
+    yearNote: '',
   });
 
   const everything = JSON.stringify([body, (await ticket(ticketId)).body]);

@@ -9,7 +9,8 @@ import { formatShortDate, formatTime } from '@/lib/time/clock';
 export function CancelAppointment({ appointment, onCancelled }) {
   const [isAsking, setIsAsking] = useState(false);
   const { run, isBusy } = useAction();
-  const when = `${formatShortDate(appointment.startsAt)}, ${formatTime(appointment.startsAt)}`;
+  const { startsAt, yearNote } = appointment;
+  const when = `${formatShortDate(startsAt)}${yearNote}, ${formatTime(startsAt)}`;
 
   function cancel() {
     setIsAsking(false);

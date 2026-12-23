@@ -29,7 +29,8 @@ export function useReturnTime({ values, change }) {
     setIsFinding(false);
     if (answer.startsAt) return change('followUpAt', answer.startsAt);
 
-    const message = answer.problem ?? 'No free time in the next 60 days. Choose No need to save.';
+    const message =
+      answer.problem ?? 'We found no free time. Pick an earlier day, or choose No need.';
     setProblem(message);
     toast.error(message);
   }
