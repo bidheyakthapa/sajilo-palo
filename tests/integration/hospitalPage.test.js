@@ -30,9 +30,9 @@ async function read() {
   return { title: body.title, statuses: new Set(statuses) };
 }
 
-test('while a doctor is here, the hospital is open', async () => {
+test('it is open until the last doctor who is here goes home', async () => {
   const { title, statuses } = await read();
-  assert.equal(title, 'Open until 5:00');
+  assert.equal(title, 'Open until 4:00');
   assert.ok(statuses.has('Here'));
 });
 
@@ -62,4 +62,16 @@ test('a doctor who still sees the last people is closed for someone new', async 
     body,
   });
   assert.deepEqual([status, answer.error.code], [409, 'walk_ins_stopped']);
+});
+
+// The last one, because the hours stay changed.
+test('a doctor who works until 6:00 keeps it open after 5:00', async () => {
+  await query(
+    `UPDATE schedules SET ends_at = '18:00'
+     WHERE weekday = 2 AND station_id = (SELECT id FROM stations WHERE name = 'Dr. Thapa')`,
+  );
+  moveClockTo(399); // 5:20
+  const { title, statuses } = await read();
+  assert.equal(title, 'Open until 6:00');
+  assert.ok(statuses.has('Here'));
 });
