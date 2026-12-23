@@ -105,7 +105,13 @@ test('nobody can read the visit of another family, or one that is not there', as
 test('the phone shows each step from the lab to the report', async () => {
   const { ticketId, orderIds } = await addAfterDoctor({ ...SITA, tests: ['Urine'], at: 'Lab 1' });
   const atLab = (await ticket(ticketId)).body.afterDoctor;
-  assert.deepEqual(atLab.steps.steps.map(({ kind }) => kind), ['lab', 'doctor']);
+  assert.deepEqual(
+    atLab.steps.steps.map(({ kind, location }) => [kind, location]),
+    [
+      ['lab', 'Ground floor, next to the stairs'],
+      ['doctor', 'First floor, left side'],
+    ],
+  );
 
   await sampleNext(await staffCookie(LAB), [TODAY]);
   const waiting = (await ticket(ticketId)).body.afterDoctor;
