@@ -23,7 +23,7 @@ export function VisitTimes({ timesPath, savePath, action, isAtReception, onSucce
   if (!data) return error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />;
 
   return (
-    <div className="flex grow flex-col gap-6.5">
+    <div className="flex grow flex-col gap-5 low:gap-1.5">
       <ConnectionNotice error={error} />
       {renderTop?.(data)}
       <Introduction times={data} />
@@ -51,7 +51,7 @@ export function VisitTimes({ timesPath, savePath, action, isAtReception, onSucce
 }
 
 function Introduction({ times }) {
-  const { patientName, startsAt, awayDoctorName, doctorName, departmentName } = times;
+  const { patientName, startsAt, awayDoctorName, doctorName, departmentName, doctors } = times;
   return (
     <div>
       <p>
@@ -63,7 +63,12 @@ function Introduction({ times }) {
           {awayDoctorName} is away. Pick another day, or another doctor.
         </p>
       )}
-      <p className="mt-1 font-bold">Free times {doctorName ? `with ${doctorName}` : `in ${departmentName}`}</p>
+      {/* With several doctors, the chosen button below says whose times these are. */}
+      {doctors.length < 2 && (
+        <p className="mt-1 font-bold">
+          Free times {doctorName ? `with ${doctorName}` : `in ${departmentName}`}
+        </p>
+      )}
     </div>
   );
 }

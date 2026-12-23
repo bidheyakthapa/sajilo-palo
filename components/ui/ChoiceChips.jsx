@@ -10,13 +10,14 @@ const COLUMNS = {
 /**
  * A question with a few answers, where one can be chosen.
  * `options` is a list of { value, label, detail, faded }. For several choices at once, use Chip.
+ * With `hidesLabel` only a screen reader says the question.
  */
-export function ChoiceChips({ label, options, value, onChange, columns = 3, size, error }) {
+export function ChoiceChips({ label, options, value, onChange, columns = 3, size, error, hidesLabel }) {
   const errorId = useId();
 
   return (
     <fieldset aria-describedby={error ? errorId : undefined}>
-      <legend className="mb-1.5 text-label font-semibold">{label}</legend>
+      <legend className={hidesLabel ? 'sr-only' : 'mb-1.5 text-label font-semibold'}>{label}</legend>
       <div className={`grid gap-2 ${COLUMNS[columns]}`}>
         {options.map((option) => (
           <Chip
