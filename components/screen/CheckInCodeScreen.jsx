@@ -15,7 +15,8 @@ export function CheckInCodeScreen() {
   const { data, error, refresh } = useLiveData('/api/screen/check-in-code');
 
   return (
-    <div className="flex min-h-dvh flex-col bg-brand text-white lg:flex-row">
+    // On a wall screen of 1920 or more, everything is drawn one and a half times as big.
+    <div className="flex min-h-dvh flex-col bg-brand text-white lg:flex-row min-[1920px]:min-h-[calc(100dvh/1.5)] min-[1920px]:[zoom:1.5]">
       <main className="flex grow flex-col justify-between gap-10 px-6 pt-10 pb-8 lg:px-14 lg:pt-12">
         <h1 className="text-number leading-[0.92] font-extrabold lg:-ml-1.25 lg:text-poster lg:tracking-[-5px]">
           Take a<br />

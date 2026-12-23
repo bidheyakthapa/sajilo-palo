@@ -30,5 +30,6 @@ export function TakeNumberTicket() {
 function describeWait(clinic) {
   if (!clinic) return 'Start here';
   if (clinic.waitMinutes === null) return `${clinic.name} is closed for walk-ins`;
-  return `${clinic.name} wait now, ${formatWait(clinic.waitMinutes).toLowerCase()}`;
+  if (clinic.waitMinutes <= 0) return `No wait in ${clinic.name} now`;
+  return `${clinic.name} wait now, ${formatWait(clinic.waitMinutes)}`;
 }
