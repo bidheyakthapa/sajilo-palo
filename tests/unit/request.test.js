@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
   getJson,
+  sendForm,
   sendJson,
   SIGNED_IN_EVENT,
   SIGNED_OUT_EVENT,
@@ -43,31 +44,51 @@ test('an error from the server keeps its message and field messages', async (t) 
   await assert.rejects(getJson('/api/people'), { status: 400, ...error });
 });
 
-test('a lost connection gives a readable message', async (t) => {
+const NO_ANSWER = {
+  status: 0,
+  code: 'no_answer',
+  message: 'No answer came. It may have worked, so look at the screen before you press again.',
+};
+
+test('after a lost connection, only reading says that it can be tried again', async (t) => {
   answerWith(t, () => {
     throw new TypeError('fetch failed');
   });
   await assert.rejects(getJson('/api/people'), { code: 'no_connection', message: /No connection/ });
+  for (const method of ['POST', 'PATCH', 'DELETE']) {
+    await assert.rejects(sendJson(method, '/api/people'), NO_ANSWER);
+  }
+  await assert.rejects(sendForm('POST', '/api/lab/reports', {}), NO_ANSWER);
 });
 
-/** A real server that takes requests and never finishes its answer. Returns its address. */
-async function startSilentServer(t, { sendsHeaders }) {
+test('an answer that nobody can read says nothing about what was sent', async (t) => {
+  answerWith(t, () => new Response('<html>Bad gateway</html>', { status: 502 }));
+  await assert.rejects(sendJson('POST', '/api/people'), NO_ANSWER);
+});
+
+/**
+ * A real server that takes requests and never finishes its answer. With `breaksOff`, it closes
+ * the connection instead of staying silent. Returns its address.
+ */
+async function startSilentServer(t, { sendsHeaders, breaksOff }) {
   const server = createServer((request, response) => {
     if (sendsHeaders) response.writeHead(200, { 'Content-Type': 'application/json' }).write('{');
+    if (breaksOff) setTimeout(() => response.destroy(), 20);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close() && server.closeAllConnections());
   return `http://127.0.0.1:${server.address().port}`;
 }
 
-for (const sendsHeaders of [false, true]) {
-  const what = sendsHeaders ? 'stops in the middle of its answer' : 'never answers';
+for (const [what, server] of [
+  ['never answers', { sendsHeaders: false }],
+  ['stops in the middle of its answer', { sendsHeaders: true }],
+  ['breaks off before its answer', { sendsHeaders: false, breaksOff: true }],
+  ['breaks off in the middle of its answer', { sendsHeaders: true, breaksOff: true }],
+]) {
   test(`after sending to a server that ${what}, nobody says that it failed`, async (t) => {
-    const address = await startSilentServer(t, { sendsHeaders });
-    await assert.rejects(sendJson('POST', address, {}, 100), {
-      code: 'no_answer',
-      message: 'No answer yet. Check the screen before you press again.',
-    });
+    const address = await startSilentServer(t, server);
+    await assert.rejects(sendJson('POST', address, {}, 200), NO_ANSWER);
   });
 }
 
