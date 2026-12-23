@@ -7,7 +7,7 @@ import { POST as callNext } from '@/app/api/station/call-next/route';
 import { POST as leave } from '@/app/api/ticket/[id]/cancel/route';
 import { GET as readVisit } from '@/app/api/visits/[id]/route';
 import { openHospital } from '@/lib/services/openHospital';
-import { attachReport, LAB } from '@/tests/integration/afterDoctor';
+import { addAfterDoctor, attachReport, LAB, sampleNext } from '@/tests/integration/afterDoctor';
 import { callRoute } from '@/tests/integration/callRoute';
 import { readLastStop, readTicketStatus } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
@@ -98,6 +98,33 @@ test('a wrong report can be taken back while she waits for the return visit', as
 
   await attachReport(lab, { orderId, result: 'The right one' });
   assert.equal(await readTicketStatus(ticketId), 'done');
+});
+
+test('a report that a doctor has seen cannot be taken back while another is missing', async () => {
+  const lab = await staffCookie(LAB);
+  const tests = ['Blood count', 'Blood culture'];
+  const gita = await addAfterDoctor({ patient: 'Gita Basnet', at: 'Lab 1', tests });
+  await sampleNext(lab, ['2026-12-24', '2026-12-30']);
+  const [countId, cultureId] = gita.orderIds;
+  await reportOnDay(2, countId);
+  await bookReturn(gita.consultationId, '2026-12-29');
+  await onDay(7);
+  await seeDoctor((await comeBack()).newId);
+
+  await sitAtLab();
+  const cookie = await staffCookie(LAB);
+  const listed = async () =>
+    (await callRoute(listReports, { cookie })).body.sent.map(({ orderId }) => orderId);
+  const press = (orderId) => callRoute(takeBack, { cookie, body: { orderId } });
+  assert.deepEqual(await listed(), []);
+  const { status, body } = await press(countId);
+  assert.deepEqual([status, body.error.code], [409, 'doctor_has_it']);
+
+  // The doctor has not seen the second one, so that one is still free to take back.
+  await attachReport(cookie, { orderId: cultureId, result: 'Of someone else' });
+  assert.deepEqual(await listed(), [cultureId]);
+  assert.equal((await press(cultureId)).status, 200);
+  assert.equal(await readTicketStatus(gita.ticketId), 'waiting_report');
 });
 
 test('a report that came while she waits can be taken back, but not after the call', async () => {
