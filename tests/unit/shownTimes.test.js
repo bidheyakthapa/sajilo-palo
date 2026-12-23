@@ -36,7 +36,8 @@ test('the chosen time stays in sight when an earlier part comes back', () => {
 });
 
 test('the chosen time stays in sight when an earlier day comes back', () => {
-  const choice = { time: at(24, '10:00'), date: '2026-12-24', wantedPart: null };
+  // The open day is another one, so only the time itself can lead to the right day.
+  const choice = { time: at(24, '10:00'), date: '2026-12-23', wantedPart: null };
   const refreshed = [makeDay(23, '11:45'), makeDay(24, '10:00')];
   assert.deepEqual(findOpen(refreshed, choice), ['2026-12-24', 'Morning']);
 });
