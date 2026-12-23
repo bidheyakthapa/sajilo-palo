@@ -3,6 +3,7 @@ import { BreakFields } from '@/components/staff/admin/doctors/BreakFields';
 import { DayFields } from '@/components/staff/admin/doctors/DayFields';
 import { QuestionDialog } from '@/components/staff/admin/QuestionDialog';
 import { useQuestion } from '@/components/staff/admin/useQuestion';
+import { useUnsavedChanges } from '@/components/staff/admin/useUnsavedChanges';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Select } from '@/components/ui/Select';
@@ -12,30 +13,41 @@ import { addDoctorSchema, saveDoctorSchema } from '@/lib/validation/admin/doctor
 const NO_DEPARTMENT = { value: '', label: 'Choose one' };
 const NEW_DOCTOR = { name: '', departmentId: '', days: [], breaks: [], staffNo: '', pin: '' };
 
-/** Adds a doctor, or changes one when `doctor` is given. `onAdded` receives the new id. */
-export function DoctorForm({ doctor, data, refresh, onAdded }) {
+/**
+ * Adds a doctor, or changes one when `doctor` is given. `loaded` is from useLoadedData. `onAdded`
+ * receives the new id, and `onChanged` whether there are changes that are not saved.
+ */
+export function DoctorForm({ doctor, data, loaded, onAdded, onChanged }) {
   const path = doctor ? `/api/admin/doctors/${doctor.id}` : '/api/admin/doctors';
-  const { handleAnswer, question } = useQuestion({
-    onSaved: ({ name }) => {
-      toast.success(`${name} is saved.`);
-      return refresh();
-    },
-    onError: refresh,
-  });
+  const showNewValues = ({ code }) => {
+    if (code === 'changed_by_other') loaded.startAgain();
+  };
+  const { handleAnswer, question } = useQuestion({ onSaved: finish, onError: showNewValues });
   const form = useForm({
     schema: doctor ? saveDoctorSchema : addDoctorSchema,
     path,
     startValues: doctor ? toValues(doctor) : NEW_DOCTOR,
-    onSuccess: async (answer, values) => {
-      await handleAnswer(path, values, answer);
+    onSuccess: async (answer, sent) => {
+      await handleAnswer(path, sent, answer);
       form.unlock();
-      if (!doctor) onAdded(answer.id);
     },
-    onError: ({ code }) => {
-      if (code === 'changed_by_other') refresh();
-    },
+    onError: showNewValues,
   });
   const { values, errors, field, change, formProps, isSending } = form;
+  const setSaved = useUnsavedChanges(values, onChanged);
+
+  /** The form stays as it is, so the keyboard focus stays too. It only needs the new version. */
+  async function finish(sent, { id, version }) {
+    toast.success(`${sent.name} is saved.`);
+    if (doctor) {
+      change('version', version);
+      setSaved({ ...sent, version });
+    } else {
+      setSaved(sent);
+    }
+    await loaded.refresh();
+    if (!doctor) onAdded(id);
+  }
 
   return (
     <>
