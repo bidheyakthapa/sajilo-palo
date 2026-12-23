@@ -5,10 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { SignOutButton } from '@/components/auth/SignOutButton';
+import { LabWork } from '@/components/staff/counter/LabWork';
 import { NextList } from '@/components/staff/counter/NextList';
 import { NobodyCalled } from '@/components/staff/counter/NobodyCalled';
 import { PatientBlock } from '@/components/staff/counter/PatientBlock';
 import { PaymentWork } from '@/components/staff/counter/PaymentWork';
+import { PharmacyWork } from '@/components/staff/counter/PharmacyWork';
+import { ReportList } from '@/components/staff/counter/ReportList';
 import { StaffHeader } from '@/components/staff/StaffHeader';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
 import { ErrorState, Loading } from '@/components/ui/ScreenStates';
@@ -18,21 +21,24 @@ import { useLiveData } from '@/lib/api/useLiveData';
 /**
  * The part of the screen that is different for each kind of desk. `Work` is shown under the
  * number of the called patient, with their details and the buttons. It receives `current`,
- * `send(path, data, onSuccess)` and `isBusy`. `hint` is a small text under the list.
+ * `send(path, data, onSuccess)` and `isBusy`. `hint` is a small text under the list, and
+ * `Extra` is another list above it.
  */
 const DESKS = {
   payment: {
     Work: PaymentWork,
     hint: 'Only the ticket has a set price here. For tests and medicine, just mark them as paid.',
   },
+  lab: { Work: LabWork, Extra: ReportList },
+  pharmacy: { Work: PharmacyWork },
 };
 
-/** The screen of a payment window. The lab and the pharmacy use it too, with their own work. */
+/** The screen of a payment window, lab desk or pharmacy counter. */
 export function CounterScreen({ role, stationName }) {
   const router = useRouter();
   const { data, error, refresh } = useLiveData('/api/station/counter');
   const { run, isBusy } = useAction({ onError: refresh });
-  const { Work, hint } = DESKS[role];
+  const { Work, Extra, hint } = DESKS[role];
 
   // Their desk was freed, for example in another tab. They must choose one again.
   const hasNoDesk = error?.code === 'no_desk';
@@ -42,9 +48,9 @@ export function CounterScreen({ role, stationName }) {
     router.replace('/staff');
   }, [hasNoDesk, router]);
 
-  /** Sends a button press and then shows the new state. */
+  /** Sends a button press and then shows the new state. Returns the error if there was one. */
   function send(path, body, onSuccess) {
-    run(path, body, (answer) => {
+    return run(path, body, (answer) => {
       onSuccess?.(answer);
       return refresh();
     });
@@ -68,8 +74,12 @@ export function CounterScreen({ role, stationName }) {
       {!data && (error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />)}
       {data && (
         <main className="grid grow gap-x-11 gap-y-10 px-6 pt-7.5 pb-8 lg:grid-cols-[1fr_300px] lg:px-10">
-          {/* The key gives each patient a fresh screen, so nothing is left from the last one. */}
-          <section key={data.current?.stopId} className="flex min-w-0 flex-col gap-6.5">
+          {/* The key gives each patient a fresh screen, so nothing is left from the last one.
+              On a big screen the buttons stay in view, however long the lists beside them are. */}
+          <section
+            key={data.current?.stopId}
+            className="flex min-w-0 flex-col gap-6.5 lg:min-h-[calc(100dvh-138px)] lg:self-start"
+          >
             {data.current ? (
               <>
                 <PatientBlock patient={data.current} />
@@ -79,7 +89,10 @@ export function CounterScreen({ role, stationName }) {
               <NobodyCalled waitingCount={data.next.length} isBusy={isBusy} onCallNext={callNext} />
             )}
           </section>
-          <NextList people={data.next} hint={hint} />
+          <aside className="flex min-w-0 flex-col gap-8">
+            {Extra && <Extra />}
+            <NextList people={data.next} hint={hint} />
+          </aside>
         </main>
       )}
     </div>
