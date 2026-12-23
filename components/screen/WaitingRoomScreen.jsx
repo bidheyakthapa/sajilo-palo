@@ -16,6 +16,8 @@ const DESKS = {
   whoMayGoFirst: 'Seniors and people with disabilities may go first.',
 };
 
+const MOST_IN_A_ROW = 4;
+
 /** The screen on the wall of one department. It changes by itself and has no buttons. */
 export function WaitingRoomScreen({ departmentId }) {
   const { data, error, refresh } = useLiveData(`/api/screen/waiting-room/${departmentId}`);
@@ -25,8 +27,10 @@ export function WaitingRoomScreen({ departmentId }) {
 
   const { departmentName, kind, rooms, withoutRoom } = data;
   const { callText, whoMayGoFirst } = kind === 'clinic' ? CLINIC : DESKS;
+  const isInRows = rooms.length > MOST_IN_A_ROW;
+  const columns = rooms.length === MOST_IN_A_ROW ? 'lg:grid-cols-4' : 'lg:grid-cols-3';
   return (
-    <main className="flex min-h-dvh flex-col">
+    <main className="flex min-h-dvh flex-col lg:h-dvh">
       <header className="flex min-h-23 items-center justify-between border-b border-line px-8 pt-2.5 text-title font-bold">
         <h1>{departmentName}</h1>
         <p>{formatTime(data.now)}</p>
@@ -37,9 +41,11 @@ export function WaitingRoomScreen({ departmentId }) {
           <EmptyState title="Nobody is working here now">This screen changes by itself.</EmptyState>
         </div>
       ) : (
-        <ul className="grid grow auto-rows-fr divide-line max-lg:divide-y lg:grid-cols-3 lg:divide-x">
+        <ul
+          className={`grid min-h-0 grow auto-rows-fr divide-line max-lg:divide-y lg:divide-x ${columns}`}
+        >
           {rooms.map((room) => (
-            <RoomColumn key={room.id} room={room} callText={callText} />
+            <RoomColumn key={room.id} room={room} callText={callText} isInRows={isInRows} />
           ))}
         </ul>
       )}
