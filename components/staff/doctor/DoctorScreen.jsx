@@ -18,7 +18,7 @@ import { useLiveData } from '@/lib/api/useLiveData';
 export function DoctorScreen() {
   const { data, error, refresh } = useLiveData('/api/station/doctor');
   const { run, isBusy } = useAction({ onError: refresh });
-  const { saved, draft, rememberSave, undo } = useUndo({ run, refresh });
+  const { saved, draft, undoCount, rememberSave, undo } = useUndo({ run, refresh });
   const leftSide = useRef(null);
   const [sendingStopId, setSendingStopId] = useState(null); // whose form asks for a department
   const [openedPatient, setOpenedPatient] = useState(null); // whose earlier visits are open
@@ -61,6 +61,7 @@ export function DoctorScreen() {
             send={send}
             isBusy={isBusy}
             draft={draft}
+            undoCount={undoCount}
             isSending={sendingStopId !== null && sendingStopId === current?.stopId}
             onSaved={rememberSave}
             onError={refresh}
