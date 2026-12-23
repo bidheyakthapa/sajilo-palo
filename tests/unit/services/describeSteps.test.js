@@ -52,6 +52,16 @@ test('every place to go to today says how to get there', () => {
   assert.equal(locationsOf(describe({ place: WINDOW, report })).at(-1), undefined);
 });
 
+test('a day that the patient chose shows no way there, because they do not go today', () => {
+  const report = { ...REPORT, isReady: true, comesBackAt: '2026-12-29T11:00:00+05:45' };
+  const answer = describe({ place: WINDOW, report, mustPayFor: ['pharmacy'] });
+  assert.deepEqual(answer.steps.at(-1), {
+    kind: 'doctor',
+    title: 'Back to Dr. Sharma',
+    detail: 'Tuesday 29 December, 11:00',
+  });
+});
+
 test('a slow test and medicine means: pay for both, lab, pharmacy, and the doctor another day', () => {
   const report = { ...REPORT, takesDays: true };
   const answer = describe({ place: WINDOW, report, mustPayFor: ['lab', 'pharmacy'] });
