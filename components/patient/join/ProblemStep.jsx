@@ -24,12 +24,17 @@ const PROBLEMS = {
 // For a department that the admin adds later.
 const OTHER = { picture: BuildingPicture, detail: 'Ask what they treat' };
 
-/** Step 2. A department that takes no walk-ins now is faded, and a tap says why. */
-export function ProblemStep({ progress, isBusy, onChoose, onNotSure, onBack }) {
+/**
+ * "What is the problem?". A department that takes no walk-ins now is faded, and a tap says why.
+ * With `isForLater` the visit is on another day, so that does not matter.
+ */
+export function ProblemStep({ progress, isBusy, isForLater, onChoose, onNotSure, onBack }) {
   const { data: clinics, error, refresh } = useLiveData('/api/clinics');
 
+  const isClosed = (clinic) => !isForLater && clinic.problem !== null;
+
   function choose(clinic) {
-    if (clinic.problem) toast.error(clinic.problem);
+    if (isClosed(clinic)) toast.error(clinic.problem);
     else onChoose({ id: clinic.id, name: clinic.name });
   }
 
@@ -48,7 +53,7 @@ export function ProblemStep({ progress, isBusy, onChoose, onNotSure, onBack }) {
                 picture={picture}
                 title={clinic.name}
                 detail={detail}
-                faded={clinic.problem !== null}
+                faded={isClosed(clinic)}
                 disabled={isBusy}
                 onClick={() => choose(clinic)}
               />

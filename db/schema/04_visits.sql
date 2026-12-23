@@ -6,7 +6,9 @@ CREATE TABLE appointments (
   kind text NOT NULL CHECK (kind IN ('booking', 'follow_up')),
   status text NOT NULL DEFAULT 'booked'
     CHECK (status IN ('booked', 'arrived', 'missed', 'cancelled')),
-  from_consultation_id integer -- the visit this one follows. Linked at the end of this file
+  from_consultation_id integer, -- the visit this one follows. Linked at the end of this file
+  -- This visit was free and had to move because the doctor was away, so it never costs a fee.
+  stays_free boolean NOT NULL DEFAULT false
 );
 
 -- One visit to the hospital. The patient keeps this number until they go home.
