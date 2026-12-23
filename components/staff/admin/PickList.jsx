@@ -23,7 +23,7 @@ export function PickList({ items, chosenId, onChoose }) {
         key={id}
         type="button"
         aria-pressed={isChosen}
-        onClick={() => onChoose(id)}
+        onClick={() => isChosen || onChoose(id)}
         className={`min-h-18 rounded-md border-2 px-5 pt-3 pb-1.5 text-left leading-tight ${look}`}
       >
         <span className="block font-bold">{title}</span>

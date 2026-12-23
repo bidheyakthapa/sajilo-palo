@@ -1,13 +1,17 @@
 import toast from 'react-hot-toast';
 import { DutyChanges } from '@/components/staff/admin/duty/DutyChanges';
+import { useUnsavedChanges } from '@/components/staff/admin/useUnsavedChanges';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { useForm } from '@/lib/api/useForm';
 import { WEEKDAYS } from '@/lib/time/weekdays';
 import { bookingDutySchema } from '@/lib/validation/admin/bookingDuty';
 
-/** The booking doctor of one department for every weekday. */
-export function DutyForm({ department, refresh }) {
+/**
+ * The booking doctor of one department for every weekday. `loaded` is from useLoadedData, and
+ * `onChanged` receives whether there are changes that are not saved.
+ */
+export function DutyForm({ department, loaded, onChanged }) {
   const form = useForm({
     schema: bookingDutySchema,
     path: '/api/admin/booking-duty',
@@ -16,16 +20,19 @@ export function DutyForm({ department, refresh }) {
       version: department.version,
       days: department.days.map(({ weekday, stationId }) => ({ weekday, stationId })),
     },
-    onSuccess: async () => {
+    onSuccess: async ({ version }, sent) => {
       toast.success(`Booking duty in ${department.name} is saved.`);
-      await refresh();
+      form.change('version', version);
+      setSaved({ ...sent, version });
+      await loaded.refresh();
       form.unlock();
     },
     onError: ({ code }) => {
-      if (code === 'changed_by_other') refresh();
+      if (code === 'changed_by_other') loaded.startAgain();
     },
   });
   const { values, errors, change, formProps, isSending } = form;
+  const setSaved = useUnsavedChanges(values, onChanged);
 
   function choose(weekday, stationId) {
     const days = values.days.map((day) => (day.weekday === weekday ? { ...day, stationId } : day));

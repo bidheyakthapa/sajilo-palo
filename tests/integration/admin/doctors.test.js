@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { POST as saveDoctorRoute } from '@/app/api/admin/doctors/[id]/route';
 import { POST as letDoctorGo } from '@/app/api/admin/doctors/[id]/left/route';
 import { POST as staffSignIn } from '@/app/api/auth/staff-sign-in/route';
 import { callRoute } from '@/tests/integration/callRoute';
@@ -93,6 +94,18 @@ test('two admins who save one doctor at the same moment: the second is told and 
   assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
   const refused = answers.find(({ status }) => status === 409);
   assert.equal(refused.body.error.code, 'changed_by_other');
+});
+
+test('a form that stays open can be saved again with the version it got back', async () => {
+  const { id, version, departmentId, days } = await readDoctor(cookie, 'Dr. Joshi');
+  const params = { id: String(id) };
+  const save = (body) =>
+    callRoute(saveDoctorRoute, { cookie, params, body: { name: 'Dr. Joshi', departmentId, days, ...body } });
+  const breaks = [{ label: 'Tea', startsAt: '14:00', minutes: 15 }, { label: 'Lunch', startsAt: '12:00', minutes: 30 }];
+  const first = await save({ version, breaks });
+  assert.deepEqual([first.status, first.body.question], [200, null]);
+  assert.equal((await save({ version, breaks: [] })).status, 409, 'the old version');
+  assert.equal((await save({ version: first.body.version, breaks: [] })).status, 200);
 });
 
 test('a made-up room, department or doctor is refused', async () => {

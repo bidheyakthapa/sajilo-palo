@@ -9,18 +9,18 @@ import { HOSPITAL_RULES, LAB_DAYS, setupSchema } from '@/lib/validation/admin/se
  * All numbers of the page, which are saved together. It has no box of its own, so its two sides
  * are columns of the page.
  */
-export function SetupForm({ setup, refresh }) {
+export function SetupForm({ setup, onOutdated }) {
   const form = useForm({
     schema: setupSchema,
     path: '/api/admin/setup',
     startValues: setup,
-    onSuccess: async () => {
+    onSuccess: ({ version }) => {
       toast.success('Saved. The new rules count from now on.');
-      await refresh();
+      form.change('version', version);
       form.unlock();
     },
     onError: ({ code }) => {
-      if (code === 'changed_by_other') refresh();
+      if (code === 'changed_by_other') onOutdated();
     },
   });
   const { values, errors, change, formProps, isSending } = form;

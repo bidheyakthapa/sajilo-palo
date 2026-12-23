@@ -1,15 +1,16 @@
 'use client';
 
-import { useState } from 'react';
 import { DutyForm } from '@/components/staff/admin/duty/DutyForm';
 import { PageData } from '@/components/staff/admin/PageData';
 import { PickList, PickSection } from '@/components/staff/admin/PickList';
+import { UnsavedDialog } from '@/components/staff/admin/UnsavedDialog';
+import { useSafeChoice } from '@/components/staff/admin/useSafeChoice';
 import { useLoadedData } from '@/lib/api/useLoadedData';
 
 /** Who takes the booked patients of each department, day by day. */
 export function BookingDutyScreen() {
   const loaded = useLoadedData('/api/admin/booking-duty');
-  const [chosenId, setChosenId] = useState(null);
+  const { chosenId, choose, setHasChanges, leaving } = useSafeChoice();
 
   return (
     <PageData loaded={loaded}>
@@ -21,16 +22,18 @@ export function BookingDutyScreen() {
               <PickList
                 items={departments.map(toItem)}
                 chosenId={department.id}
-                onChoose={setChosenId}
+                onChoose={choose}
               />
             </PickSection>
             <section className="min-w-0 border-line lg:border-l lg:pl-11">
               <DutyForm
-                key={`${department.id} ${department.version}`}
+                key={`${department.id} ${loaded.round}`}
                 department={department}
-                refresh={loaded.refresh}
+                loaded={loaded}
+                onChanged={setHasChanges}
               />
             </section>
+            <UnsavedDialog leaving={leaving} />
           </div>
         );
       }}
