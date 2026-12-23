@@ -21,10 +21,10 @@ test('people who wait with no doctor are counted, and the doctor may call them',
 });
 
 test('a report that comes today is named, and one that takes days is not', () => {
-  const one = 'If you go home, M6 chooses another doctor or day when the report comes.';
+  const one = 'When the report of M6 comes, they see another doctor or come another day.';
   assert.equal(describe(0, [waits('M6')]).reportNote, one);
   assert.equal(describe(1, [waits('M6'), waits('M9', false)]).reportNote, one);
   assert.equal(describe(0, [waits('M9', false)]).reportNote, null);
-  const two = 'If you go home, 2 patients choose another doctor or day when their reports come.';
+  const two = 'When their reports come, 2 patients see another doctor or come another day.';
   assert.equal(describe(0, [waits('M6'), waits('M7')]).reportNote, two);
 });

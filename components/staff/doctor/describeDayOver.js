@@ -13,11 +13,14 @@ export function describeDayOver({ line, waitingForReport }) {
   return { title, advice: 'You can go home, or call them.', reportNote };
 }
 
-/** These patients come back to this doctor, but only while the doctor is here. */
+/**
+ * Whose report comes today. Staying does not help them: with an empty line after the hours, the
+ * doctor counts as gone, so they are asked to choose.
+ */
 function describeReports(patients) {
   if (patients.length === 0) return null;
   const [{ code }] = patients;
   return patients.length === 1
-    ? `If you go home, ${code} chooses another doctor or day when the report comes.`
-    : `If you go home, ${patients.length} patients choose another doctor or day when their reports come.`;
+    ? `When the report of ${code} comes, they see another doctor or come another day.`
+    : `When their reports come, ${patients.length} patients see another doctor or come another day.`;
 }
