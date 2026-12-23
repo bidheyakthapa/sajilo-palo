@@ -27,13 +27,13 @@ export function TurnScreen({ ticket, error, onComing, refresh }) {
     <div className="min-h-dvh bg-brand text-white">
       <ConnectionNotice error={error} />
       <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-8.5 pb-6">
-        <div className="flex items-start justify-between text-subtitle leading-tight font-semibold">
-          <p role="alert">
+        <div className="flex flex-wrap items-start gap-x-2 text-subtitle leading-tight font-semibold">
+          <p role="alert" className="max-w-full flex-1 wrap-break-word">
             {patientName}, it is
             <br />
             your turn
           </p>
-          <p className="text-title font-extrabold">{code}</p>
+          <p className="ml-auto text-title font-extrabold">{code}</p>
         </div>
         <div className="my-auto py-2">
           <p className="text-code font-medium">Go now to</p>
@@ -42,7 +42,8 @@ export function TurnScreen({ ticket, error, onComing, refresh }) {
             {number && <span className="-ml-[0.036em] block pt-[0.19em] text-room">{number}</span>}
           </h1>
         </div>
-        <div className="sticky bottom-0 -mb-6 flex flex-col gap-3 bg-brand pb-6">
+        {/* Not stuck to the bottom: with big text this block would cover the room number. */}
+        <div className="flex flex-col gap-3">
           {place.location && (
             <p className="text-button leading-tight font-bold">{place.location}</p>
           )}

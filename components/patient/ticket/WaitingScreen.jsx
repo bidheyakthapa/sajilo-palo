@@ -38,8 +38,8 @@ function PlaceInLine({ place }) {
       <div className="-mx-6 mt-8 border-b-4 border-ink low:mt-3 px-6">
         <PeopleInLinePicture door={roomName?.replace(/\D/g, '')} ahead={peopleBefore} />
       </div>
-      <div className="mt-3.5 flex items-center justify-between gap-4 low:mt-2">
-        <strong>{roomName ? `${roomName}, ${stationName}` : stationName}</strong>
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-4 low:mt-2">
+        <strong className="flex-1">{roomName ? `${roomName}, ${stationName}` : stationName}</strong>
         <span className="shrink-0">
           {peopleBefore === 0 ? 'You are next' : `${peopleBefore} before you`}
         </span>
@@ -60,7 +60,8 @@ function ExpectedTime({ expected }) {
   return (
     <>
       <p className="mt-8 text-button font-medium low:mt-0 low:leading-tight">Expected</p>
-      <p className="mt-1 -ml-0.5 text-expected font-extrabold whitespace-nowrap">
+      {/* With big text it may reach the edge of the screen, and then goes on to a second line. */}
+      <p className="mt-1 -mr-6 -ml-0.5 text-expected font-extrabold">
         {describeExpected(expected)}
       </p>
     </>
