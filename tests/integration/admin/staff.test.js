@@ -71,6 +71,16 @@ test('a new PIN works at once, also after five wrong tries, and the old one stop
   assert.equal((await send(givePin, '2001', { pin: '12345' })).status, 400);
 });
 
+test('a new PIN signs the person out everywhere, and they keep their desk', async () => {
+  const devices = [await staffCookie('4001'), await staffCookie('4001')];
+  assert.equal((await send(givePin, '4001', { pin: '414141' })).status, 200);
+  for (const device of devices) {
+    assert.equal((await callRoute(callNext, { cookie: device, body: {} })).status, 401);
+  }
+  const again = (await signIn('4001', '414141')).cookie;
+  assert.equal((await callRoute(callNext, { cookie: again, body: {} })).status, 200);
+});
+
 test('blocking signs someone out at once, and moves the patients at their desk', async () => {
   const sarita = await staffCookie('3002');
   const called = await putInLine({ patient: 'Hari Shrestha', at: 'Window 2', fee: 'due' });
