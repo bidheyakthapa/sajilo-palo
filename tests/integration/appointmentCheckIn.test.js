@@ -24,6 +24,8 @@ setUpTestDatabase('appointment_check_in');
 beforeEach(async () => {
   moveClockTo(0); // Tuesday 22 December, 10:41
   await sendEveryoneHome();
+  // A report that is still ready would make check-in offer the free visit.
+  await query(`UPDATE tickets SET status = 'done' WHERE status = 'waiting_report'`);
   await query('DELETE FROM payments');
   await query('UPDATE tickets SET appointment_id = NULL');
   await query('DELETE FROM appointments');
