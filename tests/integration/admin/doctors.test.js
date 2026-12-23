@@ -97,7 +97,10 @@ test('two admins who save one doctor at the same moment: the second is told and 
 
 test('a made-up room, department or doctor is refused', async () => {
   const wrongRoom = { ...(await dayIn('Room 6', MON)), roomId: 9999 };
-  assert.equal((await addDoctor(cookie, await newDoctor({ staffNo: '1014', days: [wrongRoom] }))).status, 400);
+  const answer = await addDoctor(cookie, await newDoctor({ staffNo: '1014', days: [wrongRoom] }));
+  assert.deepEqual(answer.body.error.fields, {
+    'days.0.roomId': 'We could not find this room. Choose another.',
+  });
   for (const departmentId of [9999, await idOf('departments', 'Lab')]) {
     const answer = await addDoctor(cookie, await newDoctor({ staffNo: '1014', departmentId }));
     assert.deepEqual(answer.body.error.fields, { departmentId: 'Choose a department.' });

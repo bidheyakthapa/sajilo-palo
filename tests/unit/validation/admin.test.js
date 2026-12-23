@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { bookingDutySchema } from '@/lib/validation/admin/bookingDuty';
 import { addDoctorSchema, addLeaveSchema } from '@/lib/validation/admin/doctor';
 import { HOSPITAL_RULES, setupSchema } from '@/lib/validation/admin/setup';
 import { checkInput } from '@/lib/validation/checkInput';
@@ -99,4 +100,27 @@ test('an empty choice is refused and never becomes 0', () => {
       'rules.head_start_minutes': 'Choose one from the list.',
     });
   }
+});
+
+test('an empty place in a list gets one of our own messages', () => {
+  const rules = Object.fromEntries(HOSPITAL_RULES.map(({ key, choices }) => [key, choices[0]]));
+  const setup = { version: 'x', departments: [], tests: [], rules };
+  const duty = { departmentId: 1, version: 'x', days: [] };
+  const forms = [
+    [addDoctorSchema, DOCTOR, ['days', 'breaks']],
+    [setupSchema, setup, ['departments', 'tests']],
+    [bookingDutySchema, duty, ['days']],
+  ];
+  for (const [schema, values, lists] of forms) {
+    for (const list of lists) {
+      for (const wrong of [null, 5, 'x', []]) {
+        const messages = Object.values(messagesFor(schema, { ...values, [list]: [wrong] }));
+        assert.ok(messages.length > 0);
+        for (const message of messages) assert.doesNotMatch(message, /invalid|expected/i);
+      }
+    }
+  }
+  assert.deepEqual(messagesFor(bookingDutySchema, { ...duty, days: [{ weekday: 7, stationId: 1 }] }), {
+    'days.0.weekday': 'Choose a day of the week.',
+  });
 });
