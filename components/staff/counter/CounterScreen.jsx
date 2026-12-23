@@ -11,6 +11,7 @@ import { PatientBlock } from '@/components/staff/counter/PatientBlock';
 import { PaymentWork } from '@/components/staff/counter/PaymentWork';
 import { PharmacyWork } from '@/components/staff/counter/PharmacyWork';
 import { ReportList } from '@/components/staff/counter/ReportList';
+import { useLostAnswer } from '@/components/staff/counter/useLostAnswer';
 import { StaffHeader } from '@/components/staff/StaffHeader';
 import { Button } from '@/components/ui/Button';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
@@ -38,6 +39,7 @@ export function CounterScreen({ role, stationName }) {
   const router = useRouter();
   const { data, error, refresh } = useLiveData('/api/station/counter');
   const { run, isBusy } = useAction({ onError: refresh });
+  const setLost = useLostAnswer(data?.current ?? null);
   const { Work, Extra, hint } = DESKS[role];
 
   // Their desk was freed, for example in another tab. They must choose one again.
@@ -49,11 +51,15 @@ export function CounterScreen({ role, stationName }) {
   }, [hasNoDesk, router]);
 
   /** Sends a button press and then shows the new state. Returns the error if there was one. */
-  function send(path, body, onSuccess) {
-    return run(path, body, (answer) => {
+  async function send(path, body, onSuccess) {
+    const before = data.current;
+    setLost(null);
+    const error = await run(path, body, (answer) => {
       onSuccess?.(answer);
       return refresh();
     });
+    if (error?.code === 'no_answer') setLost({ before });
+    return error;
   }
 
   function callNext() {
