@@ -6,6 +6,7 @@ import { addStop, addTicket } from '@/db/seed/tickets';
 import { addAfterDoctor } from '@/db/scenarios/afterDoctor';
 import { MORE_PATIENTS } from '@/db/scenarios/busyDayPatients';
 import { addFollowUpInLine, addWalkIn, appointmentTime, callIfNeeded } from '@/db/scenarios/doctorLine';
+import { addSlowReports } from '@/db/scenarios/slowReports';
 
 const PARACETAMOL = { name: 'Paracetamol 500 mg' };
 const CETIRIZINE = { name: 'Cetirizine 10 mg', times: 'night', days: 5 };
@@ -65,6 +66,7 @@ export async function fillBusyDay(db, now) {
   await addBookedPatientInLine(db, now);
   for (const person of AFTER_DOCTOR) await addAfterDoctor(db, now, person);
   for (const person of PAYING_FOR_TICKET) await addPaying(db, now, person);
+  await addSlowReports(db, dateInNepal(now));
 }
 
 /** Laxmi's card has been seen, so she is sorted 20 minutes before she arrived. */

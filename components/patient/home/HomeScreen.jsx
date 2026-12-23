@@ -3,6 +3,7 @@
 import { SignOutButton } from '@/components/auth/SignOutButton';
 import { ActionRow } from '@/components/patient/ActionRow';
 import { ActiveTicket } from '@/components/patient/home/ActiveTicket';
+import { ReportRow } from '@/components/patient/home/ReportRow';
 import { TakeNumberTicket } from '@/components/patient/home/TakeNumberTicket';
 import { PatientPage } from '@/components/patient/PatientPage';
 import { PatientTabs } from '@/components/patient/PatientTabs';
@@ -41,12 +42,14 @@ export function HomeScreen({ name }) {
 }
 
 function HomeContent({ tickets }) {
-  const hasTicket = tickets.length > 0;
+  const active = tickets.filter(({ status }) => status === 'active');
+  const waitingForReport = tickets.filter(({ status }) => status === 'waiting_report');
+  const hasTicket = active.length > 0;
   return (
     <>
       {hasTicket ? (
         <div className="flex flex-col gap-4">
-          {tickets.map((ticket) => (
+          {active.map((ticket) => (
             <ActiveTicket key={ticket.id} ticket={ticket} />
           ))}
         </div>
@@ -54,6 +57,9 @@ function HomeContent({ tickets }) {
         <TakeNumberTicket />
       )}
       <div className="mt-3.5 mb-6 *:first:border-t-0">
+        {waitingForReport.map((ticket) => (
+          <ReportRow key={ticket.id} ticket={ticket} />
+        ))}
         {hasTicket && (
           <ActionRow
             title="Take another number"
