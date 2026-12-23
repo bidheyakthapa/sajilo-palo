@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import toast from 'react-hot-toast';
@@ -13,6 +12,7 @@ import { PaymentWork } from '@/components/staff/counter/PaymentWork';
 import { PharmacyWork } from '@/components/staff/counter/PharmacyWork';
 import { ReportList } from '@/components/staff/counter/ReportList';
 import { StaffHeader } from '@/components/staff/StaffHeader';
+import { Button } from '@/components/ui/Button';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
 import { ErrorState, Loading } from '@/components/ui/ScreenStates';
 import { useAction } from '@/lib/api/useAction';
@@ -65,9 +65,9 @@ export function CounterScreen({ role, stationName }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <StaffHeader title={data?.stationName ?? stationName}>
-        <Link href="/staff" className="font-medium underline underline-offset-5">
+        <Button look="link" href="/staff">
           Change desk
-        </Link>
+        </Button>
         <SignOutButton />
       </StaffHeader>
       {data && <ConnectionNotice error={error} />}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseStation, minutesUntilTurn } from '../../../lib/algorithms/leastWork.js';
+import { chooseStation, isStillHere, minutesUntilTurn } from '../../../lib/algorithms/leastWork.js';
 import { at, makeLine, makePatient, makeStation } from './helpers.js';
 
 const now = at('10:41');
@@ -128,4 +128,28 @@ test('choosing a station does not change the line or the breaks', () => {
   const before = structuredClone(station);
   chooseStation(sita, [station], now);
   assert.deepEqual(station, before);
+});
+
+test('after the end of the day, a doctor is still here only while they have patients', () => {
+  const ended = { endsAt: at('10:41') };
+  assert.equal(isStillHere(makeStation({ endsAt: at('10:42') }), now), true);
+  assert.equal(isStillHere(makeStation(ended), now), false);
+  assert.equal(isStillHere(makeStation({ ...ended, waiting: makeLine(10) }), now), true);
+  const currentPatient = { startedAt: at('10:35'), predictedMinutes: 10 };
+  assert.equal(isStillHere(makeStation({ ...ended, currentPatient }), now), true);
+  assert.equal(isStillHere(makeStation({ endsAt: null }), now), true, 'a desk has no end');
+  assert.equal(isStillHere(makeStation({ endsAt: at('17:00'), isOpen: false }), now), false);
+  assert.equal(isStillHere(makeStation({ endsAt: at('17:00'), isOnLeave: true }), now), false);
+});
+
+test('when nobody has enough time left, a doctor who is still here goes before one who has gone', () => {
+  const gone = makeStation({ id: 1, endsAt: at('10:00') });
+  const busy = makeStation({ id: 2, endsAt: at('11:00'), waiting: makeLine(10, 10) });
+  const late = { canRunLate: true };
+  assert.equal(chooseStation(sita, [gone, busy], now, late), busy);
+  assert.equal(chooseStation(sita, [gone, busy], now), null);
+
+  const afterHours = makeStation({ id: 3, endsAt: at('10:30'), waiting: makeLine(10) });
+  assert.equal(chooseStation(sita, [gone, afterHours], now, late), afterHours);
+  assert.equal(chooseStation(sita, [gone], now, late), gone, 'nobody is left, so as before');
 });

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { GET as readVisit } from '@/app/api/visits/[id]/route';
 import { openHospital } from '@/lib/services/openHospital';
+import { callRoute } from '@/tests/integration/callRoute';
 import { attachReport, LAB } from '@/tests/integration/afterDoctor';
 import {
   readDoctor,
@@ -11,8 +13,15 @@ import {
   undoVisit,
 } from '@/tests/integration/doctor';
 import { query, readTicketStatus } from '@/tests/integration/hospital';
-import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
-import { bookReturn, comeBack, DAY, sampleGita, startAgain } from '@/tests/integration/slowReport';
+import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
+import {
+  bookReturn,
+  comeBack,
+  DAY,
+  GITA,
+  sampleGita,
+  startAgain,
+} from '@/tests/integration/slowReport';
 import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 /*
@@ -90,4 +99,17 @@ test('a visit that is kept stays after an undo', async () => {
   assert.deepEqual(await readBooked(), before);
   await undoVisit(cookie, stopId);
   assert.deepEqual(await readBooked(), before);
+});
+
+test('the summary of the check-up and of the first visit both show the next visit', async () => {
+  await saveVisit(cookie, stopId, { followUpAt: FIRST });
+  const [{ id: checkUpId }] = await query('SELECT ticket_id AS id FROM stops WHERE id = $1', [
+    stopId,
+  ]);
+  moveClockTo(7 * DAY + 1);
+  const phone = await patientCookie(GITA);
+  for (const id of [checkUpId, visit.ticketId]) {
+    const { body } = await callRoute(readVisit, { cookie: phone, params: { id } });
+    assert.deepEqual(body.nextVisit, { startsAt: FIRST, doctorName: 'Dr. Sharma' });
+  }
 });
