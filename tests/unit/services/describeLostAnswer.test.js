@@ -5,10 +5,13 @@ import { describeLostAnswer } from '@/components/staff/counter/describeLostAnswe
 const HARI = { stopId: 1, code: 'M1' };
 const KIRAN = { stopId: 2, code: 'M2' };
 
-test('a new patient on the screen shows that the button worked for the one before', () => {
-  assert.equal(describeLostAnswer(HARI, KIRAN), 'It worked for M1. This is M2 now.');
-  assert.equal(describeLostAnswer(HARI, null), 'It worked for M1. Nobody is called now.');
-  assert.equal(describeLostAnswer(null, KIRAN), 'It worked. M2 is called.');
+test('a new patient on the screen ends the doubt, without saying that the button worked', () => {
+  assert.equal(describeLostAnswer(HARI, KIRAN), 'M1 is not at your desk any more. This is M2 now.');
+  assert.equal(
+    describeLostAnswer(HARI, null),
+    'M1 is not at your desk any more. Nobody is called now.',
+  );
+  assert.equal(describeLostAnswer(null, KIRAN), 'M2 is at your desk now.');
 });
 
 test('while nothing has changed, nobody can know', () => {

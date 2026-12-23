@@ -35,10 +35,13 @@ test('Hari pays, the answer is lost, and the next patient is not marked as paid'
   const before = await readScreen();
   loseAnswers(t, settle, cookie);
   const press = sendJson('POST', '/api/payment', { stopId: before.stopId, status: 'paid' });
-  await assert.rejects(press, { code: 'no_answer', message: /^No answer came. It may have worked/ });
+  await assert.rejects(press, { code: 'no_answer', message: /^No answer came\./ });
 
   const now = await readScreen();
-  assert.equal(describeLostAnswer(before, now), 'It worked for M81. This is M82 now.');
+  assert.equal(
+    describeLostAnswer(before, now),
+    'M81 is not at your desk any more. This is M82 now.',
+  );
 
   // A second press before the screen has changed still names the first patient.
   const again = { stopId: before.stopId, status: 'paid' };

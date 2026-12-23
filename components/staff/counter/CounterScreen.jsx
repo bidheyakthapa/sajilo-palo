@@ -11,6 +11,7 @@ import { PatientBlock } from '@/components/staff/counter/PatientBlock';
 import { PaymentWork } from '@/components/staff/counter/PaymentWork';
 import { PharmacyWork } from '@/components/staff/counter/PharmacyWork';
 import { ReportList } from '@/components/staff/counter/ReportList';
+import { sendFromDesk } from '@/components/staff/counter/sendFromDesk';
 import { useLostAnswer } from '@/components/staff/counter/useLostAnswer';
 import { StaffHeader } from '@/components/staff/StaffHeader';
 import { Button } from '@/components/ui/Button';
@@ -50,17 +51,8 @@ export function CounterScreen({ role, stationName }) {
     router.replace('/staff');
   }, [hasNoDesk, router]);
 
-  /** Sends a button press and then shows the new state. Returns the error if there was one. */
-  async function send(path, body, onSuccess) {
-    const before = data.current;
-    setLost(null);
-    const error = await run(path, body, (answer) => {
-      onSuccess?.(answer);
-      return refresh();
-    });
-    if (error?.code === 'no_answer') setLost({ before });
-    return error;
-  }
+  const send = (...request) =>
+    sendFromDesk({ run, refresh, before: data.current, setLost }, ...request);
 
   function callNext() {
     send('/api/station/call-next', {}, ({ hasCalled }) => {

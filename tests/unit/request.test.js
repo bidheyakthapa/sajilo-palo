@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
-import {
-  getJson,
-  sendForm,
-  sendJson,
-  SIGNED_IN_EVENT,
-  SIGNED_OUT_EVENT,
-} from '@/lib/api/request';
+import { getJson, sendForm, sendJson, SIGNED_IN_EVENT, SIGNED_OUT_EVENT } from '@/lib/api/request';
 
 function answerWith(t, answer) {
   return t.mock.method(globalThis, 'fetch', async () => answer());
@@ -47,7 +41,8 @@ test('an error from the server keeps its message and field messages', async (t) 
 const NO_ANSWER = {
   status: 0,
   code: 'no_answer',
-  message: 'No answer came. It may have worked, so look at the screen before you press again.',
+  message:
+    'No answer came. Check your internet. It may have worked, so look at the screen before you press again.',
 };
 
 test('after a lost connection, only reading says that it can be tried again', async (t) => {
