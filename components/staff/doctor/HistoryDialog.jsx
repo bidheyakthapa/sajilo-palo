@@ -16,6 +16,15 @@ export function HistoryDialog({ patient, onClose }) {
     sendJson('POST', '/api/consult/history', { patientId }).then(setVisits, setError);
   }, [patientId]);
 
+  // The focus goes back to "Earlier visits", where Enter would open this again. While a patient
+  // is on the way, Enter means Start, so nothing may have the focus then.
+  const isOnTheWay = patient.hasStarted === false;
+  useEffect(() => {
+    return () => {
+      if (isOnTheWay) document.activeElement?.blur();
+    };
+  }, [isOnTheWay]);
+
   return (
     <Dialog open size="wide" title={`Earlier visits of ${name}`} onClose={onClose}>
       {!visits && !error && <Loading />}
