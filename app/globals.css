@@ -112,6 +112,15 @@
     @apply cursor-not-allowed opacity-60;
   }
 
+  /* A form that is being sent. Nothing in it can be changed until the answer comes. */
+  form[aria-busy='true'] :is(input, textarea, select, button) {
+    @apply opacity-60;
+  }
+
+  form[aria-busy='true'] * {
+    @apply cursor-progress;
+  }
+
   /* The white gap keeps the blue ring easy to see on teal. */
   :focus-visible {
     outline: 3px solid var(--color-focus);
