@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
 import { PageHeading } from '@/components/ui/PageHeading';
 import { ErrorState, Loading } from '@/components/ui/ScreenStates';
+import { canTryAgain } from '@/lib/api/canTryAgain';
 import { useLiveData } from '@/lib/api/useLiveData';
 import { formatDate } from '@/lib/time/clock';
 
@@ -17,7 +18,7 @@ export function SummaryScreen({ id }) {
   if (!visit) {
     return (
       <PatientPage>
-        {error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />}
+        {error ? <SummaryError error={error} onRetry={refresh} /> : <Loading />}
       </PatientPage>
     );
   }
@@ -47,6 +48,19 @@ export function SummaryScreen({ id }) {
         </Button>
       </div>
     </PatientPage>
+  );
+}
+
+/** An old link, or the visit of someone else, gets a way out instead of "Try again". */
+function SummaryError({ error, onRetry }) {
+  if (canTryAgain(error)) return <ErrorState message={error.message} onRetry={onRetry} />;
+  return (
+    <>
+      <ErrorState message={error.message} />
+      <Button href="/patient" arrow>
+        Go to the home page
+      </Button>
+    </>
   );
 }
 

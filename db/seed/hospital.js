@@ -2,17 +2,17 @@ import { insertRow } from '@/db/seed/rows';
 import { STARTING_RULES } from '@/lib/algorithms/rules';
 
 const CLINICS = [
-  { name: 'Medicine', code: 'M', ticket_fee: 500, daily_limit: 24 },
-  { name: 'Children', code: 'C', ticket_fee: 400, daily_limit: 16 },
-  { name: 'Dental', code: 'D', ticket_fee: 500, daily_limit: 16 },
-  { name: 'Eye', code: 'E', ticket_fee: 400, daily_limit: 12 },
-  { name: 'Skin', code: 'S', ticket_fee: 500, daily_limit: 12 },
+  { name: 'Medicine', code: 'M', ticket_fee: 500, daily_limit: 24, location: 'First floor, left side' },
+  { name: 'Children', code: 'C', ticket_fee: 400, daily_limit: 16, location: 'First floor, right side' },
+  { name: 'Dental', code: 'D', ticket_fee: 500, daily_limit: 16, location: 'Second floor, left side' },
+  { name: 'Eye', code: 'E', ticket_fee: 400, daily_limit: 12, location: 'Second floor, right side' },
+  { name: 'Skin', code: 'S', ticket_fee: 500, daily_limit: 12, location: 'Second floor, at the end' },
 ];
 
 const DESKS = [
-  { name: 'Payment', kind: 'payment' },
-  { name: 'Lab', kind: 'lab' },
-  { name: 'Pharmacy', kind: 'pharmacy' },
+  { name: 'Payment', kind: 'payment', location: 'Ground floor, next to the main door' },
+  { name: 'Lab', kind: 'lab', location: 'Ground floor, next to the stairs' },
+  { name: 'Pharmacy', kind: 'pharmacy', location: 'Ground floor, opposite the main door' },
 ];
 
 const ROOM_COUNT = 9;

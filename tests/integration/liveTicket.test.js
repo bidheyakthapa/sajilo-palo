@@ -61,6 +61,7 @@ test('a call, a second call and the start of the visit all show on the phone', a
   await press(callNext, doctor);
   const first = await read();
   assert.deepEqual([first.isCalled, first.isBeingSeen, first.minutesToCome], [true, false, 2]);
+  assert.equal(first.location, 'First floor, left side');
   moveClockTo(1);
   await press(callAgain, doctor, { stopId });
   assert.ok(new Date((await read()).calledAt) > new Date(first.calledAt));

@@ -8,6 +8,7 @@ CREATE TABLE departments (
   daily_limit integer CHECK (daily_limit >= 0),
   slot_minutes integer CHECK (slot_minutes > 0),
   closes_at time NOT NULL,
+  location text NOT NULL DEFAULT '', -- how to get there, such as 'Ground floor, next to the stairs'
   -- Only clinics give out numbers and appointments.
   CHECK (kind <> 'clinic' OR num_nulls(code, ticket_fee, daily_limit, slot_minutes) = 0)
 );
