@@ -88,7 +88,7 @@ export function ReceptionScreen() {
             <ReturnVisitPanel
               key={report.ticketId}
               report={report}
-              onCheckedIn={(number) => finishReport(actions.showNumber, number)}
+              onCheckedIn={(...details) => finishReport(actions.showReturn, ...details)}
               onBooked={(person, startsAt) => finishReport(actions.showBooking, person, startsAt)}
               onCancel={() => setReport(null)}
             />
