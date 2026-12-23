@@ -17,9 +17,16 @@ const pdf = (size) => new File([new Uint8Array(size)], 'a.pdf', { type: 'applica
 
 test('a report needs a result or a file', () => {
   const attach = (values) => messageOf(attachReportSchema, { orderId: 1, ...values });
-  assert.equal(attach({ result: ' ', file: null }), 'Add the result or a file.');
+  for (const result of [' ', '\u200B\u200B', '\u0000']) {
+    assert.equal(attach({ result, file: null }), 'Add the result or a file.');
+  }
   assert.equal(attach({ result: 'Normal', file: null }), null);
   assert.equal(attach({ result: '', file: pdf(10) }), null);
+});
+
+test('a result keeps its lines, and loses the characters that nobody can see', () => {
+  const values = { orderId: 1, result: ' Haemoglobin 13\u0000\u200B\nWhite cells 7 ' };
+  assert.equal(checkInput(attachReportSchema, values).result, 'Haemoglobin 13\nWhite cells 7');
 });
 
 test('a file can be 5 MB and not a byte more', () => {

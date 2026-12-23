@@ -37,6 +37,11 @@ const send = async (route, body, options) =>
   callRoute(route, { cookie: await cookie(), body, ...options });
 const KAMALA = { name: 'Kamala Rai', age: '55', sex: 'female', phone: '', hasCard: false };
 
+test('a search with a character that the database refuses still finds the patient', async () => {
+  const found = await list('Hari%00%E2%80%8B');
+  assert.deepEqual(found.map(({ name }) => name), ['Hari Shrestha']);
+});
+
 test('the list shows who is arriving today, and who is late', async () => {
   const visits = await list();
   assert.deepEqual(

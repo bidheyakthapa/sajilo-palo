@@ -18,7 +18,7 @@ import { useLiveData } from '@/lib/api/useLiveData';
 export function ReceptionScreen() {
   const [search, setSearch] = useState('');
   const path = `/api/reception/visits?search=${encodeURIComponent(search.trim())}`;
-  const { data, error, refresh } = useLiveData(path, { keepOldData: true });
+  const { data, isOld, error, refresh } = useLiveData(path, { keepOldData: true });
   const actions = useReceptionActions(refresh);
   const { notice, printed, isBusy, offer } = actions;
 
@@ -67,7 +67,7 @@ export function ReceptionScreen() {
             <VisitList
               search={search}
               onSearch={setSearch}
-              visits={data?.visits}
+              visits={isOld ? undefined : data?.visits}
               error={error}
               onRetry={refresh}
               isBusy={isBusy}
