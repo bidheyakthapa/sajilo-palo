@@ -5,10 +5,11 @@ import { GET as upcomingRoute } from '@/app/api/appointments/route';
 import { POST as takeBackRoute } from '@/app/api/lab/reports/take-back/route';
 import { GET as readyRoute } from '@/app/api/reception/ready-reports/route';
 import { POST as bookRoute } from '@/app/api/return-visits/[id]/route';
+import { POST as callNextRoute } from '@/app/api/station/call-next/route';
 import { openHospital } from '@/lib/services/openHospital';
 import { LAB } from '@/tests/integration/afterDoctor';
 import { callRoute } from '@/tests/integration/callRoute';
-import { readTicketStatus, scannedCookie, takeNumber } from '@/tests/integration/hospital';
+import { query, readTicketStatus, scannedCookie, takeNumber } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
 import {
   bookReturn,
@@ -87,6 +88,26 @@ test('someone who checked in but saw no doctor can pick a new time, free again',
   assert.equal(await isOnReadyList(), true);
   assert.equal((await book(ticketId, '2027-01-05')).status, 200);
   assert.equal((await comeOnDay(14)).mustPay, false);
+});
+
+test('once the doctor has begun the return visit, there is no second free one', async () => {
+  const { ticketId, orderId } = await sampleGita('2026-12-27');
+  await reportOnDay(5, orderId);
+  await book(ticketId, '2026-12-29');
+  const { ticketId: newTicketId } = await comeOnDay(7);
+  const doctor = { cookie: await staffCookie('1002'), body: {} };
+  assert.equal((await callRoute(callNextRoute, doctor)).status, 200);
+  await query(
+    `UPDATE stops SET status = 'done', started_at = called_at, finished_at = called_at
+     WHERE ticket_id = $1 AND status = 'called'`,
+    [newTicketId],
+  );
+
+  moveClockTo(8 * DAY);
+  await openHospital();
+  assert.equal(await isOnReadyList(), false);
+  const { status, body } = await book(ticketId, '2027-01-05');
+  assert.deepEqual([status, body.error.code], [409, 'no_return_visit']);
 });
 
 test('a return visit that moves far beyond 30 days stays free', async () => {
