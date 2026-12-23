@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { VisitFields } from '@/components/staff/reception/VisitFields';
 import { useForm } from '@/lib/api/useForm';
 import { receptionCheckInSchema } from '@/lib/validation/checkIn';
@@ -11,8 +12,15 @@ export function KnownPatientForm({ patient, onDone, onCancel }) {
     onSuccess: onDone,
   });
 
+  // On a small screen the form is far below the list. Where it is visible, nothing moves.
+  const formElement = useRef(null);
+  useEffect(() => {
+    // The braces matter. New browsers return a promise here, and React would call it as a clean-up.
+    formElement.current.scrollIntoView({ block: 'nearest' });
+  }, []);
+
   return (
-    <form {...form.formProps} className="flex grow flex-col gap-4">
+    <form {...form.formProps} ref={formElement} className="flex grow flex-col gap-4">
       <h2 className="text-subtitle font-bold">
         {patient.name}, {patient.age}
       </h2>

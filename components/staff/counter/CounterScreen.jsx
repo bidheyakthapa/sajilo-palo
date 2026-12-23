@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { SignOutButton } from '@/components/auth/SignOutButton';
 import { NextList } from '@/components/staff/counter/NextList';
@@ -27,15 +29,24 @@ const DESKS = {
 
 /** The screen of a payment window. The lab and the pharmacy use it too, with their own work. */
 export function CounterScreen({ role, stationName }) {
+  const router = useRouter();
   const { data, error, refresh } = useLiveData('/api/station/counter');
   const { run, isBusy } = useAction({ onError: refresh });
   const { Work, hint } = DESKS[role];
+
+  // Their desk was freed, for example in another tab. They must choose one again.
+  const hasNoDesk = error?.code === 'no_desk';
+  useEffect(() => {
+    if (!hasNoDesk) return;
+    toast.error('Choose your desk first.', { id: 'no-desk' });
+    router.replace('/staff');
+  }, [hasNoDesk, router]);
 
   /** Sends a button press and then shows the new state. */
   function send(path, body, onSuccess) {
     run(path, body, (answer) => {
       onSuccess?.(answer);
-      refresh();
+      return refresh();
     });
   }
 
@@ -47,7 +58,7 @@ export function CounterScreen({ role, stationName }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <StaffHeader title={stationName}>
+      <StaffHeader title={data?.stationName ?? stationName}>
         <Link href="/staff" className="font-medium underline underline-offset-5">
           Change desk
         </Link>

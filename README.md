@@ -49,9 +49,12 @@ To use another port, put it in front: `PORT=3101 npm run dev`.
 ### Try the QR code with a real phone
 
 1. Connect the phone and this computer to the same Wi-Fi.
-2. In `.env`, set `APP_URL` to this computer's address, such as `http://192.168.1.20:3100`, and start the website again.
-3. Sign in as reception (the staff numbers are in `db/seed/desks.js`), and open **Check-in code**.
-4. Point the phone's camera at the code and tap the link.
+2. Find this computer's address on the Wi-Fi. `ip address` shows it on Linux, `ipconfig` on Windows and `ifconfig` on a Mac.
+3. In `.env`, set `APP_URL` to that address with the port, such as `http://192.168.1.20:3100`. Then stop the website and start it again.
+4. Sign in as reception (the staff numbers are in `db/seed/desks.js`), and open **Check-in code**.
+5. Point the phone's camera at the code and tap the link.
+
+If the phone cannot open the page, the firewall of this computer may be blocking the port.
 
 ## Other commands
 
