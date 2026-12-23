@@ -18,8 +18,8 @@ import {
 import { callRoute } from '@/tests/integration/callRoute';
 import { KARKI, press, readDoctor, startFresh } from '@/tests/integration/doctor';
 import { book, query, readLastStop, readTicketStatus } from '@/tests/integration/hospital';
-import { patientCookie, staffCookie } from '@/tests/integration/signIn';
-import { setUpTestDatabase } from '@/tests/integration/testDatabase';
+import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
+import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 /*
  * Gita waits for a report, and Dr. Sharma has gone home when it comes. Other doctors are here,
@@ -53,9 +53,13 @@ const call = (route, body) =>
 
 async function chooseAnotherDay() {
   const { choice } = (await call(readTicket)).body;
-  assert.equal(choice.doctorName, 'Dr. Sharma');
-  assert.equal((await call(anotherDay, { startsAt: choice.nextFreeTime })).status, 200);
-  return choice.nextFreeTime;
+  assert.deepEqual(
+    [choice.doctorName, choice.isReportReady, choice.wasInLine],
+    ['Dr. Sharma', true, false],
+  );
+  const { status, body } = await call(anotherDay, { startsAt: choice.nextFreeTime });
+  assert.equal(status, 200);
+  return { chosen: choice.nextFreeTime, goTo: body.goTo };
 }
 
 const readBooked = () =>
@@ -80,7 +84,12 @@ test('another doctor sees the patient today, with the report', async () => {
 
 test('whoever chose another day goes home, although the doctor has come back', async () => {
   await reportComes({ isKept: true });
-  await chooseAnotherDay();
+  const { goTo } = await chooseAnotherDay();
+  assert.match(goTo, /^Window \d$/, 'the phone says where to pay for the medicine');
+  const { steps } = (await call(readTicket)).body.afterDoctor;
+  assert.equal(steps.text, 'After that you can go home.');
+  const { detail } = steps.steps.at(-1);
+  assert.match(detail, /December, \d+:\d\d/, 'not "Room 2, your report is ready"');
   await query(`UPDATE stations SET status = 'open' WHERE name = 'Dr. Sharma'`);
 
   const paying = await readLastStop(visit.ticketId);
@@ -105,7 +114,12 @@ test('another day replaces the visit that the doctor booked', async () => {
   await query(`UPDATE consultations SET follow_up_date = '2026-12-29' WHERE id = $1`, [
     consultationId,
   ]);
-  const chosen = await chooseAnotherDay();
+  const { chosen, goTo } = await chooseAnotherDay();
+  assert.equal(goTo, null);
   assert.deepEqual(await readBooked(), [{ at: new Date(chosen) }]);
   assert.equal(await readTicketStatus(visit.ticketId), 'waiting_report');
+
+  // Half an hour late on that day, and not checked in yet.
+  moveClockTo((new Date(chosen) - NOW) / 60_000 + 30);
+  assert.equal((await call(readTicket)).status, 200);
 });
