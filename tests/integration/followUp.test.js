@@ -104,7 +104,7 @@ test('a doctor with no free time can still save without a return visit', async (
   const { stopId } = await seeHari(cookie);
   assert.equal(await findTime(cookie, TUESDAY), null);
   const refused = await saveVisit(cookie, stopId, { followUpAt: at('10:00').toISOString() });
-  assert.match(refused.body.error.message, /no other free time in the next 60 days\.$/);
+  assert.match(refused.body.error.message, /We found no other free time\.$/);
   assert.equal((await saveVisit(cookie, stopId)).status, 200);
   await query(`UPDATE departments SET daily_limit = 24 WHERE name = 'Medicine'`);
 });

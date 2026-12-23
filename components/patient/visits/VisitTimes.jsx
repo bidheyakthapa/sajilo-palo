@@ -59,12 +59,13 @@ export function VisitTimes({ timesPath, savePath, action, isAtReception, onSucce
 }
 
 function Introduction({ times }) {
-  const { patientName, startsAt, awayDoctorName, doctorName, departmentName, doctors } = times;
+  const { patientName, startsAt, yearNote, awayDoctorName } = times;
+  const { doctorName, departmentName, doctors } = times;
   return (
     <div>
       <p>
         For {patientName}
-        {startsAt && `, now ${formatShortDate(startsAt)}, ${formatTime(startsAt)}`}.
+        {startsAt && `, now ${formatShortDate(startsAt)}${yearNote}, ${formatTime(startsAt)}`}.
       </p>
       {awayDoctorName && (
         <p className="font-semibold text-danger">

@@ -7,7 +7,7 @@ import { formatShortDate, formatTime } from '@/lib/time/clock';
 
 /** One visit to come as a ticket, with what the patient can do about it. */
 export function AppointmentDetails({ appointment, onCancelled }) {
-  const { id, startsAt, feeNote, isDoctorAway, isReportMissing, doctorName, doctorWeek } =
+  const { id, startsAt, yearNote, feeNote, isDoctorAway, isReportMissing, doctorName, doctorWeek } =
     appointment;
   const changePath = `/patient/appointments/${id}/change`;
 
@@ -17,6 +17,7 @@ export function AppointmentDetails({ appointment, onCancelled }) {
         {describePlace(appointment)}
         <span className="mt-3 block text-welcome leading-[0.95] font-extrabold">
           {formatShortDate(startsAt)}
+          {yearNote}
           <br />
           {formatTime(startsAt)}
         </span>

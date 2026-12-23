@@ -90,6 +90,7 @@ export function VisitForm({ screen, draft, isSending, onSaved, onError }) {
             name={current.name}
             nextSteps={nextSteps}
             values={values}
+            today={today}
             isFinding={form.returnTime.isFinding}
             isMoreBelow={isMoreBelow}
           />

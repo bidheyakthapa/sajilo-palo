@@ -18,8 +18,8 @@ function describeReport({ patientName, afterDoctor }) {
 
   const { nextVisit, isReady, isLate, readyOn } = report;
   if (nextVisit) {
-    const { startsAt } = nextVisit;
-    return `${patientName}, ${formatDayAndDate(startsAt)} at ${formatTime(startsAt)}`;
+    const { startsAt, yearNote } = nextVisit;
+    return `${patientName}, ${formatDayAndDate(startsAt)}${yearNote} at ${formatTime(startsAt)}`;
   }
   if (isReady) return `${patientName}, your report is ready`;
   if (isLate) return `${patientName}, your report is taking longer`;

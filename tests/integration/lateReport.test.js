@@ -114,6 +114,7 @@ test('the summary of the check-up and of the first visit both show the next visi
       startsAt: FIRST,
       doctorName: 'Dr. Sharma',
       isOtherDoctor: false,
+      yearNote: '',
     });
   }
 });
