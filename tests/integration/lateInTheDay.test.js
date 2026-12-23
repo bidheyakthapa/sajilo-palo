@@ -234,7 +234,7 @@ test('when everyone else has gone home, the admin reads so, and the line waits f
   for (const patient of names) visits.push(await putInLine({ patient, at: 'Dr. Karki', canMove: true }));
 
   const { question } = await giveLeaveToday('Dr. Karki');
-  const others = 'No other doctor is at work, so most wait until one comes.';
+  const others = 'No other doctor is at work, so they are asked to come on another day.';
   assert.match(question, new RegExp(`^3 patients are in the line of Dr. Karki now\\. ${others}`));
   for (const { ticketId } of visits) {
     const stop = await readLastStop(ticketId);

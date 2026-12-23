@@ -75,10 +75,20 @@ export function BreakButtons({ screen, send, isBusy }) {
         onSafe={() => setIsLeaving(false)}
         onDanger={() => goAway('/api/station/leave')}
       >
-        Your walk-ins move to other doctors. Follow-ups choose another doctor or another day.
+        {describeLeaving(screen)}
       </ConfirmDialog>
     </>
   );
+}
+
+/** What happens to the line when this doctor goes home. */
+function describeLeaving({ hasOtherDoctor, line }) {
+  if (hasOtherDoctor) {
+    return 'Your walk-ins move to other doctors. Follow-ups choose another doctor or another day.';
+  }
+  if (line.length === 0) return 'No other doctor is here. Nobody is waiting now.';
+  const patients = line.length === 1 ? '1 patient is' : `${line.length} patients are`;
+  return `No other doctor is here. ${patients} asked to come on another day.`;
 }
 
 function BarButton({ icon: Icon, dark, children, ...buttonProps }) {

@@ -158,3 +158,15 @@ test('the wrong moment, the wrong person and bad input are refused in plain word
   assert.deepEqual(noTime.body.error.fields, { 'medicines.0': 'Choose morning, day or night.' });
   assert.equal((await readDoctor(cookie)).current.hasStarted, true);
 });
+
+test('pressing Save again after a lost answer says that it was saved', async () => {
+  const cookie = await staffCookie(SHARMA);
+  await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma', joinedAt: minutesBefore(NOW, 20) });
+  const stopId = await startNext(cookie);
+  await saveVisit(cookie, stopId);
+  const { status, body } = await saveVisit(cookie, stopId);
+  assert.deepEqual(
+    [status, body.error.code, body.error.message],
+    [409, 'saved_already', 'The visit of Hari was saved already.'],
+  );
+});

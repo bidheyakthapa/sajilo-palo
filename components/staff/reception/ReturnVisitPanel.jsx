@@ -53,8 +53,10 @@ export function ReturnVisitPanel({ report, onCheckedIn, onBooked, onCancel }) {
   );
 }
 
-/** Only while the doctor still has a free time today. */
+/** Only while the doctor still has a free time today. `times` is null while they load. */
 function CheckInNow({ times, isBusy, onCheckIn }) {
+  // A button of the same size, so that nothing moves under the mouse.
+  if (!times) return <Button disabled>Loading</Button>;
   if (!times.firstTimeToday) return null;
   return (
     <Button disabled={isBusy} onClick={onCheckIn}>
