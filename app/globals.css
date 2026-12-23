@@ -67,7 +67,7 @@
   --text-wall-long: min(43cqw, 40vh);
   --text-wall-long--line-height: 0.76;
   --text-wall-long--letter-spacing: -0.046em;
-  --text-wall-row: min(43cqw, 18vh);
+  --text-wall-row: min(43cqw, 13vh);
   --text-wall-row--line-height: 0.76;
   --text-wall-row--letter-spacing: -0.046em;
   --text-token: 168px;
