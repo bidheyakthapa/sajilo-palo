@@ -8,6 +8,7 @@ import { callRoute } from '@/tests/integration/callRoute';
 import {
   countSaved,
   press,
+  readDoctor,
   saveVisit,
   SHARMA,
   startFresh,
@@ -121,4 +122,36 @@ test('tests come before a transfer, and nobody is sent to their own department',
     const answer = await saveVisit(cookie, stopId, { sendToId: await idOf('departments', name) });
     assert.deepEqual([answer.status, answer.body.error.code], [409, 'cannot_send']);
   }
+});
+
+test('someone who is sent to Skin and back is not called "back with a report"', async () => {
+  const cookie = await staffCookie(SHARMA);
+  await query(`UPDATE departments SET ticket_fee = 0 WHERE name = 'Skin'`);
+  const { stopId } = await startHari(cookie);
+  await saveVisit(cookie, stopId, { sendToId: await idOf('departments', 'Skin') });
+  const skinDoctor = await staffCookie('1009');
+  const skinStopId = await startNext(skinDoctor);
+  assert.equal((await readDoctor(skinDoctor)).current.visitType, 'Sent from Medicine');
+  await query(`UPDATE stations SET status = 'closed' WHERE name IN ('Dr. Thapa', 'Dr. Karki')`);
+  await saveVisit(skinDoctor, skinStopId, { sendToId: await idOf('departments', 'Medicine') });
+  await startNext(cookie);
+  assert.equal((await readDoctor(cookie)).current.visitType, 'Sent from Skin');
+});
+
+test('an unknown department and a NUL character get a plain answer', async () => {
+  const cookie = await staffCookie(SHARMA);
+  const { ticketId, stopId } = await startHari(cookie);
+  const unknown = await saveVisit(cookie, stopId, { sendToId: 999_999 });
+  assert.deepEqual(
+    [unknown.status, unknown.body.error.message],
+    [409, 'Choose another department.'],
+  );
+  const notes = { privateNotes: 'Cough\u0000\nfor 2 weeks', patientSummary: '\u0000' };
+  assert.equal((await saveVisit(cookie, stopId, notes)).status, 200);
+  const [saved] = await query(
+    `SELECT private_notes, patient_summary FROM consultations
+     JOIN stops ON stops.id = stop_id WHERE ticket_id = $1`,
+    [ticketId],
+  );
+  assert.deepEqual(saved, { private_notes: 'Cough\nfor 2 weeks', patient_summary: '' });
 });
