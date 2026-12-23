@@ -84,6 +84,7 @@ export function JoinSteps({ people, hasScanned }) {
   if (step === 'problem') {
     return (
       <ProblemStep
+        patientId={choice.person.id}
         progress={hasScanned ? '2 of 2' : '2 of 3'}
         isBusy={isBusy}
         onChoose={(clinic) => finishChoice({ person: choice.person, clinic })}
