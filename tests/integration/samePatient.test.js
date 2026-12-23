@@ -11,8 +11,8 @@ import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
 import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 /*
- * The first answer of the server is lost, so the clerk presses "Print number" again. Without a
- * phone, nothing but the question stops a second patient who does not exist.
+ * The first answer of the server is lost, so the clerk presses "Print number" again. Only the
+ * question stops a second patient who does not exist.
  */
 setUpTestDatabase('same_patient');
 
@@ -65,7 +65,7 @@ test('the second press saves nothing, and offers the number that exists', async 
   const { status, body } = await add();
   assert.equal(status, 200);
   assert.equal(body.question, questionAbout(first.code));
-  assert.deepEqual(body.number, first);
+  assert.deepEqual(body.number, { ...first, existedBefore: true });
   assert.equal(await countKamalas(), 1);
 });
 
@@ -132,11 +132,21 @@ test('the number is printed with the place where they must go now', async () => 
   assert.equal((await add()).body.number.goTo, 'Window 2');
 });
 
-test('with a phone, the second press is refused as before, and nothing is asked', async () => {
-  const phone = '9811114444';
-  assert.equal((await add({ phone })).status, 200);
-  const { status, body } = await add({ phone });
-  assert.deepEqual([status, body.error.code], [409, 'phone_in_use']);
+test('a phone number that is added only at the second press changes nothing', async () => {
+  const { body: first } = await add();
+  const { body } = await add({ phone: '9811114444' });
+  assert.equal(body.question, questionAbout(first.code));
+  assert.deepEqual(await query(`SELECT id FROM accounts WHERE phone = '9811114444'`), []);
+  assert.equal(await countKamalas(), 1);
+});
+
+test('with a phone at both presses, the number can be printed too', async () => {
+  const phone = '9811115555';
+  const { body: first } = await add({ phone });
+  const { body } = await add({ phone });
+  assert.equal(body.number.code, first.code);
+  const other = await add({ phone, agreedTo: body.question });
+  assert.deepEqual([other.status, other.body.error.code], [409, 'phone_in_use']);
   assert.equal(await countKamalas(), 1);
 });
 
