@@ -97,6 +97,7 @@ test('for 10:31, all of 10:41 is on time, and one minute more is late', async ()
     doctor: 'Dr. Karki',
     startsAt: timeInNepal(TODAY, '10:31'),
   });
+  moveClockTo(0); // the clock keeps running, and only this one minute is on time
   const onTime = (await takeNumber(cookie, 'Hari Shrestha', 'Medicine')).body;
   assert.equal(onTime.lateNote, null);
   await callRoute(cancel, { cookie, params: { id: onTime.ticketId }, body: {} });
