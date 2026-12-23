@@ -1,12 +1,15 @@
 import { formatDate } from '@/lib/time/clock';
 
-/** Tests with their results, or when the report should come. */
+/** Tests with their results, or when the report should come. An earlier day has a `visitDate`. */
 export function TestList({ tests }) {
   return (
     <ul className="divide-y divide-line">
       {tests.map((test) => (
         <li key={test.id} className="flex flex-wrap justify-between gap-x-6 py-2 text-small">
-          <span className="font-semibold">{test.name}</span>
+          <span className="font-semibold">
+            {test.name}
+            {test.visitDate && `, from ${formatDate(test.visitDate)}`}
+          </span>
           <span className="whitespace-pre-line">
             {describeResult(test)} {test.hasFile && <FileLink id={test.id} />}
           </span>
