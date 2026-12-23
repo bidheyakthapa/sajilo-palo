@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import toast from 'react-hot-toast';
 import { PatientPage } from '@/components/patient/PatientPage';
 import { ClosedNotice } from '@/components/patient/join/ClosedNotice';
 import { ProblemTile } from '@/components/patient/join/ProblemTile';
@@ -41,8 +40,8 @@ export function ProblemStep(props) {
 
   function choose(clinic) {
     setTappedId(clinic.id);
-    if (isClosed(clinic)) toast.error(clinic.problem, { id: 'closed' });
-    else onChoose({ id: clinic.id, name: clinic.name });
+    // The notice at the bottom says why a closed one cannot be chosen, and it stays there.
+    if (!isClosed(clinic)) onChoose({ id: clinic.id, name: clinic.name });
   }
 
   return (
