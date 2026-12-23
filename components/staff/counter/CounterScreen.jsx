@@ -48,9 +48,9 @@ export function CounterScreen({ role, stationName }) {
     router.replace('/staff');
   }, [hasNoDesk, router]);
 
-  /** Sends a button press and then shows the new state. */
+  /** Sends a button press and then shows the new state. Returns the error if there was one. */
   function send(path, body, onSuccess) {
-    run(path, body, (answer) => {
+    return run(path, body, (answer) => {
       onSuccess?.(answer);
       return refresh();
     });

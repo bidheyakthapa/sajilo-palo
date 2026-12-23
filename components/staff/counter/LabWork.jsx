@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CallButtons } from '@/components/staff/counter/CallButtons';
+import { describeAfterSample } from '@/components/staff/counter/describeAfterSample';
 import { ReportDayChips } from '@/components/staff/counter/ReportDayChips';
 import { useDeskForm } from '@/components/staff/counter/useDeskForm';
 import { firstName } from '@/lib/firstName';
@@ -7,7 +8,7 @@ import { sampleSchema } from '@/lib/validation/report';
 
 /** What the lab does with the called patient: take each sample, and say when the report comes. */
 export function LabWork({ current, send, isBusy }) {
-  const { tests, today, lastDay, doctorName } = current.work;
+  const { tests, today, lastDay, doctorName, medicines } = current.work;
   const [days, setDays] = useState(() => tests.map(({ usualDay }) => usualDay));
   const { errors, finish } = useDeskForm({ schema: sampleSchema, path: '/api/lab/sample', send });
 
@@ -42,9 +43,7 @@ export function LabWork({ current, send, isBusy }) {
         </div>
       ))}
       <p className="-mt-3.5 font-semibold">
-        {days.every((day) => day === today)
-          ? `${name} waits here, then goes back to ${doctorName}.`
-          : `${name} can go home and will be told when it is ready.`}
+        {describeAfterSample({ name, doctorName, today, days, medicines })}
       </p>
       <CallButtons
         current={current}

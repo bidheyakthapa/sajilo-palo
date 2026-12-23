@@ -5,12 +5,12 @@ import { checkInput } from '@/lib/validation/checkInput';
 /**
  * Finishes the patient at a desk: checks what is on the screen with the rules of the server,
  * sends it, and says where the patient goes next. `errors` holds one message for each part
- * that is wrong. `send` comes from CounterScreen.
+ * that is wrong, from this check or from the server. `send` comes from CounterScreen.
  */
 export function useDeskForm({ schema, path, send }) {
   const [errors, setErrors] = useState({});
 
-  function finish(values) {
+  async function finish(values) {
     setErrors({});
     try {
       checkInput(schema, values);
@@ -19,7 +19,8 @@ export function useDeskForm({ schema, path, send }) {
       toast.error(error.message);
       return;
     }
-    send(path, values, ({ message }) => toast.success(message));
+    const error = await send(path, values, ({ message }) => toast.success(message));
+    if (error) setErrors(error.fields ?? {});
   }
 
   return { errors, finish };

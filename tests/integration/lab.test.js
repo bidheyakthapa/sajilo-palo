@@ -28,7 +28,7 @@ beforeEach(async () => {
 
 const GITA = { patient: 'Gita Basnet', at: 'Lab 1' };
 
-test('the lab sees the tests and their usual day, and nothing about the medicine', async () => {
+test('the lab sees the tests and their usual day, and not which medicine there is', async () => {
   await addAfterDoctor({ ...GITA, tests: ['Blood culture'], medicines: ['Paracetamol 500 mg'] });
   const current = await callToDesk(lab);
   assert.deepEqual(
@@ -37,6 +37,7 @@ test('the lab sees the tests and their usual day, and nothing about the medicine
   );
   const [culture] = current.work.tests;
   assert.deepEqual([culture.usualDays, culture.usualDay], [5, '2026-12-27']);
+  assert.deepEqual(current.work.medicines, [{ isPaid: true }]);
   assert.doesNotMatch(JSON.stringify(current), /paracetamol|viral/i);
 });
 
@@ -111,10 +112,9 @@ test('the day must be from today to 30 days from now', async () => {
   const { ticketId } = await addAfterDoctor({ ...GITA, tests: ['Blood count'] });
   for (const day of ['2026-12-21', '2027-01-22']) {
     const { status, body } = await sampleNext(lab, [day]);
-    assert.deepEqual(
-      [status, body.error.message],
-      [400, 'Choose a day from today to 30 days from now.'],
-    );
+    const message = 'Choose a day from today to 30 days from now.';
+    assert.deepEqual([status, body.error.message], [400, message]);
+    assert.deepEqual(body.error.fields, { 'tests.0.expectedOn': message });
   }
   for (const day of ['', 'tomorrow', '2026-02-31']) {
     const { body } = await sampleNext(lab, [day]);

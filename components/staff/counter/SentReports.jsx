@@ -1,17 +1,20 @@
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAction } from '@/lib/api/useAction';
 import { formatDate } from '@/lib/time/clock';
 
 /** The reports that no doctor has seen yet, so one on the wrong person can still be taken back. */
-export function SentReports({ reports, onTakenBack }) {
+export function SentReports({ reports, onStart, onTakenBack }) {
   const [asking, setAsking] = useState(null);
   const { run, isBusy } = useAction({ onError: onTakenBack });
 
   function takeBack() {
     const { orderId } = asking;
-    setAsking(null);
+    // The box gives the focus back when it closes, so close it before the list takes the focus.
+    flushSync(() => setAsking(null));
+    onStart();
     run('/api/lab/reports/take-back', { orderId }, ({ message }) => {
       toast.success(['The report is taken back.', message].filter(Boolean).join(' '));
       return onTakenBack();

@@ -1,58 +1,29 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { GET as readTicket } from '@/app/api/ticket/[id]/route';
-import { POST as leave } from '@/app/api/ticket/[id]/cancel/route';
 import { POST as undo } from '@/app/api/reception/tickets/[id]/undo/route';
-import { timeInNepal } from '@/db/seed/dates';
+import { POST as leave } from '@/app/api/ticket/[id]/cancel/route';
+import { GET as readTicket } from '@/app/api/ticket/[id]/route';
 import { openHospital } from '@/lib/services/openHospital';
-import {
-  addAfterDoctor,
-  attachReport,
-  LAB,
-  labCookieOnDay,
-  sampleNext,
-  TODAY,
-} from '@/tests/integration/afterDoctor';
+import { addAfterDoctor, attachReport, LAB, sampleNext, TODAY } from '@/tests/integration/afterDoctor';
 import { callRoute } from '@/tests/integration/callRoute';
-import {
-  book,
-  query,
-  readLastStop,
-  readTicketStatus,
-  scannedCookie,
-  sendEveryoneHome,
-  takeNumber,
-} from '@/tests/integration/hospital';
+import { query, readLastStop, readTicketStatus, scannedCookie, takeNumber } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
+import {
+  bookReturn,
+  DAY,
+  GITA,
+  reportOnDay,
+  sampleGita,
+  startAgain,
+} from '@/tests/integration/slowReport';
 import { setUpTestDatabase } from '@/tests/integration/testDatabase';
 
 setUpTestDatabase('return_visit');
-beforeEach(async () => {
-  await query(`UPDATE settings SET value = $1 WHERE key = 'last_opened_on'`, [TODAY]);
-  await query(`UPDATE stations SET status = 'open', staff_id = (SELECT id FROM staff WHERE staff_no = $1)
-    WHERE name = 'Lab 1'`, [LAB]);
-  moveClockTo(0);
-  await sendEveryoneHome();
-});
+beforeEach(startAgain);
 
-const GITA = '9800000003';
-const DAY = 24 * 60;
-
-function bookReturn(consultationId, day) {
-  const startsAt = timeInNepal(day, '11:00');
-  return book({
-    patient: 'Gita Basnet',
-    doctor: 'Dr. Sharma',
-    startsAt,
-    kind: 'follow_up',
-    consultationId,
-  });
-}
-
-async function sampleGita(day) {
-  const visit = await addAfterDoctor({ patient: 'Gita Basnet', at: 'Lab 1', tests: ['Blood culture'] });
-  await sampleNext(await staffCookie(LAB), [day]);
-  return { ...visit, orderId: visit.orderIds[0] };
+async function openNextDay() {
+  moveClockTo(DAY);
+  await openHospital();
 }
 
 test('the story of a 5-day report: home, ready, a free visit after 9 days, same doctor', async () => {
@@ -61,7 +32,7 @@ test('the story of a 5-day report: home, ready, a free visit after 9 days, same 
   await openHospital();
   assert.equal(await readTicketStatus(ticketId), 'waiting_report');
 
-  await attachReport(await labCookieOnDay(5), { orderId, result: 'No bacteria' });
+  await reportOnDay(5, orderId);
   const phone = { cookie: await patientCookie(GITA), params: { id: ticketId } };
   const { report } = (await callRoute(readTicket, phone)).body.afterDoctor;
   assert.deepEqual([report.isReady, report.doctorName], [true, 'Dr. Sharma']);
@@ -116,18 +87,22 @@ test('leaving the pharmacy or the doctor early keeps the free visit for a report
   assert.equal((await readLastStop(slow.ticketId)).department, 'Pharmacy');
   assert.equal((await leaveLine(slow.ticketId)).status, 200);
   assert.equal(await readTicketStatus(slow.ticketId), 'waiting_report');
+  await openNextDay();
+  assert.equal(await readTicketStatus(slow.ticketId), 'waiting_report');
 
+  await startAgain();
   const quick = await addAfterDoctor(gita);
   await sampleNext(lab, [TODAY]);
   await attachReport(lab, { orderId: quick.orderIds[0], result: 'Clear' });
   assert.equal((await readLastStop(quick.ticketId)).station, 'Dr. Sharma');
   await leaveLine(quick.ticketId);
+  await openNextDay();
   assert.equal(await readTicketStatus(quick.ticketId), 'waiting_report');
 });
 
 test('the 30 days to come back count from the last report', async () => {
   const { ticketId, orderId } = await sampleGita('2027-01-10');
-  await attachReport(await labCookieOnDay(20), { orderId, result: 'Clear' });
+  await reportOnDay(20, orderId);
   for (const [days, status] of [
     [31, 'waiting_report'],
     [50, 'waiting_report'],

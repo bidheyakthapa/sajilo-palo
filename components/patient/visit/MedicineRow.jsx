@@ -13,12 +13,12 @@ const TIMES = [
 
 /** One medicine, with a picture for each time of day to take it and a dash for the others. */
 export function MedicineRow({ medicine }) {
-  const { name, days, isGiven } = medicine;
+  const { name, dose, isGiven } = medicine;
   return (
     <li className="pt-3.5 pb-3 leading-tight">
       <h2 className="text-button font-bold">{name}</h2>
       <p className="mt-0.5 mb-2.5 text-small text-muted">
-        For {days} {days === 1 ? 'day' : 'days'}
+        {dose}
         {!isGiven && '. You do not have it yet'}
       </p>
       <ul className="grid grid-cols-3 gap-2">

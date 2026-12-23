@@ -2,7 +2,6 @@ import { useId, useState } from 'react';
 import { CallButtons } from '@/components/staff/counter/CallButtons';
 import { useDeskForm } from '@/components/staff/counter/useDeskForm';
 import { FieldError } from '@/components/ui/FieldError';
-import { joinWithAnd } from '@/lib/joinWithAnd';
 import { giveMedicineSchema } from '@/lib/validation/pharmacy';
 
 /** What the pharmacy does with the called patient: tick each medicine, and hand them over. */
@@ -53,7 +52,7 @@ export function PharmacyWork({ current, send, isBusy }) {
 }
 
 function MedicineRow({ medicine, isTicked, onTick }) {
-  const { name, times, days, doses } = medicine;
+  const { name, amount, when } = medicine;
   return (
     <li>
       <label className="flex min-h-21 items-center gap-5 py-2 leading-tight">
@@ -65,14 +64,9 @@ function MedicineRow({ medicine, isTicked, onTick }) {
         />
         <span className="pt-1.5">
           <span className="block text-code font-bold">
-            {name},{' '}
-            <span className="whitespace-nowrap">
-              {doses} {doses === 1 ? 'dose' : 'doses'}
-            </span>
+            {name}, <span className="whitespace-nowrap">{amount}</span>
           </span>
-          <span className="block first-letter:uppercase">
-            {joinWithAnd(times)}, for {days} {days === 1 ? 'day' : 'days'}
-          </span>
+          <span className="block">{when}</span>
         </span>
       </label>
     </li>
