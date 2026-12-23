@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BreakButtons } from '@/components/staff/doctor/BreakButtons';
 import { CurrentVisit } from '@/components/staff/doctor/CurrentVisit';
 import { HistoryDialog } from '@/components/staff/doctor/HistoryDialog';
 import { PeopleLists } from '@/components/staff/doctor/PeopleLists';
 import { forgetNotes } from '@/components/staff/doctor/savedNotes';
+import { UndoBar } from '@/components/staff/doctor/UndoBar';
 import { useUndo } from '@/components/staff/doctor/useUndo';
-import { NoticeBar } from '@/components/staff/reception/NoticeBar';
 import { StaffHeader } from '@/components/staff/StaffHeader';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
 import { ErrorState, Loading } from '@/components/ui/ScreenStates';
@@ -19,6 +19,7 @@ export function DoctorScreen() {
   const { data, error, refresh } = useLiveData('/api/station/doctor');
   const { run, isBusy } = useAction({ onError: refresh });
   const { saved, draft, rememberSave, undo } = useUndo({ run, refresh });
+  const leftSide = useRef(null);
   const [sendingStopId, setSendingStopId] = useState(null); // whose form asks for a department
   const [openedPatient, setOpenedPatient] = useState(null); // whose earlier visits are open
 
@@ -50,7 +51,11 @@ export function DoctorScreen() {
       </StaffHeader>
       <ConnectionNotice error={error} />
       <main className="grid grow gap-x-11 gap-y-10 px-6 pt-7.5 pb-8 laptop:pt-4 laptop:pb-0 low:pt-2 lg:grid-cols-[1fr_280px] lg:px-10">
-        <section className="flex min-w-0 flex-col gap-4.5 laptop:gap-3 low:gap-2">
+        <section
+          ref={leftSide}
+          aria-label="Patient"
+          className="flex min-w-0 flex-col gap-4.5 outline-none laptop:gap-3 low:gap-2"
+        >
           <CurrentVisit
             screen={data}
             send={send}
@@ -61,7 +66,9 @@ export function DoctorScreen() {
             onError={refresh}
             onOpenHistory={setOpenedPatient}
           />
-          {canUndo && <NoticeBar text={saved.text} isBusy={isBusy} onUndo={undo} />}
+          {canUndo && (
+            <UndoBar nextFocus={leftSide} text={saved.text} isBusy={isBusy} onUndo={undo} />
+          )}
         </section>
         <PeopleLists
           screen={data}

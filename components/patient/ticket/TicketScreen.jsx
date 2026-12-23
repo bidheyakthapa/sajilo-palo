@@ -54,7 +54,7 @@ export function TicketScreen({ id }) {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col">
       <TicketHeader ticket={ticket} />
       <ConnectionNotice error={error} />
-      <div className="flex grow flex-col px-6 pt-6 pb-5">
+      <div className="flex grow flex-col px-6 pt-6 pb-5 low:pt-3">
         <Screen ticket={ticket} refresh={refresh} />
       </div>
     </main>
