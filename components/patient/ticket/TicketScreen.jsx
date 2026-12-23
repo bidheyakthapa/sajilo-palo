@@ -2,10 +2,14 @@
 
 import { DoctorGoneScreen } from '@/components/patient/ticket/DoctorGoneScreen';
 import { NextPlaceScreen } from '@/components/patient/ticket/NextPlaceScreen';
+import { NextStepsScreen } from '@/components/patient/ticket/NextStepsScreen';
 import { PayScreen } from '@/components/patient/ticket/PayScreen';
+import { ReportScreen } from '@/components/patient/ticket/ReportScreen';
 import { TicketClosed } from '@/components/patient/ticket/TicketClosed';
 import { TicketHeader } from '@/components/patient/ticket/TicketHeader';
 import { WaitingScreen } from '@/components/patient/ticket/WaitingScreen';
+import { PatientPage } from '@/components/patient/PatientPage';
+import { SummaryScreen } from '@/components/patient/visit/SummaryScreen';
 import { Button } from '@/components/ui/Button';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
 import { ErrorState, Loading } from '@/components/ui/ScreenStates';
@@ -31,6 +35,17 @@ export function TicketScreen({ id }) {
       <main className="mx-auto max-w-md px-6">
         {error ? <TicketError error={error} onRetry={refresh} /> : <Loading />}
       </main>
+    );
+  }
+
+  if (ticket.status === 'done') return <SummaryScreen id={ticket.id} />;
+  if (ticket.afterDoctor) {
+    const Page = ticket.afterDoctor.steps ? NextStepsScreen : ReportScreen;
+    return (
+      <PatientPage>
+        <ConnectionNotice error={error} />
+        <Page ticket={ticket} />
+      </PatientPage>
     );
   }
 

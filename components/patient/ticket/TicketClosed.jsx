@@ -6,11 +6,10 @@ const MESSAGES = {
     text: 'Please go to reception. They can put you back in the line with the same number.',
   },
   cancelled: { title: 'This visit is cancelled', text: 'You can take a new number any time.' },
-  done: { title: 'This visit is finished', text: 'We wish you good health.' },
   waiting_report: { title: 'Your report is not ready yet', text: 'You can go home now.' },
 };
 
-/** A ticket that is no longer in any line. */
+/** A ticket that is no longer in any line. A finished one shows the summary instead. */
 export function TicketClosed({ ticket }) {
   const { title, text } = MESSAGES[ticket.status];
   return (

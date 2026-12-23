@@ -21,8 +21,8 @@ export function DoctorGoneList() {
   }
 
   function comeAnotherDay({ ticketId, code, nextFreeTime }) {
-    run(`/api/ticket/${ticketId}/another-day`, { startsAt: nextFreeTime }, () => {
-      toast.success(`${code} is booked for ${describeTime(nextFreeTime)}.`);
+    run(`/api/ticket/${ticketId}/another-day`, { startsAt: nextFreeTime }, ({ next }) => {
+      toast.success(`${code} is booked for ${describeTime(nextFreeTime)}. ${next ?? ''}`);
       refresh();
     });
   }

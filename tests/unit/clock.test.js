@@ -4,6 +4,7 @@ import {
   dateInNepal,
   formatDate,
   formatDayAndDate,
+  formatShortDayAndDate,
   formatTime,
   now,
   todayInNepal,
@@ -72,4 +73,5 @@ test('times and dates are written in Nepal time', () => {
   assert.equal(formatTime('2026-12-22T06:30:00Z'), '12:15');
   assert.equal(formatDate(TEN_O_CLOCK), '22 December');
   assert.equal(formatDayAndDate(TEN_O_CLOCK), 'Tuesday 22 December');
+  assert.equal(formatShortDayAndDate(TEN_O_CLOCK), 'Tue 22 December');
 });
