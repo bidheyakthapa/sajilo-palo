@@ -49,6 +49,7 @@ export async function saveVisit(cookie, stopId, { tests = [], medicines = [], ..
   const visit = {
     patientSummary: '',
     privateNotes: '',
+    comeBack: rest.followUpAt ? 'date' : 'none',
     followUpAt: null,
     sendToId: null,
     ...rest,

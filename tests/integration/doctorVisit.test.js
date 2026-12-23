@@ -150,6 +150,7 @@ test('the wrong moment, the wrong person and bad input are refused in plain word
     privateNotes: '',
     testIds: [],
     medicines: [{ medicineId: 1, morning: false, day: false, night: false, days: 3 }],
+    comeBack: 'none',
     followUpAt: null,
     sendToId: null,
   });

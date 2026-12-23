@@ -93,3 +93,13 @@ test('a doctor with no free time can still save without a return visit', async (
   assert.equal((await saveVisit(cookie, stopId)).status, 200);
   await query(`UPDATE departments SET daily_limit = 24 WHERE name = 'Medicine'`);
 });
+
+test('a chosen return without a time is refused by the server too, and nothing is saved', async () => {
+  const cookie = await staffCookie(SHARMA);
+  const { ticketId } = await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma' });
+  const stopId = await startNext(cookie);
+  const { status, body } = await saveVisit(cookie, stopId, { comeBack: '1 week' });
+  assert.equal(status, 400);
+  assert.match(body.error.fields.followUpAt, /^There is no time for the next visit yet/);
+  assert.equal((await countSaved(ticketId)).consultations, 0);
+});
