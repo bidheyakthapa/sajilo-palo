@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import toast from 'react-hot-toast';
+import { describePrinted } from '@/components/staff/reception/describePrinted';
 import { useAction } from '@/lib/api/useAction';
 import { firstName } from '@/lib/firstName';
 import { formatShortDate, formatTime } from '@/lib/time/clock';
@@ -16,14 +17,11 @@ export function useReceptionActions(refresh) {
   const [printed, setPrinted] = useState(null);
   const [offer, offerReport] = useState(null);
 
-  function showNumber(number, note = '') {
-    const { ticketId, code, patientName, goTo } = number;
-    const text = `${note}${code} printed. Send ${firstName(patientName)} to ${goTo}.`;
-    const undo = { path: `/api/reception/tickets/${ticketId}/undo` };
+  function showNumber(number, note) {
     // The browser prints what is on the page now, so React must draw the number first.
     flushSync(() => {
       setPrinted(number);
-      setNotice({ text, undo, isPrinted: true });
+      setNotice(describePrinted(number, note));
     });
     window.print();
     refresh();

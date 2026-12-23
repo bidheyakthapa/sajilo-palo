@@ -50,7 +50,7 @@ export function NewPatientForm({ onDone }) {
         />
         <VisitFields form={{ ...form, isSending: form.isSending || isBusy }} />
       </form>
-      <SamePatientDialog question={question} onPrint={onDone} />
+      {question && <SamePatientDialog question={question} onPrint={onDone} />}
     </>
   );
 }
