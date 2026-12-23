@@ -1,6 +1,7 @@
 /** Who the doctor sees now: the number, the name, why they came, and for how long. */
 export function PatientCard({ patient, onOpenHistory }) {
-  const { code, name, age, visitType } = patient;
+  const { code, name, age, visitType, reports, testCount } = patient;
+  const isSomeMissing = reports.length > 0 && reports.length < testCount;
   return (
     <div className="flex flex-wrap items-center gap-x-8 gap-y-1.5 rounded-button bg-brand-soft px-7 pt-7 pb-2.5">
       <p className="text-number font-extrabold">{code}</p>
@@ -8,7 +9,10 @@ export function PatientCard({ patient, onOpenHistory }) {
         <h1 className="text-heading font-bold">
           {name}, {age}
         </h1>
-        <p className="text-small">{visitType}</p>
+        <p className="text-small">
+          {visitType}
+          {isSomeMissing && `, ${reports.length} of ${testCount} ready`}
+        </p>
       </div>
       <div className="text-small font-semibold sm:text-right">
         <p>{describeTime(patient)}</p>
