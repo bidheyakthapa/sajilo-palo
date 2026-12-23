@@ -101,7 +101,7 @@ test('whoever chose another day goes home, although the doctor has come back', a
   const { stopId, work } = await callToDesk(pharmacy);
   const medicines = work.medicines.map(({ id }) => ({ id, isTicked: true }));
   const { body } = await press(giveMedicine, pharmacy, { stopId, medicines });
-  assert.match(body.message, /can go home, and comes back to Dr. Sharma for free/);
+  assert.match(body.message, /can go home, and comes back to see Dr. Sharma for free/);
   assert.equal(await readTicketStatus(visit.ticketId), 'waiting_report');
 });
 

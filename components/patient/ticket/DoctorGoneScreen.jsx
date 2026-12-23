@@ -9,7 +9,8 @@ import { formatDayAndDate, formatTime } from '@/lib/time/clock';
 export function DoctorGoneScreen({ ticket, refresh }) {
   const router = useRouter();
   const { run, isBusy } = useAction({ onError: refresh });
-  const { doctorName, isReportReady, wasInLine, hasOtherDoctor, nextFreeTime } = ticket.choice;
+  const { doctorName, isReportReady, wasInLine } = ticket.choice;
+  const { hasOtherDoctor, nextFreeTime, nextDoctorName } = ticket.choice;
   const day = nextFreeTime && `${formatDayAndDate(nextFreeTime)}, ${formatTime(nextFreeTime)}`;
 
   function seeOtherDoctor() {
@@ -40,8 +41,15 @@ export function DoctorGoneScreen({ ticket, refresh }) {
         {hasOtherDoctor && 'You can see another doctor today'}
         {hasOtherDoctor && (wasInLine ? ' and keep your place, or come ' : ', or come ')}
         {!hasOtherDoctor && 'Please come '}
-        {doctorName && `back to ${doctorName} `}on another day. That visit is free.
+        {doctorName && !nextDoctorName && `back to ${doctorName} `}on another day. That visit is
+        free.
       </p>
+      {nextDoctorName && (
+        <p className="mt-3">
+          {doctorName} has no free time in the next weeks, so on another day you see{' '}
+          <strong>{nextDoctorName}</strong>.
+        </p>
+      )}
       {!day && !hasOtherDoctor && <p className="mt-3">Please ask at reception.</p>}
       <div className="mt-auto flex flex-col gap-3.5 pt-8">
         {hasOtherDoctor && (
