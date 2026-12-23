@@ -31,15 +31,17 @@ export function NextStepsScreen({ ticket }) {
         <li aria-current="step" className="flex items-center gap-5 bg-brand px-6 pt-6.5 pb-5.5 text-white">
           <StepPicture kind={now.kind} size={62} onBrand />
           <div className="leading-tight">
-            <p className="text-large font-extrabold">{now.title}</p>
+            <p className="text-large font-extrabold text-balance">{now.title}</p>
+            {now.location && <p className="mt-1 font-semibold">{now.location}</p>}
             <p className="mt-1">{now.detail}</p>
           </div>
         </li>
-        {later.map(({ kind, title, detail }) => (
+        {later.map(({ kind, title, location, detail }) => (
           <li key={kind} className="flex items-center gap-5 border-b border-line px-6 pt-4.5 pb-3.5">
             <StepPicture kind={kind} size={46} />
             <div className="leading-tight">
               <p className="text-subtitle font-semibold">{title}</p>
+              {location && <p className="mt-1">{location}</p>}
               <p className="mt-1 text-muted">{detail}</p>
             </div>
           </li>
