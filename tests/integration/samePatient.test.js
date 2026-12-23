@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { setTimeout as wait } from 'node:timers/promises';
 import { POST as addPatient } from '@/app/api/reception/patients/route';
 import { POST as undo } from '@/app/api/reception/tickets/[id]/undo/route';
+import { lockDepartments } from '@/lib/db/lockDepartments';
+import { withTransaction } from '@/lib/db/transaction';
 import { callRoute } from '@/tests/integration/callRoute';
 import { idOf, query, readLastStop, sendEveryoneHome } from '@/tests/integration/hospital';
 import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
@@ -35,6 +38,25 @@ async function countKamalas() {
   return count;
 }
 
+async function countWaiting() {
+  const [{ count }] = await query(
+    `SELECT count(*)::integer FROM pg_stat_activity
+     WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+  );
+  return count;
+}
+
+/** Holds Payment until every press waits for it, and only then lets them go on. */
+async function atTheSameMoment(presses) {
+  const answers = await withTransaction(async (db) => {
+    await lockDepartments(db, [await idOf('departments', 'Payment')]);
+    const sent = presses.map(add);
+    while ((await countWaiting()) < sent.length) await wait(20);
+    return { sent };
+  });
+  return Promise.all(answers.sent);
+}
+
 const questionAbout = (code) =>
   `Kamala Rai, 55, already has number ${code}. Print ${code}, or is this another person?`;
 
@@ -66,13 +88,14 @@ test('when that answer is lost too, the clerk is asked about the newest number',
 
 test('several presses at the same moment add one patient', async () => {
   const skin = await idOf('departments', 'Skin');
-  const answers = await Promise.all([add(), add({ departmentId: skin }), add(), add()]);
+  const answers = await atTheSameMoment([{}, { departmentId: skin }, {}]);
   assert.ok(answers.every(({ status }) => status === 200));
   assert.equal(answers.filter(({ body }) => !body.question).length, 1);
   assert.equal(await countKamalas(), 1);
 
   const [{ body }] = answers.filter((answer) => answer.body.question);
-  const again = await Promise.all([1, 2, 3].map(() => add({ agreedTo: body.question })));
+  const yes = { agreedTo: body.question };
+  const again = await atTheSameMoment([yes, yes, yes]);
   assert.equal(again.filter((answer) => !answer.body.question).length, 1);
   assert.equal(await countKamalas(), 2);
 });
