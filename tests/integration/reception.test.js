@@ -75,6 +75,7 @@ test('checking in a booked patient gives a number, and undo expects them again',
   const { body } = await send(checkIn, { patientId, departmentId, hasCard: false });
   assert.match(body.code, /^M\d+$/);
   assert.match(body.goTo, /^Window \d$/);
+  assert.equal(body.location, 'Ground floor, next to the main door');
   assert.equal((await list())[1].code, body.code);
 
   assert.equal((await send(undo, {}, { params: { id: body.ticketId } })).status, 200);
