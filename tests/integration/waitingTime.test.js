@@ -4,6 +4,8 @@ import { GET as readTicketRoute } from '@/app/api/ticket/[id]/route';
 import { createRandom } from '@/lib/algorithms/random';
 import { getPool } from '@/lib/db/pool';
 import { withSnapshot } from '@/lib/db/transaction';
+import { readDepartmentLine } from '@/lib/repositories/departmentLine';
+import { describeLineState, findDepartmentRanges } from '@/lib/services/queue/departmentRanges';
 import { readEstimateInput } from '@/lib/services/queue/readEstimateInput';
 import { minutesBefore } from '@/db/seed/dates';
 import { callRoute } from '@/tests/integration/callRoute';
@@ -89,6 +91,17 @@ test('many phones share one answer, until the line changes or a minute has passe
   assert.ok((await countDraws(tenPhones)) > 0);
 });
 
+test('an answer belongs to the line that was read, not to what an older phone saw', async () => {
+  await waiting('Sita Rai', 10);
+  const medicine = await idOf('departments', 'Medicine');
+  const time = NOW.getTime();
+  await findDepartmentRanges(medicine, 'an older line', time);
+  const drawsBefore = random.mock.callCount();
+  const lineNow = describeLineState(await readDepartmentLine(getPool(), medicine, time));
+  await findDepartmentRanges(medicine, lineNow, time);
+  assert.equal(random.mock.callCount(), drawsBefore);
+});
+
 test('while nothing changes, the range does not move', async () => {
   await closeOtherDoctors();
   await waiting('Hari Shrestha', 30);
@@ -109,6 +122,19 @@ test('a patient nobody can call has no expected time', async () => {
   const { ticketId } = await waiting('Sita Rai', 10, { canMove: false });
   await query(`UPDATE stations SET status = 'closed' WHERE name = 'Dr. Sharma'`);
   assert.equal(await readExpected(await patientCookie(SITA), ticketId), null);
+});
+
+test('while a break runs over, there is no expected time until the doctor is back', async () => {
+  const { ticketId } = await waiting('Sita Rai', 10);
+  const cookie = await patientCookie(SITA);
+  const setBreak = (until) =>
+    query(`UPDATE stations SET status = 'break', status_until = $1 WHERE name = 'Dr. Sharma'`, [until]);
+  await setBreak(minutesBefore(NOW, -15));
+  assert.ok(await readExpected(cookie, ticketId));
+  await setBreak(minutesBefore(NOW, 1));
+  assert.equal(await readExpected(cookie, ticketId), undefined);
+  await query(`UPDATE stations SET status = 'open', status_until = NULL WHERE name = 'Dr. Sharma'`);
+  assert.ok(await readExpected(cookie, ticketId));
 });
 
 test('someone with no doctor yet gets the time when the next one is free', async () => {
