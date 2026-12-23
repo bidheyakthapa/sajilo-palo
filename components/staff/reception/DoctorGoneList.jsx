@@ -62,6 +62,7 @@ export function DoctorGoneList() {
                     disabled={isBusy}
                     onClick={() => comeAnotherDay(person)}
                   >
+                    {person.nextDoctorName && `${person.nextDoctorName}, `}
                     {describeTime(person.nextFreeTime)}
                   </Button>
                 </div>
