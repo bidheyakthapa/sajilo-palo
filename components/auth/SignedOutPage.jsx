@@ -4,8 +4,9 @@ import { homePathOf } from '@/lib/auth/places';
 import { findSignedInUser } from '@/lib/auth/session';
 
 /**
- * Wraps a sign-in page. Someone who is already signed in goes to their own screen. They must
- * sign out first to become someone else, and signing out is what frees a desk.
+ * Wraps a sign-in page. Someone who is already signed in goes to their own screen, where they can
+ * sign out. A sign-in form that was open before that still works. The server then ends the old
+ * session and frees its desk, see endOldSession in lib/services/signOut.js.
  */
 export async function SignedOutPage({ children }) {
   const user = await findSignedInUser({ headers: await headers() });

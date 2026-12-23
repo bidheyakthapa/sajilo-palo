@@ -39,7 +39,7 @@ const SETTINGS = {
   late_after_minutes: STARTING_RULES.lateAfterMinutes,
   pause_minutes: '5',
   free_follow_up_days: '7',
-  wait_for_called_minutes: '2',
+  wait_for_called_minutes: STARTING_RULES.minutesToCome,
   places_back_after_miss: STARTING_RULES.placesBackAfterMiss,
   predictor: 'average',
 };

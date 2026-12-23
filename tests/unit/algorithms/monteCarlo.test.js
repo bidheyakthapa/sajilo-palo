@@ -72,7 +72,7 @@ test('empty past facts are refused, and the error names the list', () => {
   assert.doesNotThrow(() => estimate(department, makePast({ visitRatios: [], walkIns: [] })));
 });
 
-test('a busy department does not take long', () => {
+test('a busy department does not take much work', () => {
   const makeWaiting = (first) =>
     Array.from({ length: 12 }, (_, index) => makePatient({ id: first + index, sortTime: at('10:00') + index }));
   const currentPatient = { startedAt: at('10:35'), predictedMinutes: 10, mayNeedLab: true };
@@ -81,13 +81,14 @@ test('a busy department does not take long', () => {
   });
   const walkIns = [{ startsAt: at('10:00'), endsAt: at('14:00'), perHour: 12 }];
 
-  const startedAt = performance.now();
+  const before = process.cpuUsage();
   const ranges = estimate(department, makePast({ walkIns, priorityShare: 0.1, labShare: 0.25 }));
-  const milliseconds = performance.now() - startedAt;
+  const { user, system } = process.cpuUsage(before);
+  const workSeconds = (user + system) / 1_000_000;
 
   assert.equal(ranges.length, 36);
-  // It usually takes about 0.15 seconds. The limit is far higher, so that the test
-  // does not fail only because the computer is busy with something else.
-  assert.ok(milliseconds < 5000, `took ${Math.round(milliseconds)} ms`);
+  // This is the work of the processor, not the time on the clock. On a busy computer the clock
+  // also counts the work of other programs. It is usually far below 1 second.
+  assert.ok(workSeconds < 3, `took ${workSeconds.toFixed(1)} seconds of work`);
   assert.ok(ranges.every(({ from, to }) => to - from >= 5 * MINUTE));
 });
