@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { forgetNotes } from '@/components/staff/doctor/savedNotes';
 import { UNDO_SECONDS } from '@/lib/undoTime';
 
 /**
@@ -18,6 +19,7 @@ export function useUndo({ run, refresh }) {
 
   function rememberSave({ stopId, firstName, goTo }, values) {
     const text = goTo === 'home' ? `${firstName} can go home.` : `${firstName} goes to ${goTo}.`;
+    forgetNotes();
     setSaved({ stopId, text, values });
     setDraft(null);
     refresh();
