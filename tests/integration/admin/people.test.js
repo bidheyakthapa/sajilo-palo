@@ -132,6 +132,13 @@ test('new hours today tell that people are waiting', async () => {
   assert.equal(body.question, '1 patient waits for Dr. Sharma now. They keep their place, but the wait can change.');
 });
 
+test('the same plan in another order is not a change, so nobody is asked', async () => {
+  await putInLine({ patient: 'Hari Shrestha', at: 'Dr. Sharma' });
+  const { days, breaks } = await readDoctor(cookie, 'Dr. Sharma');
+  const plan = { days: days.toReversed(), breaks: breaks.toReversed() };
+  assert.equal((await saveDoctor(cookie, 'Dr. Sharma', plan)).body.question, null);
+});
+
 test('a doctor who leaves the hospital is signed out, and patients and bookings are looked after', async () => {
   const shah = await staffCookie('1009');
   await bookOn('2026-12-25', '11:00', { patient: 'Sita Rai', doctor: 'Dr. Shah' });
