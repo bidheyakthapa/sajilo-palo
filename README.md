@@ -67,5 +67,5 @@ If the phone cannot open the page, the firewall of this computer may be blocking
 | `npm run simulate` | Plays thousands of made-up days and compares the queue rules. Takes about a minute. Add `-- --days 10000` for a longer run |
 | `npm run test:integration` | Runs the tests that need the database. They make their own, so your data is safe |
 | `npm run db:reset` | Deletes everything in your database and puts the made-up data back |
-| `npm run db:scenario busy-day` | Resets, then fills the lines. Also `empty-day` and `least-work` |
+| `npm run db:scenario busy-day` | Resets, then fills the lines. Also `empty-day` and `least-work`. If it is too early or too late for the usual hours, today's hours become longer. Before 7:00 and after 17:30 they begin at 0:00 or end at 23:59, and the admin must choose other hours before such a doctor can be saved |
 | `npm run forest` | Compares our Random Forest with simple averages. Downloads a small public dataset the first time |
