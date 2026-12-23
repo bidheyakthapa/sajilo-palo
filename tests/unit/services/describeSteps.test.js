@@ -5,6 +5,7 @@ import { describeSteps } from '@/lib/services/tickets/describeSteps';
 const REPORT = {
   doctorName: 'Dr. Sharma',
   roomName: 'Room 2',
+  location: 'First floor',
   isReady: false,
   takesDays: false,
   tests: [{ name: 'Blood count' }],
@@ -12,13 +13,16 @@ const REPORT = {
 const WINDOW = {
   kind: 'payment',
   name: 'Window 1',
+  location: 'Next to the main door',
   hasStation: true,
   isCalled: false,
   waitMinutes: 2.4,
 };
 
+const LOCATIONS = { lab: 'Next to the stairs', pharmacy: 'Opposite the main door' };
+
 function describe({ place, report = null, mustPayFor = [], hasPaidMedicine = false }) {
-  return describeSteps({ place, report, mustPayFor, hasPaidMedicine });
+  return describeSteps({ place, report, mustPayFor, hasPaidMedicine, locations: LOCATIONS });
 }
 
 const kindsOf = ({ steps }) => steps.map(({ kind }) => kind);
@@ -30,7 +34,31 @@ test('a test means: pay, lab, back to the doctor', () => {
   assert.deepEqual(answer.steps[0], {
     kind: 'payment',
     title: 'Pay at Window 1',
+    location: 'Next to the main door',
     detail: 'Go now. About 3 minutes',
+  });
+});
+
+test('every place to go to today says how to get there', () => {
+  const locationsOf = (answer) => answer.steps.map(({ location }) => location);
+  const mustPayFor = ['lab', 'pharmacy'];
+  assert.deepEqual(locationsOf(describe({ place: WINDOW, report: REPORT, mustPayFor })), [
+    'Next to the main door',
+    'Next to the stairs',
+    'Opposite the main door',
+    'First floor',
+  ]);
+  const report = { ...REPORT, takesDays: true };
+  assert.equal(locationsOf(describe({ place: WINDOW, report })).at(-1), undefined);
+});
+
+test('a day that the patient chose shows no way there, because they do not go today', () => {
+  const report = { ...REPORT, isReady: true, comesBackAt: '2026-12-29T11:00:00+05:45' };
+  const answer = describe({ place: WINDOW, report, mustPayFor: ['pharmacy'] });
+  assert.deepEqual(answer.steps.at(-1), {
+    kind: 'doctor',
+    title: 'Back to Dr. Sharma',
+    detail: 'Tuesday 29 December, 11:00',
   });
 });
 
