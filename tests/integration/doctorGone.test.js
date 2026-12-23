@@ -52,6 +52,27 @@ const readNewVisit = () =>
   query(`SELECT appointments.*, stations.name FROM appointments
      JOIN stations ON stations.id = station_id WHERE appointments.status = 'booked'`);
 
+/** Dr. Sharma saw Hari an hour ago, and the report he asked for is here. */
+async function giveReport() {
+  const [{ id: stopId }] = await query(
+    `INSERT INTO stops (ticket_id, department_id, station_id, status, joined_at, sort_time,
+       can_move, predicted_minutes, finished_at)
+     SELECT ticket_id, department_id, station_id, 'done', joined_at, sort_time, false, 6, $2
+     FROM stops WHERE ticket_id = $1 RETURNING id`,
+    [ticketId, minutesBefore(NOW, 60)],
+  );
+  const [{ id: consultationId }] = await query(
+    'INSERT INTO consultations (stop_id) VALUES ($1) RETURNING id',
+    [stopId],
+  );
+  await query(
+    `INSERT INTO lab_orders (consultation_id, test_id, status, result, reported_at)
+     VALUES ($1, 1, 'reported', 'Normal', $2)`,
+    [consultationId, minutesBefore(NOW, 20)],
+  );
+  return consultationId;
+}
+
 test('the phone and reception both see that the patient must choose', async () => {
   const { body } = await call(readTicket, await patientCookie(HARI));
   assert.deepEqual([body.status, body.place], ['active', null]);
@@ -91,14 +112,7 @@ test('reception can choose for someone without a phone', async () => {
 });
 
 test('a patient with a report keeps a free visit when they choose another day', async () => {
-  const [{ id: stopId }] = await query(
-    `INSERT INTO stops (ticket_id, department_id, station_id, status, joined_at, sort_time,
-       can_move, predicted_minutes, finished_at)
-     SELECT ticket_id, department_id, station_id, 'done', joined_at, sort_time, false, 6, $2
-     FROM stops WHERE ticket_id = $1 RETURNING id`,
-    [ticketId, minutesBefore(NOW, 60)],
-  );
-  await query('INSERT INTO consultations (stop_id) VALUES ($1)', [stopId]);
+  await giveReport();
   const cookie = await patientCookie(HARI);
   const startsAt = (await call(readTicket, cookie)).body.choice.nextFreeTime;
   assert.equal((await call(anotherDay, cookie, { startsAt })).status, 200);
@@ -106,6 +120,22 @@ test('a patient with a report keeps a free visit when they choose another day', 
   const [fee] = await query('SELECT covers_until FROM payments WHERE ticket_id = $1', [ticketId]);
   assert.equal(fee.covers_until, '2026-12-29');
   assert.ok((await readNewVisit())[0].from_consultation_id > 0);
+});
+
+test('medicine that waited for the doctor is paid for and given before they go home', async () => {
+  const consultationId = await giveReport();
+  await query(
+    `INSERT INTO prescriptions (consultation_id, medicine_id, morning, day, night, days)
+     VALUES ($1, 1, true, false, false, 3)`,
+    [consultationId],
+  );
+  const cookie = await staffCookie('2001');
+  const [{ nextFreeTime: startsAt }] = (await callRoute(listChoices, { cookie })).body;
+  const { status, body } = await call(anotherDay, cookie, { startsAt });
+  assert.equal(status, 200);
+  assert.match(body.next, /^Send M\d+ to Window \d\.$/);
+  assert.equal((await readLastStop(ticketId)).department, 'Payment');
+  assert.equal((await readNewVisit()).length, 1);
 });
 
 test('nobody chooses for another family, or a time that is not free', async () => {
@@ -124,7 +154,7 @@ test('another day extends a fee that covers today, but not one that has run out'
     (await query('SELECT covers_until FROM payments WHERE ticket_id = $1', [ticketId]))[0]
       .covers_until;
   // This visit was free for another reason, such as a report that took days.
-  await query(`UPDATE payments SET covers_until = '2026-12-21'`);
+  await query(`UPDATE payments SET covers_until = '2026-12-21' WHERE reason = 'ticket'`);
   assert.equal((await call(anotherDay, cookie, { startsAt })).status, 200);
   assert.equal(await readCover(), '2026-12-21');
 

@@ -36,7 +36,9 @@ CREATE TABLE lab_orders (
 
 CREATE TABLE medicines (
   id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name text NOT NULL UNIQUE
+  name text NOT NULL UNIQUE,
+  unit text NOT NULL CHECK (unit IN ('tablet', 'spoon', 'packet', 'bottle')), -- what one dose is
+  how_to_take text NOT NULL DEFAULT '' -- such as 'after food'
 );
 
 CREATE TABLE prescriptions (

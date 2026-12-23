@@ -26,12 +26,12 @@ const TESTS = [
 ];
 
 const MEDICINES = [
-  'Paracetamol 500 mg',
-  'Cetirizine 10 mg',
-  'Omeprazole 20 mg',
-  'ORS',
-  'Ibuprofen 400 mg',
-  'Mouthwash',
+  { name: 'Paracetamol 500 mg', unit: 'tablet', how_to_take: 'after food' },
+  { name: 'Cetirizine 10 mg', unit: 'tablet' },
+  { name: 'Omeprazole 20 mg', unit: 'tablet', how_to_take: 'before food' },
+  { name: 'ORS', unit: 'packet', how_to_take: 'in 1 litre of clean water' },
+  { name: 'Ibuprofen 400 mg', unit: 'tablet', how_to_take: 'after food' },
+  { name: 'Mouthwash', unit: 'bottle', how_to_take: 'without swallowing' },
 ];
 
 const SETTINGS = {
@@ -61,7 +61,7 @@ export async function seedHospital(db, today) {
     await insertRow(db, 'rooms', { name: `Room ${number}` });
   }
   for (const test of TESTS) await insertRow(db, 'tests', test);
-  for (const name of MEDICINES) await insertRow(db, 'medicines', { name });
+  for (const medicine of MEDICINES) await insertRow(db, 'medicines', medicine);
   for (const [key, value] of Object.entries(SETTINGS)) {
     await insertRow(db, 'settings', { key, value });
   }
