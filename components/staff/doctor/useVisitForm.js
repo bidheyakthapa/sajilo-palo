@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 import { useReturnTime } from '@/components/staff/doctor/useReturnTime';
 import { keepNotes, readNotes } from '@/components/staff/doctor/savedNotes';
 import { ApiError } from '@/lib/api/ApiError';
@@ -7,7 +8,9 @@ import { useForm } from '@/lib/api/useForm';
 import { BOOKED_ALREADY } from '@/lib/comeBack';
 import { visitSchema } from '@/lib/validation/consultation';
 
-export const NOT_SAVED = 'Not saved. Your notes are still here. Press Save again.';
+// The server may have saved it before the answer got lost. Pressing Save again is always safe.
+export const NOT_CHECKED =
+  'We could not check if it was saved. Your notes are still here. Press Save again.';
 
 const USUAL_DOSE = { morning: true, day: true, night: true, days: 3 };
 
@@ -15,23 +18,20 @@ const USUAL_DOSE = { morning: true, day: true, night: true, days: 3 };
  * The form of one visit. It starts with `draft` when a saved visit was taken back, with the notes
  * from before a reload, or else with what is known: the medicine that waited for a report, and
  * the return visit that is booked already.
- * `isNotSaved` is true after a save that never reached the server, until the next one.
+ * `isNotChecked` is true after a save whose answer got lost, until the next one.
  * `sendTo` is the other department as { id, name, needsFee }. Only its id is sent.
  */
 export function useVisitForm({ current, draft, onSaved, onError }) {
   const [startValues] = useState(() => draft ?? readNotes(current.stopId) ?? newVisit(current));
-  const [isNotSaved, setIsNotSaved] = useState(false);
+  const { sendVisit, problem, setProblem } = useLostAnswer();
   const form = useForm({
     schema: visitSchema,
     path: '/api/consult/save',
     startValues,
-    send: (...request) => {
-      setIsNotSaved(false);
-      return sendJson(...request).catch(sayNotSaved);
-    },
+    send: sendVisit,
     onSuccess: onSaved,
     onError: (error) => {
-      setIsNotSaved(error.code === 'not_saved');
+      setProblem(error.status === 0 ? error.code : null);
       returnTime.handleSaveError(error);
       onError(error);
     },
@@ -70,7 +70,7 @@ export function useVisitForm({ current, draft, onSaved, onError }) {
 
   return {
     ...form,
-    isNotSaved,
+    isNotChecked: problem === 'not_checked',
     returnTime,
     toggleTest,
     toggleMedicine,
@@ -79,9 +79,36 @@ export function useVisitForm({ current, draft, onSaved, onError }) {
   };
 }
 
-// "Try again" is not clear enough. A doctor may think that the page does it, and walk away.
-function sayNotSaved(error) {
-  throw error.code === 'no_connection' ? new ApiError(0, 'not_saved', NOT_SAVED) : error;
+/**
+ * Sends a visit when the connection is bad. The screen may show the next patient before an answer
+ * is given up, because the visit was saved. A message about it must never stand above that patient.
+ */
+function useLostAnswer() {
+  const [problem, setProblem] = useState(null); // the code of a lost answer
+  const isOpen = useRef(false);
+
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+
+  useEffect(() => (problem ? () => toast.dismiss() : undefined), [problem]);
+
+  async function sendVisit(...request) {
+    setProblem(null);
+    try {
+      return await sendJson(...request);
+    } catch (error) {
+      if (error.status !== 0) throw error;
+      // This form is gone, so nobody waits for the answer any more. It never comes.
+      if (!isOpen.current) return new Promise(() => {});
+      throw error.code === 'no_connection' ? new ApiError(0, 'not_checked', NOT_CHECKED) : error;
+    }
+  }
+
+  return { sendVisit, problem, setProblem };
 }
 
 function newVisit({ stopId, keptMedicines, returnAt }) {
