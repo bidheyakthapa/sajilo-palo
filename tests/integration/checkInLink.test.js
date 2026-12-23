@@ -37,7 +37,9 @@ test('an old link and a changed link remember nothing and say what is wrong', as
 
 test('only reception and the admin can see the code', async () => {
   for (const staffNo of ['2001', '9001']) {
-    const { body } = await callRoute(readCode, { cookie: await staffCookie(staffNo) });
+    const cookie = await staffCookie(staffNo);
+    moveClockTo(0); // the code changes 4 minutes later
+    const { body } = await callRoute(readCode, { cookie });
     assert.match(body.picture, /^data:image\/png;base64,/);
     assert.equal(body.changesAt, '2026-12-22T05:00:00.000Z'); // 10:45 in Nepal
   }
