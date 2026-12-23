@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/Button';
+import { formatDayAndDate, formatTime } from '@/lib/time/clock';
 
 const MESSAGES = {
   missed: {
@@ -11,7 +12,7 @@ const MESSAGES = {
 
 /** A ticket that is no longer in any line. A finished one shows the summary instead. */
 export function TicketClosed({ ticket }) {
-  const { title, text } = MESSAGES[ticket.status];
+  const { title, text } = ticket.bookedFor ? describeBooked(ticket) : MESSAGES[ticket.status];
   return (
     <>
       <p className="mt-4 text-title font-bold text-balance">{title}</p>
@@ -23,4 +24,12 @@ export function TicketClosed({ ticket }) {
       </div>
     </>
   );
+}
+
+/** They chose another day, here or at reception. A new number now would cost a ticket. */
+function describeBooked({ bookedFor }) {
+  return {
+    title: `You are booked for ${formatDayAndDate(bookedFor)}, ${formatTime(bookedFor)}`,
+    text: 'Take a new number when you come that day. You do not need one before.',
+  };
 }
