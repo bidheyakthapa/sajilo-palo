@@ -94,6 +94,11 @@ test('the first request of a new day cleans up once, even when many arrive toget
 
 test('a ticket that waited 30 days for its patient is closed', async () => {
   const [{ id }] = await query(`SELECT id FROM tickets WHERE status = 'waiting_report' LIMIT 1`);
+  await query(
+    `UPDATE lab_orders SET status = 'reported', result = 'Clear', reported_at = $1
+     WHERE status = 'sampled'`,
+    [NOW],
+  );
   moveClockTo(30 * DAY);
   await openHospital();
   assert.equal(await readTicketStatus(id), 'waiting_report');
