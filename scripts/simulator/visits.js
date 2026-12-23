@@ -1,6 +1,6 @@
 import { moveBackAfterMiss } from '../../lib/algorithms/missedTurn.js';
 import { pickNextPatient, pickPatientToTake } from '../../lib/algorithms/pickNext.js';
-import { MINUTE, MINUTES_TO_COME } from '../../lib/algorithms/rules.js';
+import { MINUTE, STARTING_RULES } from '../../lib/algorithms/rules.js';
 import { plan } from './events.js';
 import { joinLine } from './joinLine.js';
 import { startDueBreak } from './stations.js';
@@ -47,7 +47,7 @@ function call(hospital, station, person) {
   stop.stationId = station.id;
 
   if (stop.calls.length <= stop.visit.missedCalls) {
-    const giveUpAt = hospital.now + MINUTES_TO_COME * MINUTE;
+    const giveUpAt = hospital.now + STARTING_RULES.minutesToCome * MINUTE;
     plan(hospital, giveUpAt, () => missCall(hospital, station, person));
     return;
   }
