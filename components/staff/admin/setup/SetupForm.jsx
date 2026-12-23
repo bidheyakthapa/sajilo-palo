@@ -1,12 +1,14 @@
 import toast from 'react-hot-toast';
-import { DeskTiles } from '@/components/staff/admin/desks/DeskTiles';
 import { DepartmentTable } from '@/components/staff/admin/setup/DepartmentTable';
 import { RuleSelect } from '@/components/staff/admin/setup/RuleSelect';
 import { Button } from '@/components/ui/Button';
 import { useForm } from '@/lib/api/useForm';
 import { HOSPITAL_RULES, LAB_DAYS, setupSchema } from '@/lib/validation/admin/setup';
 
-/** The numbers of the whole page are saved together. Only the desks work at once. */
+/**
+ * All numbers of the page, which are saved together. It has no box of its own, so its two sides
+ * are columns of the page.
+ */
 export function SetupForm({ setup, refresh }) {
   const form = useForm({
     schema: setupSchema,
@@ -28,7 +30,7 @@ export function SetupForm({ setup, refresh }) {
   }
 
   return (
-    <form {...formProps} className="grid gap-x-11 gap-y-9 lg:grid-cols-[1.12fr_1fr]">
+    <form {...formProps} className="contents">
       <section className="flex min-w-0 flex-col gap-4">
         <h1 className="text-heading font-bold">Departments</h1>
         <DepartmentTable
@@ -36,10 +38,8 @@ export function SetupForm({ setup, refresh }) {
           errors={errors}
           onChange={(departments) => change('departments', departments)}
         />
-        <h2 className="mt-2.5 text-subtitle font-bold">Open desks</h2>
-        <DeskTiles />
       </section>
-      <section className="flex min-w-0 flex-col border-line lg:border-l lg:pl-11">
+      <section className="flex min-w-0 flex-col border-line lg:row-span-2 lg:border-l lg:pl-11">
         <h2 className="mb-2.5 text-heading font-bold">Queue rules</h2>
         {HOSPITAL_RULES.map(({ key, label, unit, choices }) => (
           <RuleSelect
