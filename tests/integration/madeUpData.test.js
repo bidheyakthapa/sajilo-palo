@@ -9,6 +9,7 @@ import { getPool } from '@/lib/db/pool';
 import { withTransaction } from '@/lib/db/transaction';
 import { readDepartmentLine } from '@/lib/repositories/departmentLine';
 import { dateInNepal } from '@/lib/time/clock';
+import { WEEKDAYS } from '@/lib/time/weekdays';
 import { setUpTestDatabase, withRollback } from '@/tests/integration/testDatabase';
 
 setUpTestDatabase('data');
@@ -42,6 +43,50 @@ for (const [clock, scenario] of [['10:43', 'busy-day'], ['11:13', 'busy-day'], [
   test(`${scenario} works at exactly ${clock}, when a booked time is near`, () =>
     withRollback((db) => rebuildWithScenario(db, timeInNepal('2026-12-22', clock), scenario)));
 }
+
+// 20 December 2026 is a Sunday.
+for (const [weekday, date] of [20, 21, 22, 23, 24, 25, 26].map((day) => `2026-12-${day}`).entries()) {
+  test(`on ${WEEKDAYS[weekday]}, nobody of the busy day is in a closed department`, () =>
+    withRollback(async (db) => {
+      await rebuildWithScenario(db, timeInNepal(date, '10:41'), 'busy-day');
+      const { rows } = await db.query(
+        `SELECT code, EXISTS (
+           SELECT 1 FROM schedules
+           JOIN stations ON stations.id = schedules.station_id
+           WHERE stations.department_id = tickets.department_id AND weekday = $2
+             AND NOT EXISTS (
+               SELECT 1 FROM leaves
+               WHERE leaves.station_id = stations.id AND $1 BETWEEN from_date AND to_date
+             )
+         ) AS "isOpen"
+         FROM tickets WHERE visit_date = $1`,
+        [date, weekday],
+      );
+      assert.equal(rows.length, 26);
+      assert.deepEqual(rows.filter(({ isOpen }) => !isOpen), []);
+    }));
+}
+
+test('made on a Tuesday, every doctor has only their usual days', () =>
+  withRollback(async (db) => {
+    await rebuildWithScenario(db, timeInNepal('2026-12-22', '10:41'), 'busy-day');
+    const { rows } = await db.query(
+      `SELECT name, array_agg(weekday ORDER BY weekday) AS days
+       FROM schedules JOIN stations ON stations.id = station_id
+       GROUP BY stations.id ORDER BY stations.id`,
+    );
+    assert.deepEqual(rows.map(({ name, days }) => [name, days.join('')]), [
+      ['Dr. Karki', '012345'],
+      ['Dr. Sharma', '024'],
+      ['Dr. Thapa', '01234'],
+      ['Dr. Rana', '135'],
+      ['Dr. Gurung', '012345'],
+      ['Dr. Joshi', '012345'],
+      ['Dr. Pradhan', '125'],
+      ['Dr. Lama', '24'],
+      ['Dr. Shah', '025'],
+    ]);
+  }));
 
 test('Mohan and nobody else has a senior card at the start', () =>
   withRollback(async (db) => {
