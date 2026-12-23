@@ -10,9 +10,14 @@ import { sampleSchema } from '@/lib/validation/report';
 export function LabWork({ current, send, isBusy }) {
   const { tests, today, lastDay, doctorName, medicines } = current.work;
   const [days, setDays] = useState(() => tests.map(({ usualDay }) => usualDay));
-  const { errors, finish } = useDeskForm({ schema: sampleSchema, path: '/api/lab/sample', send });
+  const { errors, finish, clearErrors } = useDeskForm({
+    schema: sampleSchema,
+    path: '/api/lab/sample',
+    send,
+  });
 
   function changeDay(changedIndex, day) {
+    clearErrors();
     setDays(days.map((old, index) => (index === changedIndex ? day : old)));
   }
 

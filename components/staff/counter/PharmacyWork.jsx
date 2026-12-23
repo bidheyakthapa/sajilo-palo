@@ -9,9 +9,14 @@ export function PharmacyWork({ current, send, isBusy }) {
   const { medicines } = current.work;
   const errorId = useId();
   const [tickedIds, setTickedIds] = useState([]);
-  const { errors, finish } = useDeskForm({ schema: giveMedicineSchema, path: '/api/pharmacy', send });
+  const { errors, finish, clearErrors } = useDeskForm({
+    schema: giveMedicineSchema,
+    path: '/api/pharmacy',
+    send,
+  });
 
   function tick(id, isTicked) {
+    clearErrors();
     setTickedIds(isTicked ? [...tickedIds, id] : tickedIds.filter((each) => each !== id));
   }
 

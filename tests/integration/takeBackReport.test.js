@@ -8,6 +8,7 @@ import { POST as takeBack } from '@/app/api/lab/reports/take-back/route';
 import { GET as openFile } from '@/app/api/reports/[id]/file/route';
 import { POST as callNext } from '@/app/api/station/call-next/route';
 import { GET as readVisit } from '@/app/api/visits/[id]/route';
+import { now } from '@/lib/time/clock';
 import {
   addAfterDoctor,
   attachReport,
@@ -99,13 +100,29 @@ test('a patient at home stays at home, with the free return visit', async () => 
   assert.equal(await readTicketStatus(ticketId), 'waiting_report');
 });
 
+test('it is possible at once after two missed calls, and not only the next morning', async () => {
+  const { orderId, ticketId } = await addReported(TODAY);
+  await query(`UPDATE stops SET status = 'missed' WHERE ticket_id = $1 AND status = 'waiting'`, [
+    ticketId,
+  ]);
+  await query(`UPDATE tickets SET status = 'missed' WHERE id = $1`, [ticketId]);
+  const { sent } = (await callRoute(listReports, { cookie: lab })).body;
+  assert.deepEqual(sent.map((report) => report.orderId), [orderId]);
+  assert.equal((await press(orderId)).status, 200);
+});
+
 test('it is refused once the doctor has called or seen the patient', async () => {
   const { orderId, ticketId } = await addReported(TODAY);
   await callRoute(callNext, { cookie: await staffCookie(DR_SHARMA), body: {} });
   const message = 'The doctor already has this report. Please tell Dr. Sharma now.';
   for (const status of ['called', 'serving', 'done']) {
     const { id } = await readLastStop(ticketId);
-    await query('UPDATE stops SET status = $2 WHERE id = $1', [id, status]);
+    const startedAt = status === 'called' ? null : now();
+    await query('UPDATE stops SET status = $2, started_at = $3 WHERE id = $1', [
+      id,
+      status,
+      startedAt,
+    ]);
     const { status: answer, body } = await press(orderId);
     assert.deepEqual([answer, body.error.message], [409, message]);
   }
