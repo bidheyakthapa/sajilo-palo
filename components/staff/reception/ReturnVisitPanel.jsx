@@ -15,7 +15,10 @@ export function ReturnVisitPanel({ report, onCheckedIn, onBooked, onCancel }) {
 
   // On a small screen the panel is far below the list. Where it is visible, nothing moves.
   const panel = useRef(null);
-  useEffect(() => panel.current.scrollIntoView({ block: 'nearest' }), []);
+  useEffect(() => {
+    // The braces matter. New browsers return a promise here, and React would call it as a clean-up.
+    panel.current.scrollIntoView({ block: 'nearest' });
+  }, []);
 
   function checkIn({ doctorId }) {
     run(`/api/reception/return-visits/${report.ticketId}/check-in`, { doctorId }, onCheckedIn);
