@@ -15,7 +15,9 @@ export function RoomColumn({ room, callText, isInRows }) {
         <h2>{name}</h2>
         {isCalled && <p>{callText}</p>}
       </div>
-      <p className={`my-auto -ml-1 py-5 font-extrabold ${size}`}>{code ?? '–'}</p>
+      <p className={`my-auto -ml-1 font-extrabold ${isInRows ? 'py-1' : 'py-5'} ${size}`}>
+        {code ?? '–'}
+      </p>
       {statusText && (
         <p className="mb-2 text-heading font-semibold first-letter:uppercase">{statusText}</p>
       )}

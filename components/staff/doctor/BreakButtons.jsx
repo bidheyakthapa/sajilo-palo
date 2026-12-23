@@ -6,7 +6,7 @@ import { BREAKS } from '@/lib/breaks';
 
 /** The top right of the doctor's screen: a pause, a break, going home, and coming back. */
 export function BreakButtons({ screen, send, isBusy }) {
-  const { status, statusText, pauseMinutes } = screen;
+  const { status, statusText, isOnLeave, pauseMinutes } = screen;
   const [isChoosing, setIsChoosing] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
 
@@ -16,6 +16,15 @@ export function BreakButtons({ screen, send, isBusy }) {
     send(path, body);
   }
 
+  // Nobody waits for a doctor on leave, so there is nothing to pause or to come back to.
+  if (isOnLeave) {
+    return (
+      <>
+        <p className="font-semibold">On leave today</p>
+        <SignOutButton />
+      </>
+    );
+  }
   if (status !== 'open') {
     return (
       <>
