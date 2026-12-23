@@ -57,6 +57,40 @@ test('the title follows the day', () => {
   assert.equal(titleAt('11:00:00', { isOpen: false }), 'Closed now');
 });
 
+/** The title at a time when Dr. A works from 10 to 2 and Dr. B from 10 to 4. */
+function titleWith(clock, detailsA, detailsB) {
+  const doctors = [makeDoctor(detailsA), makeDoctor({ endsAt: '16:00:00', ...detailsB })];
+  return describeOpening({ clinics: [{ closesAt: '17:00:00' }], doctors, clock }).title;
+}
+
+test('the title is open only while a doctor is here', () => {
+  assert.equal(titleWith('09:59:59'), 'Opens at 10:00');
+  assert.equal(titleWith('15:00:00'), 'Open until 5:00'); // A has gone home, and B is here
+  assert.equal(titleWith('16:30:00'), 'Closed now'); // the hours of both are over
+  assert.equal(titleWith('11:00:00', { isOpen: false }, { isOpen: false }), 'Closed now');
+  assert.equal(titleWith('15:00:00', {}, { isOpen: false }), 'Closed now');
+  assert.equal(titleWith('16:30:00', { isOnLeave: true }), 'Closed now');
+  assert.equal(titleWith('11:00:00', { isOnLeave: true }, { startsAt: null }), 'Closed today');
+});
+
+test('when nobody is here but one still comes, the title says from when', () => {
+  assert.equal(titleWith('11:00:00', { isOpen: false }, { startsAt: '13:00:00' }), 'Opens at 1:00');
+});
+
+test('the title and the rows never disagree', () => {
+  const variants = [{}, { isOpen: false }, { isOnLeave: true }, { startsAt: null, endsAt: null }];
+  for (const detailsA of variants) {
+    for (const detailsB of variants) {
+      for (const clock of ['09:00:00', '10:00:00', '13:59:59', '14:00:00', '16:00:00', '16:59:00']) {
+        const doctors = [makeDoctor(detailsA), makeDoctor({ endsAt: '16:00:00', ...detailsB })];
+        const isAnyoneHere = doctors.some((doctor) => describeDoctor(doctor, clock).isHere);
+        const { title } = describeOpening({ clinics: [{ closesAt: '17:00:00' }], doctors, clock });
+        assert.equal(title.startsWith('Open until'), isAnyoneHere, `${title} at ${clock}`);
+      }
+    }
+  }
+});
+
 test('the days when no doctor works are the closed days', () => {
   const closedOn = (weekdays) =>
     describeOpening({ clinics: [], doctors: [makeDoctor({ weekdays })], clock: '11:00:00' }).closedOn;
