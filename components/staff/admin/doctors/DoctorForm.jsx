@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { useForm } from '@/lib/api/useForm';
 import { addDoctorSchema, saveDoctorSchema } from '@/lib/validation/admin/doctor';
 
+const NO_DEPARTMENT = { value: '', label: 'Choose one' };
 const NEW_DOCTOR = { name: '', departmentId: '', days: [], breaks: [], staffNo: '', pin: '' };
 
 /** Adds a doctor, or changes one when `doctor` is given. `onAdded` receives the new id. */
@@ -44,7 +45,7 @@ export function DoctorForm({ doctor, data, refresh, onAdded }) {
           <Field label="Name" autoComplete="off" {...field('name')} />
           <Select
             label="Department"
-            options={[...(doctor ? [] : [{ value: '', label: 'Choose one' }]), ...data.departments.map(toOption)]}
+            options={[...(doctor ? [] : [NO_DEPARTMENT]), ...data.departments.map(toOption)]}
             {...field('departmentId')}
             onChange={(event) => change('departmentId', Number(event.target.value))}
           />
