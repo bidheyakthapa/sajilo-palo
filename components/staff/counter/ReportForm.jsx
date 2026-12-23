@@ -8,6 +8,9 @@ import { sendForm } from '@/lib/api/request';
 import { useForm } from '@/lib/api/useForm';
 import { attachReportSchema, REPORT_FILE_TYPES } from '@/lib/validation/report';
 
+// Sent like any result, so the patient is told and comes back to the doctor for free.
+const LOST_SAMPLE = 'The sample was lost. We need a new one. Please ask your doctor.';
+
 /** Attaches one report as typed text, a file, or both. The lab can also move its day here. */
 export function ReportForm({ report, today, lastDay, onSaved }) {
   const [changesDay, setChangesDay] = useState(false);
@@ -29,6 +32,9 @@ export function ReportForm({ report, today, lastDay, onSaved }) {
     <form {...formProps} className="flex flex-col gap-4 pt-2 pb-3">
       <p className="text-small text-muted">For {report.patientName}</p>
       <TextArea label="Result" {...field('result')} />
+      <Button look="soft" size="small" onClick={() => change('result', LOST_SAMPLE)}>
+        The sample was lost
+      </Button>
       <FileField
         label="Or a PDF, JPG or PNG file, 5 MB or less"
         accept={Object.keys(REPORT_FILE_TYPES).join(',')}
