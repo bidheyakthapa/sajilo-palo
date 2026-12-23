@@ -118,7 +118,7 @@ test('a new patient with a phone can sign in with it, and a known phone is refus
   assert.equal((await send(addPatient, person)).status, 200);
   assert.match(await patientCookie('9811112222'), /^session=/);
 
-  const { status, body } = await send(addPatient, person);
+  const { status, body } = await send(addPatient, { ...person, name: 'Bimala Rai' });
   assert.equal(status, 409);
   assert.equal(
     body.error.fields.phone,
