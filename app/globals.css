@@ -53,17 +53,23 @@
   --text-number--line-height: 0.86;
   --text-number--letter-spacing: -4px;
   --text-poster: 148px;
-  /* The room on the page "It is your turn". It gets smaller on a short phone. */
-  --text-room: min(330px, 38vh);
+  /* The room on the page "It is your turn". On a short phone it leaves room for the buttons. */
+  --text-room: max(100px, min(330px, 100vh - 514px));
   --text-room--line-height: 0.68;
   --text-room--letter-spacing: -0.036em;
-  /* A number on the waiting room screen, which can have three rooms side by side. */
-  --text-wall: min(216px, 17vw);
+  /* The waiting room screen. Each size follows the width of its room (cqw) and the height of the
+     screen, so it fits any screen. With more than four rooms there are two rows. */
+  --text-wall-title: clamp(28px, 11.5cqw, 64px);
+  --text-wall-next: clamp(26px, 11cqw, 60px);
+  --text-wall: min(59cqw, 40vh);
   --text-wall--line-height: 0.76;
   --text-wall--letter-spacing: -0.046em;
-  --text-wall-long: min(158px, 13vw);
-  --text-wall-long--line-height: 1.04;
+  --text-wall-long: min(43cqw, 40vh);
+  --text-wall-long--line-height: 0.76;
   --text-wall-long--letter-spacing: -0.046em;
+  --text-wall-row: min(43cqw, 18vh);
+  --text-wall-row--line-height: 0.76;
+  --text-wall-row--letter-spacing: -0.046em;
   --text-token: 168px;
   --text-token--line-height: 0.78;
   --text-token--letter-spacing: -8px;
