@@ -78,6 +78,7 @@ test('the phone and reception both see that the patient must choose', async () =
   const { body } = await call(readTicket, await patientCookie(HARI));
   assert.deepEqual([body.status, body.place], ['active', null]);
   assert.equal(body.choice.doctorName, 'Dr. Sharma');
+  assert.deepEqual([body.choice.isReportReady, body.choice.wasInLine], [false, true]);
   const choices = (await callRoute(listChoices, { cookie: await staffCookie('2001') })).body;
   assert.deepEqual(
     choices.map(({ patientName, doctorName }) => [patientName, doctorName]),

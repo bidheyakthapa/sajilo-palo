@@ -22,7 +22,7 @@ import { useLiveData } from '@/lib/api/useLiveData';
  * The part of the screen that is different for each kind of desk. `Work` is shown under the
  * number of the called patient, with their details and the buttons. It receives `current`,
  * `send(path, data, onSuccess)` and `isBusy`. `hint` is a small text under the list, and
- * `Extra` is another list above it.
+ * `Extra` is another list below it.
  */
 const DESKS = {
   payment: {
@@ -90,8 +90,8 @@ export function CounterScreen({ role, stationName }) {
             )}
           </section>
           <aside className="flex min-w-0 flex-col gap-8">
+            <NextList people={data.next} hint={hint} isShort={Boolean(Extra)} />
             {Extra && <Extra />}
-            <NextList people={data.next} hint={hint} />
           </aside>
         </main>
       )}
