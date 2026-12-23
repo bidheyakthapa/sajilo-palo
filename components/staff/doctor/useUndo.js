@@ -5,11 +5,12 @@ import { UNDO_SECONDS } from '@/lib/undoTime';
 /**
  * Remembers the last saved visit for a few seconds, so that it can be taken back.
  * `saved` is the message to show. After an undo, `draft` holds everything that was typed, and
- * the form of that patient starts with it.
+ * the form of that patient starts with it. `undoCount` changes then, to give them a fresh form.
  */
 export function useUndo({ run, refresh }) {
   const [saved, setSaved] = useState(null); // { stopId, text, values }
   const [draft, setDraft] = useState(null);
+  const [undoCount, setUndoCount] = useState(0);
 
   useEffect(() => {
     if (!saved) return undefined;
@@ -31,6 +32,7 @@ export function useUndo({ run, refresh }) {
       // Enter still starts the next patient after the next save.
       document.activeElement?.blur();
       setDraft(saved.values);
+      setUndoCount((count) => count + 1);
       setSaved(null);
       return refresh();
     });
@@ -38,5 +40,5 @@ export function useUndo({ run, refresh }) {
     if (error?.code === 'too_late') setSaved(null);
   }
 
-  return { saved, draft, rememberSave, undo };
+  return { saved, draft, undoCount, rememberSave, undo };
 }
