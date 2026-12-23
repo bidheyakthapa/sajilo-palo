@@ -3,7 +3,7 @@ import { KnownPatientForm } from '@/components/staff/reception/KnownPatientForm'
 import { NewPatientForm } from '@/components/staff/reception/NewPatientForm';
 
 /** The right side of reception: a number for a new patient, or for one who was found. */
-export function NumberPanel({ patient, onDone, onForgetPatient }) {
+export function NumberPanel({ patient, onDone, onReportReady, onForgetPatient }) {
   // A new key makes an empty form after each patient.
   const [formNumber, setFormNumber] = useState(0);
 
@@ -20,6 +20,7 @@ export function NumberPanel({ patient, onDone, onForgetPatient }) {
           key={patient.patientId}
           patient={patient}
           onDone={finish}
+          onReportReady={onReportReady}
           onCancel={onForgetPatient}
         />
       ) : (
