@@ -16,7 +16,10 @@ export function SendToField({ stopId, value, error, onChange }) {
 
   // The button that opens this is far away, and the Save button covers the end of the form.
   const hasLoaded = Boolean(data);
-  useEffect(() => box.current.scrollIntoView({ block: 'center' }), [hasLoaded]);
+  useEffect(() => {
+    // The braces matter. New browsers return a promise here, and React would call it as a clean-up.
+    box.current.scrollIntoView({ block: 'center' });
+  }, [hasLoaded]);
 
   return (
     <div ref={box} role="group" aria-labelledby={headingId} className="flex flex-col gap-2">

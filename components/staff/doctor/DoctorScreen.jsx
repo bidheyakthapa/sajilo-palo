@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BreakButtons } from '@/components/staff/doctor/BreakButtons';
 import { CurrentVisit } from '@/components/staff/doctor/CurrentVisit';
 import { HistoryDialog } from '@/components/staff/doctor/HistoryDialog';
 import { PeopleLists } from '@/components/staff/doctor/PeopleLists';
+import { forgetNotes } from '@/components/staff/doctor/savedNotes';
 import { useUndo } from '@/components/staff/doctor/useUndo';
 import { NoticeBar } from '@/components/staff/reception/NoticeBar';
 import { StaffHeader } from '@/components/staff/StaffHeader';
@@ -20,6 +21,13 @@ export function DoctorScreen() {
   const { saved, draft, rememberSave, undo } = useUndo({ run, refresh });
   const [sendingStopId, setSendingStopId] = useState(null); // whose form asks for a department
   const [openedPatient, setOpenedPatient] = useState(null); // whose earlier visits are open
+
+  // A visit can also end in another tab, or by "Did not come". Its notes must not stay behind.
+  const hasLoaded = data !== undefined;
+  const openStopId = data?.current?.stopId;
+  useEffect(() => {
+    if (hasLoaded) forgetNotes(openStopId);
+  }, [hasLoaded, openStopId]);
 
   /** Sends a button press and then shows the new state. */
   function send(path, body = {}, onSuccess) {
