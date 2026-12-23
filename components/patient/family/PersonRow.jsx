@@ -11,8 +11,9 @@ export function PersonRow({ person }) {
   const cardNote = card && ` ${CARDS[card] ?? 'Seen sooner'}`;
 
   return (
-    <li className="flex items-center gap-3 border-t border-line pt-5 pb-3.5">
-      <div className="grow leading-tight">
+    // A number that does not fit beside a long name goes under it.
+    <li className="flex flex-wrap items-center gap-x-2 gap-y-3 border-t border-line pt-5 pb-3.5">
+      <div className="max-w-full flex-1 leading-tight wrap-break-word">
         <p className="text-name leading-none font-bold tracking-[-0.6px]">{name}</p>
         <p className="mt-1.5 text-small text-muted">
           {describeRelation(relation)}, {age} years{cardNote ? `.${cardNote}` : ''}
