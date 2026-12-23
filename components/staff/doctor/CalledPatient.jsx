@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { firstName } from '@/lib/firstName';
 
 /** A patient who was called and is walking to the room. */
-export function CalledPatient({ patient, isOpen, send, isBusy }) {
+export function CalledPatient({ patient, callsOthers, send, isBusy }) {
   const { stopId, name, isSlowToCome } = patient;
   const start = () => send('/api/station/start', { stopId });
   // The second press of a quick pair on Save must not start the patient who was only just called.
@@ -15,8 +15,8 @@ export function CalledPatient({ patient, isOpen, send, isBusy }) {
 
   function didNotCome() {
     send('/api/station/did-not-come', { stopId }, ({ hasCalled }) => {
-      // During a break nobody is called, however many are waiting.
-      if (!hasCalled && isOpen) toast('No one else is waiting.');
+      // On a break, or when the day is over, nobody is called, however many are waiting.
+      if (!hasCalled && callsOthers) toast('No one else is waiting.');
     });
   }
 

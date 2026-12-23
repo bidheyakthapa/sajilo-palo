@@ -28,7 +28,12 @@ export function CurrentVisit(props) {
   }
   if (!current) {
     return status === 'open' ? (
-      <NobodyCalled waitingCount={line.length} isBusy={isBusy} onCallNext={callNext} />
+      <NobodyCalled
+        waitingCount={line.length}
+        isPastHours={screen.isPastHours}
+        isBusy={isBusy}
+        onCallNext={callNext}
+      />
     ) : (
       <div className="my-auto">
         <EmptyState title="You are away">
@@ -51,7 +56,12 @@ export function CurrentVisit(props) {
           onError={onError}
         />
       ) : (
-        <CalledPatient patient={current} isOpen={status === 'open'} send={send} isBusy={isBusy} />
+        <CalledPatient
+          patient={current}
+          callsOthers={status === 'open' && !screen.isPastHours}
+          send={send}
+          isBusy={isBusy}
+        />
       )}
     </Fragment>
   );
