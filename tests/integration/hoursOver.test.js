@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { POST as callNext } from '@/app/api/station/call-next/route';
+import { POST as startVisit } from '@/app/api/station/start/route';
 import { POST as didNotCome } from '@/app/api/station/did-not-come/route';
 import { minutesBefore } from '@/db/seed/dates';
 import { press, readDoctor, saveVisit, SHARMA, startFresh, startNext } from '@/tests/integration/doctor';
@@ -44,8 +45,8 @@ test('after the end of the day, Save calls nobody when the own line is empty', a
   const stopId = await workPastTwo();
   moveClockTo(MINUTES_TO_TWO);
   assert.equal((await saveVisit(sharma, stopId)).status, 200);
-  const { current, line, isPastHours } = await readDoctor(sharma);
-  assert.deepEqual([current, line, isPastHours], [null, [], true]);
+  const { current, line, isDayOver } = await readDoctor(sharma);
+  assert.deepEqual([current, line, isDayOver], [null, [], true]);
 });
 
 test('one patient who still waits for this doctor is called, and then nobody', async () => {
@@ -69,6 +70,8 @@ test('after "Did not come", nobody from another line is called either', async ()
   const { body } = await press(didNotCome, sharma, { stopId: sita.stopId });
   assert.deepEqual(body, { hasCalled: false });
   assert.equal((await readLastStop(sita.ticketId)).status, 'waiting');
+  // Sita still waits for this doctor, so the day is not over yet.
+  assert.equal((await readDoctor(sharma)).isDayOver, false);
 });
 
 test('someone who waits with no doctor is not given to a doctor who may go home', async () => {
@@ -76,7 +79,21 @@ test('someone who waits with no doctor is not given to a doctor who may go home'
   await query(`UPDATE stops SET station_id = NULL WHERE status = 'waiting'`);
   moveClockTo(MINUTES_TO_TWO + 5);
   await saveVisit(sharma, stopId);
-  assert.equal((await readDoctor(sharma)).current, null);
+  const { current, line, isDayOver } = await readDoctor(sharma);
+  assert.deepEqual([current, line.length, isDayOver], [null, 2, true]);
+});
+
+test('the screen knows whose report comes today, and whose takes days', async () => {
+  const stopId = await workPastTwo();
+  await saveVisit(sharma, stopId, { tests: ['Blood count'] });
+  const { stopId: next } = (await readDoctor(sharma)).current;
+  await press(startVisit, sharma, { stopId: next });
+  await saveVisit(sharma, next, { tests: ['Blood culture'] });
+  const { waitingForReport } = await readDoctor(sharma);
+  assert.deepEqual(
+    waitingForReport.map(({ name, comesBackToday }) => [name, comesBackToday]),
+    [['Hari Shrestha', true], ['Gita Basnet', false]],
+  );
 });
 
 test('a doctor who stays on purpose can still press Call next and help', async () => {
