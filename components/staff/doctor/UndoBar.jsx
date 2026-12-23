@@ -12,9 +12,26 @@ export function UndoBar({ nextFocus, ...barProps }) {
     const element = bar.current;
     const next = nextFocus.current;
     return () => {
-      if (element.contains(document.activeElement)) next?.focus({ preventScroll: true });
+      if (element.contains(document.activeElement) && next) holdFocus(next);
     };
   }, [nextFocus]);
 
   return <NoticeBar ref={bar} {...barProps} />;
+}
+
+/**
+ * Lets a part of the page have the focus once. A click or the Tab key ends it, and Enter works for
+ * the whole page again. With a tabIndex that stays, every click on a text would stop Enter.
+ */
+function holdFocus(element) {
+  const events = new AbortController();
+  function release() {
+    events.abort();
+    element.removeAttribute('tabindex');
+    element.blur();
+  }
+  element.tabIndex = -1;
+  element.focus({ preventScroll: true });
+  element.addEventListener('blur', release, { signal: events.signal });
+  element.addEventListener('pointerdown', release, { signal: events.signal });
 }

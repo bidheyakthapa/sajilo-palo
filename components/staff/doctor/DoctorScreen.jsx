@@ -53,7 +53,6 @@ export function DoctorScreen() {
       <main className="grid grow gap-x-11 gap-y-10 px-6 pt-7.5 pb-8 laptop:pt-4 laptop:pb-0 low:pt-2 lg:grid-cols-[1fr_280px] lg:px-10">
         <section
           ref={leftSide}
-          tabIndex={-1}
           aria-label="Patient"
           className="flex min-w-0 flex-col gap-4.5 outline-none laptop:gap-3 low:gap-2"
         >
