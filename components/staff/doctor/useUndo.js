@@ -27,6 +27,9 @@ export function useUndo({ run, refresh }) {
 
   async function undo() {
     const error = await run('/api/consult/undo', { stopId: saved.stopId }, () => {
+      // The visit opens again, where Enter does nothing. So UndoBar need not hold the focus, and
+      // Enter still starts the next patient after the next save.
+      document.activeElement?.blur();
       setDraft(saved.values);
       setSaved(null);
       return refresh();
