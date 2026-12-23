@@ -30,7 +30,8 @@ export function VisitFields({ form, hidesCard }) {
           Senior or disability card seen
         </Checkbox>
       )}
-      <div className="mt-auto">
+      {/* On a low screen the button stays in view, and the form scrolls under it. */}
+      <div className="mt-auto bg-white lg:sticky lg:bottom-0 lg:py-2">
         <Button type="submit" keyHint="Enter" disabled={isSending}>
           <Printer aria-hidden="true" size={26} className="-mt-1.5 shrink-0" />
           Print number
