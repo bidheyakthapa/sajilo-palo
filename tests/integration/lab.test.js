@@ -95,7 +95,7 @@ test('when no doctor is left, the patient is not lost and comes back another day
     await query(leave);
     moveClockTo(30);
     const { body } = await attachReport(lab, { orderId: orderIds[0], result: 'Normal' });
-    assert.match(body.message, /^M\d+ can go home, and comes back to Dr. Sharma for free/);
+    assert.match(body.message, /^M\d+ can go home, and comes back to see Dr. Sharma for free/);
     assert.equal(await readTicketStatus(ticketId), 'waiting_report');
     await query(`UPDATE stations SET status = 'open' WHERE name = 'Dr. Sharma'`);
   }

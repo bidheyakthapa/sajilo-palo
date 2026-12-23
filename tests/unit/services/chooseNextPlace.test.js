@@ -59,11 +59,11 @@ test('the staff can tell the patient what comes next', () => {
   );
   assert.equal(
     say('home_until_return', READY),
-    'M4 can go home, and comes back to Dr. Sharma for free.',
+    'M4 can go home, and comes back to see Dr. Sharma for free.',
   );
   assert.equal(
     say('home_until_return', READY, null, { doctorName: 'Dr. Karki' }),
-    'M4 can go home, and comes back to Dr. Karki for free.',
+    'M4 can go home, and comes back to see Dr. Karki for free.',
   );
   assert.equal(
     say('choose', READY),

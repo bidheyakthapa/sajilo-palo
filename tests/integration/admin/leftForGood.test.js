@@ -99,7 +99,7 @@ async function chooseAtReception() {
 test('someone with a report too, and everybody is told the name of the new doctor', async () => {
   const consultationId = await giveReport();
   await letSharmaGo();
-  assert.match(await chooseAtReception(), /^M\d+ can go home, and comes back to Dr\. Karki for free\.$/);
+  assert.match(await chooseAtReception(), /^M\d+ can go home, and comes back to see Dr\. Karki for free\.$/);
 
   const [visit] = await readBooked();
   assert.deepEqual([visit.name, visit.from_consultation_id], ['Dr. Karki', consultationId]);
@@ -128,5 +128,5 @@ test('with medicine to fetch first, the phone and the pharmacy name the new doct
   const current = await callToDesk(pharmacy);
   const medicines = current.work.medicines.map(({ id }) => ({ id, isTicked: true }));
   const { body } = await press(give, pharmacy, { stopId: current.stopId, medicines });
-  assert.match(body.message, /can go home, and comes back to Dr\. Karki for free\.$/);
+  assert.match(body.message, /can go home, and comes back to see Dr\. Karki for free\.$/);
 });
