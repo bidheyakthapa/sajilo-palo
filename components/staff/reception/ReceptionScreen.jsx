@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { DoctorAwayDialog } from '@/components/staff/reception/DoctorAwayDialog';
+import { DoctorGoneList } from '@/components/staff/reception/DoctorGoneList';
 import { NoticeBar } from '@/components/staff/reception/NoticeBar';
 import { NumberPanel } from '@/components/staff/reception/NumberPanel';
 import { PrintedNumber } from '@/components/staff/reception/PrintedNumber';
@@ -75,6 +76,7 @@ export function ReceptionScreen() {
               onCardSeen={actions.markCardSeen}
               onPutBack={actions.putBack}
             />
+            <DoctorGoneList />
             <ReadyReportList search={search} chosenId={report?.ticketId} onChoose={setReport} />
             {notice && (
               <NoticeBar

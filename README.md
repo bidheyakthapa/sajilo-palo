@@ -56,6 +56,10 @@ To use another port, put it in front: `PORT=3101 npm run dev`.
 
 If the phone cannot open the page, the firewall of this computer may be blocking the port.
 
+### Put up a waiting room screen
+
+Open `/screen/waiting-room` on any computer or TV and choose the department. It needs no sign-in, because it shows only numbers. The code for check-in has its own screen, at `/screen/check-in`.
+
 ## Other commands
 
 | Command | What it does |
