@@ -69,6 +69,29 @@ test('a file is kept under a random name, and only its patient and doctor can op
   assert.equal((await open('', orderId)).status, 401);
 });
 
+test('a doctor whom the patient left unseen cannot open the file', async () => {
+  const { orderId, ticketId } = await addWaiting();
+  await attachReport(lab, { orderId, file: png() });
+  const drThapa = await staffCookie('1003');
+  await query('UPDATE stops SET station_id = $2 WHERE ticket_id = $1 AND status = $3', [
+    ticketId,
+    await idOf('stations', 'Dr. Thapa'),
+    'waiting',
+  ]);
+  const { id } = await readLastStop(ticketId);
+  for (const [status, answer] of [
+    ['waiting', 200],
+    ['called', 200],
+    ['serving', 200],
+    ['done', 200],
+    ['cancelled', 404],
+    ['missed', 404],
+  ]) {
+    await query('UPDATE stops SET status = $2 WHERE id = $1', [id, status]);
+    assert.equal((await open(drThapa, orderId)).status, answer);
+  }
+});
+
 test('a link that fails opens a page to read, and not data', async () => {
   const headers = { cookie: await patientCookie('9800000002'), accept: 'text/html,*/*' };
   const { orderId } = await addWaiting();
