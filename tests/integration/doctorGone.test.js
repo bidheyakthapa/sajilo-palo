@@ -147,19 +147,18 @@ test('nobody chooses for another family, or a time that is not free', async () =
   assert.equal(await readTicketStatus(ticketId), 'active');
 });
 
-test('another day extends a fee that covers today, but not one that has run out', async () => {
-  const cookie = await patientCookie(HARI);
+test('another day stays free only if today was free, and no other visit becomes free', async () => {
   const startsAt = '2027-01-05T04:15:00.000Z';
-  const readCover = async () =>
-    (await query('SELECT covers_until FROM payments WHERE ticket_id = $1', [ticketId]))[0]
-      .covers_until;
-  // This visit was free for another reason, such as a report that took days.
-  await query(`UPDATE payments SET covers_until = '2026-12-21' WHERE reason = 'ticket'`);
-  assert.equal((await call(anotherDay, cookie, { startsAt })).status, 200);
-  assert.equal(await readCover(), '2026-12-21');
-
-  await setUpHari();
-  await query(`UPDATE payments SET covers_until = '2026-12-22' WHERE ticket_id = $1`, [ticketId]);
-  assert.equal((await call(anotherDay, cookie, { startsAt })).status, 200);
-  assert.equal(await readCover(), '2027-01-05');
+  for (const [coversUntil, staysFree] of [
+    ['2026-12-21', false],
+    ['2026-12-22', true],
+  ]) {
+    await setUpHari();
+    await query(`UPDATE payments SET covers_until = $1 WHERE reason = 'ticket'`, [coversUntil]);
+    const answer = await call(anotherDay, await patientCookie(HARI), { startsAt });
+    assert.equal(answer.status, 200);
+    assert.equal((await readNewVisit())[0].stays_free, staysFree);
+    const [fee] = await query('SELECT covers_until FROM payments WHERE ticket_id = $1', [ticketId]);
+    assert.equal(fee.covers_until, coversUntil);
+  }
 });

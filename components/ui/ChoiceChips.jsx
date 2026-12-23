@@ -9,7 +9,7 @@ const COLUMNS = {
 
 /**
  * A question with a few answers, where one can be chosen.
- * `options` is a list of { value, label, detail }. For several choices at once, use Chip.
+ * `options` is a list of { value, label, detail, faded }. For several choices at once, use Chip.
  */
 export function ChoiceChips({ label, options, value, onChange, columns = 3, size, error }) {
   const errorId = useId();
@@ -23,6 +23,7 @@ export function ChoiceChips({ label, options, value, onChange, columns = 3, size
             key={option.value}
             chosen={option.value === value}
             detail={option.detail}
+            faded={option.faded}
             size={size}
             onClick={() => onChange(option.value)}
           >
