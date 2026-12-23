@@ -104,7 +104,7 @@ function useLostAnswer() {
       if (error.status !== 0) throw error;
       // This form is gone, so nobody waits for the answer any more. It never comes.
       if (!isOpen.current) return new Promise(() => {});
-      throw error.code === 'no_connection' ? new ApiError(0, 'not_checked', NOT_CHECKED) : error;
+      throw new ApiError(0, 'not_checked', NOT_CHECKED);
     }
   }
 
