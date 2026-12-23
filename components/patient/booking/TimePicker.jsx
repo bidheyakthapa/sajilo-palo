@@ -8,9 +8,10 @@ import { splitDay } from '@/lib/time/partsOfDay';
 /**
  * Chooses a day, then morning or afternoon, and then a time. Only the times of one part show, so
  * nobody has to search a long list. `value` is the chosen time, or undefined. A time when the
- * patient has another visit is faded, and a tap says which one.
+ * patient has another visit is faded, and a tap says which one. `errorId` is the id of the message
+ * that no time is chosen, when there is one.
  */
-export function TimePicker({ days, value, onChange }) {
+export function TimePicker({ days, value, onChange, errorId }) {
   const [chosenDate, setChosenDate] = useState(null);
   const [chosenPart, setChosenPart] = useState(null);
   // The chosen day can fill up while the person looks at it. Then the first day takes its place.
@@ -54,6 +55,7 @@ export function TimePicker({ days, value, onChange }) {
             faded: time in day.clashes,
           }))}
           value={value}
+          describedBy={errorId}
           onChange={chooseTime}
         />
       </div>
