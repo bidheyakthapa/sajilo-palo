@@ -1,6 +1,16 @@
 import { timeInNepal } from '@/db/seed/dates';
+import { insertRow } from '@/db/seed/rows';
+import { getPool } from '@/lib/db/pool';
+import { now } from '@/lib/time/clock';
 import { addAfterDoctor, attachReport, LAB, sampleNext, TODAY } from '@/tests/integration/afterDoctor';
-import { book, query, sendEveryoneHome } from '@/tests/integration/hospital';
+import {
+  book,
+  query,
+  readLastStop,
+  scannedCookie,
+  sendEveryoneHome,
+  takeNumber,
+} from '@/tests/integration/hospital';
 import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
 
 /** The phone of Gita, whose blood culture takes days in these tests. */
@@ -38,6 +48,24 @@ export async function sampleGita(day) {
 export async function reportOnDay(days, orderId) {
   moveClockTo(days * DAY);
   return attachReport(await staffCookie(LAB), { orderId, result: 'Clear' });
+}
+
+/** Gita checks in with her phone. Returns the new ticket and whether she must pay. */
+export async function comeBack() {
+  const { body } = await takeNumber(await scannedCookie(GITA), 'Gita Basnet', 'Medicine');
+  return { newId: body.ticketId, mustPay: body.mustPay };
+}
+
+/** Dr. Sharma starts and saves the visit of a ticket that is in the line, and it ends there. */
+export async function seeDoctor(ticketId) {
+  const { id } = await readLastStop(ticketId);
+  await query(
+    `UPDATE stops SET status = 'done', called_at = $2, started_at = $2, finished_at = $2
+     WHERE id = $1`,
+    [id, now()],
+  );
+  await insertRow(getPool(), 'consultations', { stop_id: id });
+  await query(`UPDATE tickets SET status = 'done' WHERE id = $1`, [ticketId]);
 }
 
 /** Books the visit that follows an earlier one, with Dr. Sharma at 11:00. */
