@@ -15,17 +15,32 @@ const SIZES = {
   huge: 'min-h-23 rounded-button px-5.5 pt-2 text-large',
 };
 
+const OFF = 'aria-disabled:cursor-not-allowed aria-disabled:opacity-60';
+
 const LINK = 'min-h-12 font-medium underline decoration-1 underline-offset-5';
 const LINK_COLOURS = { danger: 'text-danger', link: 'text-ink' };
 
 /**
  * A button, or a link that looks like one when `href` is given.
- * `look` is primary, soft, danger or link for underlined text, or marked for a second button that needs attention now. `keyHint` only shows a key such as "Enter".
- * The page itself must listen for that key.
+ * `look` is primary, soft, danger or link for underlined text, or marked for a second button
+ * that needs attention now.
+ * `keyHint` only shows a key such as "Enter". The page itself must listen for that key.
+ * A `disabled` button ignores a press but keeps the keyboard focus. The browser's own way loses
+ * the focus, and then the next Enter would press something else on the page.
  */
-export function Button({ look = 'primary', size = 'large', arrow, keyHint, href, children, ...rest }) {
+export function Button({
+  look = 'primary',
+  size = 'large',
+  arrow,
+  keyHint,
+  href,
+  disabled,
+  onClick,
+  children,
+  ...rest
+}) {
   const Element = href ? Link : 'button';
-  const target = href ? { href } : { type: 'button' };
+  const target = href ? { href } : { type: 'button', 'aria-disabled': Boolean(disabled) };
   const style = LINK_COLOURS[look]
     ? `${LINK} ${LINK_COLOURS[look]}`
     : `w-full ${LOOKS[look]} ${SIZES[size]}`;
@@ -35,13 +50,19 @@ export function Button({ look = 'primary', size = 'large', arrow, keyHint, href,
     <Element
       {...target}
       {...rest}
-      className={`flex items-center gap-3 leading-tight ${position} ${style}`}
+      onClick={disabled ? ignorePress : onClick}
+      className={`flex items-center gap-3 leading-tight ${position} ${style} ${OFF}`}
     >
       {children}
       {keyHint && <KeyHint>{keyHint}</KeyHint>}
       {arrow && <ArrowRight aria-hidden="true" size={26} className="-mt-2 shrink-0" />}
     </Element>
   );
+}
+
+// It also stops a button of a form from sending it.
+function ignorePress(event) {
+  event.preventDefault();
 }
 
 function KeyHint({ children }) {

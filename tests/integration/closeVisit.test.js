@@ -66,7 +66,8 @@ async function checkInForReport(labOrder) {
   const cookie = await scannedCookie(HARI);
   const { body } = await takeNumber(cookie, 'Hari Shrestha', 'Medicine');
   assert.equal(body.mustPay, false);
-  assert.equal(await readTicketStatus(old.id), 'done');
+  const isMissing = labOrder.status === 'sampled';
+  assert.equal(await readTicketStatus(old.id), isMissing ? 'waiting_report' : 'done');
   return { oldId: old.id, ticketId: body.ticketId, appointmentId: appointment.id, cookie };
 }
 

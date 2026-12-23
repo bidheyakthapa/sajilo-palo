@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ReportRow } from '@/components/staff/counter/ReportRow';
 import { SentReports } from '@/components/staff/counter/SentReports';
 import { ErrorState, Loading } from '@/components/ui/ScreenStates';
@@ -8,6 +8,11 @@ import { useLiveData } from '@/lib/api/useLiveData';
 export function ReportList() {
   const { data, error, refresh } = useLiveData('/api/lab/reports');
   const [openId, setOpenId] = useState(null);
+  const heading = useRef(null);
+
+  // After a change, the button that was pressed is gone. Without a new place for the focus, the
+  // next Enter would count for the patient on the left.
+  const takeFocus = () => heading.current.focus();
 
   if (!data) return error ? <ErrorState message={error.message} onRetry={refresh} /> : <Loading />;
 
@@ -22,13 +27,18 @@ export function ReportList() {
       isOpen={report.orderId === openId}
       onOpen={() => setOpenId(report.orderId)}
       onClose={() => setOpenId(null)}
-      onSaved={refresh}
+      onSaved={() => {
+        takeFocus();
+        refresh();
+      }}
     />
   );
 
   return (
     <section className="flex flex-col gap-3.5">
-      <h2 className="text-subtitle font-bold">Reports due today</h2>
+      <h2 ref={heading} tabIndex={-1} className="text-subtitle font-bold">
+        Reports due today
+      </h2>
       <ul className="divide-y divide-line border-t-3 border-ink">{dueNow.map(showRow)}</ul>
       {dueNow.length === 0 && <p className="text-muted">No report is due now</p>}
       {later.length > 0 && (
@@ -38,7 +48,7 @@ export function ReportList() {
       )}
       {data.sent.length > 0 && (
         <Folded label={`${data.sent.length} sent, not seen by the doctor`}>
-          <SentReports reports={data.sent} onTakenBack={refresh} />
+          <SentReports reports={data.sent} onStart={takeFocus} onTakenBack={refresh} />
         </Folded>
       )}
     </section>
