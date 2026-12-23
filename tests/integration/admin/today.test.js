@@ -7,7 +7,7 @@ import { GET as readToday } from '@/app/api/admin/today/route';
 import { POST as putBack } from '@/app/api/reception/tickets/[id]/put-back/route';
 import { POST as callNext } from '@/app/api/station/call-next/route';
 import { callRoute } from '@/tests/integration/callRoute';
-import { idOf, putInLine, query, readLastStop, sendEveryoneHome } from '@/tests/integration/hospital';
+import { book, idOf, putInLine, query, readLastStop, sendEveryoneHome } from '@/tests/integration/hospital';
 import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
 import { NOW, setUpTestDatabase } from '@/tests/integration/testDatabase';
 import { adminCookie, agree } from '@/tests/integration/admin/adminHelpers';
@@ -48,6 +48,20 @@ test('waits count from the first line, and never from "Put back"', async () => {
   const back = await callRoute(putBack, { cookie: await staffCookie('2001'), params, body: {} });
   assert.equal(back.status, 200);
   assert.equal((await today()).longestWait, 20);
+});
+
+test('the minutes before an appointment are not a wait', async () => {
+  // Bikash is booked for 11:11 and comes at 10:41. The call is at 11:16.
+  const startsAt = new Date(NOW.getTime() + 30 * 60_000);
+  const appointment = await book({ patient: 'Bikash Lama', doctor: 'Dr. Sharma', startsAt });
+  const ticket = { kind: 'booking', appointment_id: appointment.id };
+  await putInLine({ patient: 'Bikash Lama', at: 'Dr. Sharma', ticket });
+  moveClockTo(10);
+  assert.equal((await today()).longestWait, 0);
+  moveClockTo(35);
+  assert.equal((await today()).longestWait, 5);
+  await callRoute(callNext, { cookie: await staffCookie('1002'), body: {} });
+  assert.equal((await today()).averageWait, 5);
 });
 
 test('each doctor has a wait and a status, and nobody has a name of a patient', async () => {
