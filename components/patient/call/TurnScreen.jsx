@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { ConnectionNotice } from '@/components/ui/ConnectionNotice';
 import { useAction } from '@/lib/api/useAction';
@@ -9,6 +10,11 @@ export function TurnScreen({ ticket, error, onComing, refresh }) {
   const { run, isBusy } = useAction({ onError: refresh });
   const { word, number } = splitName(place.roomName ?? place.stationName);
   const isLong = word.length > 5;
+
+  // A message about something else would cover where to go, and nothing is as urgent as this.
+  useEffect(() => {
+    toast.dismiss();
+  }, []);
 
   function askForMoreTime() {
     run(`/api/ticket/${id}/more-time`, {}, () => {

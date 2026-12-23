@@ -18,13 +18,7 @@ import {
   startNext,
   THAPA,
 } from '@/tests/integration/doctor';
-import {
-  idOf,
-  query,
-  readLastStop,
-  scannedCookie,
-  takeNumber,
-} from '@/tests/integration/hospital';
+import { idOf, query, readLastStop, scannedCookie, takeNumber } from '@/tests/integration/hospital';
 import { moveClockTo, patientCookie, staffCookie } from '@/tests/integration/signIn';
 
 /*
@@ -90,7 +84,7 @@ export async function beSeen(number) {
 }
 
 /** Hari takes the other day that his phone offers, and gets that time back. */
-async function takeOtherDay(ticketId) {
+export async function takeOtherDay(ticketId) {
   const phone = { cookie: await patientCookie(HARI), params: { id: ticketId } };
   const { nextFreeTime } = (await callRoute(readTicket, phone)).body.choice;
   const body = { startsAt: nextFreeTime };
@@ -110,11 +104,23 @@ export async function loseDoctor({ ticketId }) {
  */
 export async function payTooLate() {
   const { ticketId } = await come(0);
+  await sendDoctorsHome();
+  await pay();
+  return takeOtherDay(ticketId);
+}
+
+/** Hari pays on day 0 and waits, and then every Medicine doctor leaves. Returns his number. */
+export async function waitForNobody() {
+  const number = await come(0);
+  await pay();
+  await sendDoctorsHome();
+  return number;
+}
+
+async function sendDoctorsHome() {
   for (const staffNo of [KARKI, SHARMA, THAPA]) {
     assert.equal((await press(leave, await staffCookie(staffNo))).status, 200);
   }
-  await pay();
-  return takeOtherDay(ticketId);
 }
 
 /** The booking page of a department: { feeNote, days }, each day with its fee if they differ. */

@@ -9,17 +9,17 @@ import { addDays } from '@/lib/time/dates';
  * When the patient comes back. The line above the Save button shows the time that it finds.
  * `returnTime` comes from useReturnTime. `bookedAt` is a return visit from earlier today, or null.
  */
-export function ComeBackField({ today, values, bookedAt, error, returnTime }) {
+export function ComeBackField({ ref, today, values, bookedAt, error, returnTime }) {
   const { comeBack, followUpAt } = values;
   const { choose, keepBooked, problem, isErrorOld } = returnTime;
   const headingId = useId();
 
   return (
-    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h2 id={headingId} className="font-bold">
-        Come back in
-      </h2>
+    <div ref={ref} role="group" aria-labelledby={headingId} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
+        <h2 id={headingId} className="mr-2 font-bold">
+          Come back in
+        </h2>
         {bookedAt && (
           <Chip
             chosen={comeBack === BOOKED_ALREADY}
