@@ -4,6 +4,7 @@ import { findByName, insertRow } from '@/db/seed/rows';
 import { minutesBefore } from '@/db/seed/dates';
 import { addStop, addTicket } from '@/db/seed/tickets';
 import { joinPlayedLine } from '@/lib/algorithms/joinPlayedLine';
+import { findStopById } from '@/lib/repositories/stopDetails';
 import { joinDoctorAfterCheckIn } from '@/lib/services/checkIn/joinDoctorAfterCheckIn';
 import { readEstimateInput } from '@/lib/services/queue/readEstimateInput';
 import { NOW, setUpTestDatabase, withRollback } from '@/tests/integration/testDatabase';
@@ -49,7 +50,7 @@ async function addPaying(db, kind, minutesLate) {
   return { ticketId, stopId };
 }
 
-/** The doctor in a play, or null for no line. */
+/** Their place in a play, or null when they join no line. */
 async function joinInPlay(db) {
   const { id } = await findByName(db, 'departments', 'Medicine');
   const { department } = await readEstimateInput(db, id, NOW.getTime());
@@ -57,25 +58,34 @@ async function joinInPlay(db) {
   const doctors = department.stations;
   const day = { doctors, rules: department.rules };
   joinPlayedLine(day, { ...person, mayNeedLab: true, hasCheckedIn: true }, NOW.getTime());
-  return doctors.find(({ waiting }) => waiting.length > 0)?.id ?? null;
+  const doctor = doctors.find(({ waiting }) => waiting.length > 0);
+  if (!doctor) return null;
+  const { sortTime, dueAt, canMove } = doctor.waiting[0];
+  return { doctorId: doctor.id, sortTime, dueAt, canMove };
 }
 
 async function joinForReal(db, { ticketId, stopId }) {
   await db.query(`UPDATE stops SET status = 'done', finished_at = joined_at WHERE id = $1`, [stopId]);
   const newStopId = await joinDoctorAfterCheckIn(db, ticketId, NOW.getTime());
   if (newStopId === null) return null;
-  const { rows } = await db.query('SELECT station_id AS id FROM stops WHERE id = $1', [newStopId]);
-  return rows[0].id;
+  const stop = await findStopById(db, newStopId);
+  return {
+    doctorId: stop.stationId,
+    sortTime: stop.sortTime.getTime(),
+    dueAt: stop.dueAt?.getTime() ?? null,
+    canMove: stop.canMove,
+  };
 }
 
 for (const [name, changes] of Object.entries(DAYS)) {
-  test(`when ${name}, a play and the real hospital choose the same doctor`, async () => {
+  test(`when ${name}, a play and the real hospital give the same place`, async () => {
     for (const [kind, minutesLate] of [['walk_in', 0], ['booking', 0], ['booking', 11], ['follow_up', 0]]) {
       await withRollback(async (db) => {
         for (const change of changes) await db.query(change);
         const paying = await addPaying(db, kind, minutesLate);
         const played = await joinInPlay(db);
-        assert.equal(played, await joinForReal(db, paying), `${kind}, ${minutesLate} minutes late`);
+        const real = await joinForReal(db, paying);
+        assert.deepEqual(played, real, `${kind}, ${minutesLate} minutes late`);
       });
     }
   });
