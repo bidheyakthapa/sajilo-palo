@@ -18,12 +18,13 @@ const SIZES = {
 
 const OFF = 'aria-disabled:cursor-not-allowed aria-disabled:opacity-60';
 
-const DANGER_LINK = 'min-h-12 font-medium text-danger underline decoration-1 underline-offset-5';
+const LINK = 'min-h-12 font-medium underline decoration-1 underline-offset-5';
+const LINK_COLOURS = { danger: 'text-danger', link: 'text-ink' };
 
 /**
  * A button, or a link that looks like one when `href` is given.
- * `look` is primary, soft, outline, danger, or marked for a second button that needs attention
- * now.
+ * `look` is primary, soft, outline, danger or link for underlined text, or marked for a second
+ * button that needs attention now.
  * `keyHint` only shows a key such as "Enter". The page itself must listen for that key.
  * A `disabled` button ignores a press but keeps the keyboard focus. The browser's own way loses
  * the focus, and then the next Enter would press something else on the page.
@@ -41,7 +42,9 @@ export function Button({
 }) {
   const Element = href ? Link : 'button';
   const target = href ? { href } : { type: 'button', 'aria-disabled': Boolean(disabled) };
-  const style = look === 'danger' ? DANGER_LINK : `w-full ${LOOKS[look]} ${SIZES[size]}`;
+  const style = LINK_COLOURS[look]
+    ? `${LINK} ${LINK_COLOURS[look]}`
+    : `w-full ${LOOKS[look]} ${SIZES[size]}`;
   const position = arrow || keyHint ? 'justify-between text-left' : 'justify-center text-center';
 
   return (

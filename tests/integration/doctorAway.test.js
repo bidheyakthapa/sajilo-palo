@@ -67,6 +67,9 @@ test('a patient is asked the same on the phone', async () => {
   const cookie = await scannedCookie(MAYA);
   const [maya] = (await callRoute(prepare, { cookie })).body.people;
   assert.deepEqual([maya.isDoctorAway, maya.bookedDoctorName], [true, 'Dr. Thapa']);
+  // "Pick another day" opens this appointment.
+  const [{ id }] = await query('SELECT id FROM appointments WHERE patient_id = $1', [maya.id]);
+  assert.equal(maya.bookedId, id);
 
   const body = await visitOf('Maya Tamang');
   assert.equal((await callRoute(takeNumber, { cookie, body })).body.error.code, 'doctor_away');
