@@ -12,6 +12,7 @@ import { addPayment } from '@/db/seed/tickets';
 import { getPool } from '@/lib/db/pool';
 import { callRoute } from '@/tests/integration/callRoute';
 import { KARKI, press, SHARMA, startFresh, THAPA } from '@/tests/integration/doctor';
+import { missTwice, putBack, readPlace } from '@/tests/integration/headStartStory';
 import { book, putInLine, query, readLastStop } from '@/tests/integration/hospital';
 import { moveClockTo, staffCookie } from '@/tests/integration/signIn';
 import { setUpTestDatabase } from '@/tests/integration/testDatabase';
@@ -133,6 +134,20 @@ test('a follow-up hears it when their own doctor has gone, and pays nothing more
   assert.equal((await atReception(otherDoctor, ticketId, {})).status, 200);
   assert.equal((await readLastStop(ticketId)).status, 'waiting');
   assert.deepEqual(await query(`SELECT id FROM payments WHERE status = 'due'`), []);
+});
+
+test('a follow-up who was put back at the window hears the same, and it is still true', async () => {
+  const ticketId = await callFollowUp();
+  await missTwice(ticketId);
+  moveClockTo(5);
+  await putBack(ticketId);
+  await press(callNext, await staffCookie(WINDOW_1));
+  await goHome(SHARMA);
+  await assertSays(sharmaGone);
+
+  assert.equal(await pay(), 'reception');
+  assert.equal((await atReception(otherDoctor, ticketId, {})).status, 200);
+  assert.deepEqual(await readPlace(ticketId), ['10:46', false]);
 });
 
 test('a follow-up with every doctor gone can only come on another day', async () => {
